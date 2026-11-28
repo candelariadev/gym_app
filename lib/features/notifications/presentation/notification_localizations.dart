@@ -13,13 +13,14 @@ extension NotificationLocalizations on AppLocalizations {
     NotificationErrorCode.storage => notificationErrorStorage,
     _ => notificationErrorGeneric,
   };
-  String notificationState(NotificationDeliveryState state) => switch (state) {
-    NotificationDeliveryState.ready => notificationReady,
-    NotificationDeliveryState.queued => notificationQueued,
-    NotificationDeliveryState.pending => notificationPending,
-    NotificationDeliveryState.processing => notificationProcessing,
-    NotificationDeliveryState.providerAccepted => notificationAccepted,
-    NotificationDeliveryState.definitivelyFailed => notificationFailed,
-    NotificationDeliveryState.uncertain => notificationUncertain,
-  };
+  String notificationState(NotificationDeliveryState state, String brandName) =>
+      switch (state) {
+        NotificationDeliveryState.ready => notificationReady,
+        NotificationDeliveryState.queued => notificationQueued,
+        NotificationDeliveryState.pending => notificationPending(brandName),
+        NotificationDeliveryState.processing => notificationProcessing,
+        NotificationDeliveryState.providerAccepted => notificationAccepted,
+        NotificationDeliveryState.definitivelyFailed => notificationFailed,
+        NotificationDeliveryState.uncertain => notificationUncertain,
+      };
 }

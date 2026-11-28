@@ -9,6 +9,7 @@ import 'package:gymsas_workouts/gymsas_workouts.dart'
         WorkoutSet;
 
 import '../domain/workout_session_data.dart';
+import '../domain/workout_exercise_metadata.dart';
 
 class WorkoutSessionStore extends ChangeNotifier {
   static const int restSecondsTotal = 60;
@@ -40,7 +41,9 @@ class WorkoutSessionStore extends ChangeNotifier {
           if (_session.exercises[i].exerciseId != null)
             ExercisePerformance(
               exerciseId: _session.exercises[i].exerciseId!,
-              completed: _completedExercises[i],
+              completed:
+                  _seriesByExercise[i].isNotEmpty &&
+                  _seriesByExercise[i].every((completed) => completed),
               sets: [
                 for (var j = 0; j < _seriesByExercise[i].length; j++)
                   WorkoutSet(
@@ -96,6 +99,8 @@ class WorkoutSessionStore extends ChangeNotifier {
   late List<List<double?>> _weightsByExercise;
   late List<List<int?>> _repsByExercise;
   Timer? _restTimer;
+  final Stopwatch _restClock = Stopwatch();
+  int _restDurationSeconds = 0;
   Timer? _sessionTimer;
   int _remainingRestSeconds = 0;
   Duration _elapsedSessionDuration = Duration.zero;
@@ -108,6 +113,20 @@ class WorkoutSessionStore extends ChangeNotifier {
   int? get activeExerciseIndex => _activeExerciseIndex;
   bool get hasExercises => _session.exercises.isNotEmpty;
   bool get hasProgress => _session.totalExercises > 0;
+  int get totalSetsCount => _seriesByExercise.fold(
+    0,
+    (total, exerciseSets) => total + exerciseSets.length,
+  );
+  int get completedSetsCount => _seriesByExercise.fold(
+    0,
+    (total, exerciseSets) =>
+        total + exerciseSets.where((completed) => completed).length,
+  );
+  int get remainingSetsCount => totalSetsCount - completedSetsCount;
+  bool get hasCompletedSets => completedSetsCount > 0;
+  bool get areAllSetsCompleted =>
+      totalSetsCount > 0 && completedSetsCount == totalSetsCount;
+  bool get canFinish => hasCompletedSets;
   bool get areAllExercisesCompleted =>
       hasExercises && completedExercisesCount == _session.totalExercises;
 
@@ -117,6 +136,7 @@ class WorkoutSessionStore extends ChangeNotifier {
     isSaving = false;
     saveFailed = false;
     _restTimer?.cancel();
+    _restClock.stop();
     _sessionTimer?.cancel();
     _remainingRestSeconds = 0;
     _activeExerciseIndex = null;
@@ -132,6 +152,7 @@ class WorkoutSessionStore extends ChangeNotifier {
     isSaving = false;
     saveFailed = false;
     _restTimer?.cancel();
+    _restClock.stop();
     _sessionTimer?.cancel();
     _remainingRestSeconds = 0;
     _activeExerciseIndex = null;
@@ -149,7 +170,62 @@ class WorkoutSessionStore extends ChangeNotifier {
 
     _session = nextSession;
     _startSessionTimer();
+    if (nextSession.status != 'IN_PROGRESS') skipRest();
     notifyListeners();
+  }
+
+  void applyExerciseMetadata(
+    Map<String, WorkoutExerciseMetadata> metadataByExerciseId,
+  ) {
+    if (_session.exercises.isEmpty || metadataByExerciseId.isEmpty) return;
+
+    var changed = false;
+    final exercises = _session.exercises
+        .map((exercise) {
+          final exerciseId = exercise.exerciseId?.trim().toLowerCase();
+          if (exerciseId == null || exerciseId.isEmpty) return exercise;
+          final metadata = metadataByExerciseId[exerciseId];
+          if (metadata == null || identical(exercise.metadata, metadata)) {
+            return exercise;
+          }
+          changed = true;
+          return WorkoutExercise(
+            order: exercise.order,
+            exerciseId: exercise.exerciseId,
+            name: _firstNotBlank(metadata.displayName) ?? exercise.name,
+            focus: exercise.focus ?? _firstNotBlank(metadata.notes),
+            seriesCount: exercise.seriesCount,
+            repetitionRange: exercise.repetitionRange,
+            isCompleted: exercise.isCompleted,
+            imageUrl: _firstNotBlank(metadata.imageUrl) ?? exercise.imageUrl,
+            metadata: metadata,
+            recordedSets: exercise.recordedSets,
+            previousSets: exercise.previousSets,
+            plannedRestSeconds: exercise.plannedRestSeconds,
+          );
+        })
+        .toList(growable: false);
+
+    if (!changed) return;
+    _session = WorkoutSessionData(
+      sessionId: _session.sessionId,
+      routineName: _session.routineName,
+      dayTitle: _session.dayTitle,
+      estimatedDurationMinutes: _session.estimatedDurationMinutes,
+      totalSeries: _session.totalSeries,
+      exercises: exercises,
+      status: _session.status,
+      scheduledDay: _session.scheduledDay,
+      startedAt: _session.startedAt,
+      completedAt: _session.completedAt,
+      totalDurationSeconds: _session.totalDurationSeconds,
+    );
+    notifyListeners();
+  }
+
+  String? _firstNotBlank(String? value) {
+    final normalized = value?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
   }
 
   bool _canPreserveProgressFor(WorkoutSessionData nextSession) {
@@ -241,7 +317,6 @@ class WorkoutSessionStore extends ChangeNotifier {
   }
 
   void toggleSeries(int exerciseIndex, int seriesIndex) {
-    _activeExerciseIndex = exerciseIndex;
     if (exerciseIndex < 0 || exerciseIndex >= _seriesByExercise.length) {
       return;
     }
@@ -251,6 +326,7 @@ class WorkoutSessionStore extends ChangeNotifier {
     }
     _seriesByExercise[exerciseIndex][seriesIndex] =
         !_seriesByExercise[exerciseIndex][seriesIndex];
+    _activeExerciseIndex = exerciseIndex;
     if (!_seriesByExercise[exerciseIndex][seriesIndex]) {
       _completedExercises[exerciseIndex] = false;
     }
@@ -296,26 +372,47 @@ class WorkoutSessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void startRestTimer() {
-    _restTimer?.cancel();
-    _remainingRestSeconds = restSecondsTotal;
+  void usePreviousSet(int exerciseIndex, int seriesIndex) {
+    if (exerciseIndex < 0 || exerciseIndex >= _session.exercises.length) return;
+    final series = _seriesByExercise[exerciseIndex];
+    if (seriesIndex < 0 || seriesIndex >= series.length || series[seriesIndex]) {
+      return;
+    }
+    final previous = _session.exercises[exerciseIndex].previousSets[seriesIndex + 1];
+    if (previous == null) return;
+    _weightsByExercise[exerciseIndex][seriesIndex] = previous.weightKg;
+    _repsByExercise[exerciseIndex][seriesIndex] = previous.reps;
+    _scheduleSave();
     notifyListeners();
+  }
 
-    _restTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_remainingRestSeconds <= 1) {
-        timer.cancel();
-        _remainingRestSeconds = 0;
-        notifyListeners();
+  void startRestTimer({int? seconds}) {
+    _restTimer?.cancel();
+    _restClock
+      ..stop()
+      ..reset();
+    _restDurationSeconds = seconds == null || seconds < 0
+        ? restSecondsTotal
+        : seconds;
+    _remainingRestSeconds = _restDurationSeconds;
+    notifyListeners();
+    if (_remainingRestSeconds == 0) return;
+
+    _restClock.start();
+    _restTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final remaining = _restDurationSeconds - _restClock.elapsed.inSeconds;
+      if (remaining <= 0) {
+        skipRest();
         return;
       }
-
-      _remainingRestSeconds -= 1;
+      _remainingRestSeconds = remaining;
       notifyListeners();
     });
   }
 
   void skipRest() {
     _restTimer?.cancel();
+    _restClock.stop();
     if (_remainingRestSeconds == 0) return;
     _remainingRestSeconds = 0;
     notifyListeners();
@@ -365,6 +462,7 @@ class WorkoutSessionStore extends ChangeNotifier {
     _scheduleSave();
     if (_activeExerciseIndex == exerciseIndex) {
       _activeExerciseIndex = null;
+      skipRest();
     }
     notifyListeners();
   }
@@ -392,6 +490,7 @@ class WorkoutSessionStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _restTimer?.cancel();
+    _restClock.stop();
     _sessionTimer?.cancel();
     super.dispose();
   }

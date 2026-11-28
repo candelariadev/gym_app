@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:gymsas_api_client/gymsas_api_client.dart';
 
 import 'application/checkout_payment.dart';
 import 'domain/payment_models.dart';
@@ -40,11 +41,13 @@ class PaymentsModule {
     required String graphQlUrl,
     required String publicKey,
     required AccessTokenProvider accessTokenProvider,
+    GraphQlClient? graphQlClient,
   }) {
     final api = PaymentApiClient(
       graphQlUrl,
       accessTokenProvider,
       const MercadoPagoSessionDecoder().call,
+      graphQlClient: graphQlClient,
     );
     return PaymentsModule.custom(
       plans: api,

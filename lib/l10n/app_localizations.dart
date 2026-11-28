@@ -281,8 +281,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationPending.
   ///
   /// In es, this message translates to:
-  /// **'Solicitud aceptada por GymSAS; envío pendiente.'**
-  String get notificationPending;
+  /// **'Solicitud aceptada por {brandName}; envío pendiente.'**
+  String notificationPending(String brandName);
 
   /// No description provided for @notificationProcessing.
   ///
@@ -427,18 +427,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Las notificaciones push están disponibles en Android y iOS.'**
   String get pushUnsupported;
-
-  /// No description provided for @pushReceived.
-  ///
-  /// In es, this message translates to:
-  /// **'Hay una actualización de una rutina. Abre para comprobar tu acceso.'**
-  String get pushReceived;
-
-  /// No description provided for @pushOpenRoutine.
-  ///
-  /// In es, this message translates to:
-  /// **'Abrir rutina'**
-  String get pushOpenRoutine;
 
   /// No description provided for @pushVerifying.
   ///
@@ -713,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In es, this message translates to:
-  /// **'FitCoach'**
+  /// **'Gymzas'**
   String get appTitle;
 
   /// No description provided for @loginSubtitle.
@@ -1001,8 +989,20 @@ abstract class AppLocalizations {
   /// No description provided for @advisedProgress.
   ///
   /// In es, this message translates to:
-  /// **'Progreso'**
+  /// **'Series completadas'**
   String get advisedProgress;
+
+  /// No description provided for @advisedProgressLatestSession.
+  ///
+  /// In es, this message translates to:
+  /// **'Series completadas de la última sesión con registros'**
+  String get advisedProgressLatestSession;
+
+  /// No description provided for @advisedProgressNoData.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos'**
+  String get advisedProgressNoData;
 
   /// No description provided for @todayWorkoutAction.
   ///
@@ -1016,6 +1016,24 @@ abstract class AppLocalizations {
   /// **'Consulta ejercicios, series y repeticiones'**
   String get todayWorkoutActionDescription;
 
+  /// No description provided for @selfCreateRoutineAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear mi rutina'**
+  String get selfCreateRoutineAction;
+
+  /// No description provided for @selfCreateRoutineActionDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseña y guarda una rutina personal para entrenar por tu cuenta'**
+  String get selfCreateRoutineActionDescription;
+
+  /// No description provided for @selfRoutineSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu rutina personal fue guardada correctamente.'**
+  String get selfRoutineSaved;
+
   /// No description provided for @homeTabLabel.
   ///
   /// In es, this message translates to:
@@ -1028,11 +1046,113 @@ abstract class AppLocalizations {
   /// **'Calendario'**
   String get calendarTabLabel;
 
+  /// No description provided for @myGymTabLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi gimnasio'**
+  String get myGymTabLabel;
+
   /// No description provided for @plansTabLabel.
   ///
   /// In es, this message translates to:
   /// **'Planes'**
   String get plansTabLabel;
+
+  /// No description provided for @myGymTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca de mi gimnasio'**
+  String get myGymTitle;
+
+  /// No description provided for @myGymDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta la identidad de tu gimnasio y la vigencia de tu mensualidad.'**
+  String get myGymDescription;
+
+  /// No description provided for @gymMembershipTenantLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Gimnasio asociado a tu cuenta'**
+  String get gymMembershipTenantLabel;
+
+  /// No description provided for @gymMembershipTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencimiento de mensualidad'**
+  String get gymMembershipTitle;
+
+  /// No description provided for @gymMembershipDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta fecha es administrada por tu gimnasio desde su panel.'**
+  String get gymMembershipDescription;
+
+  /// No description provided for @gymMembershipLoading.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultando tu mensualidad…'**
+  String get gymMembershipLoading;
+
+  /// No description provided for @gymMembershipLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos consultar la fecha de tu mensualidad.'**
+  String get gymMembershipLoadError;
+
+  /// No description provided for @gymMembershipRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get gymMembershipRetry;
+
+  /// No description provided for @gymMembershipNotConfigured.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin fecha configurada'**
+  String get gymMembershipNotConfigured;
+
+  /// No description provided for @gymMembershipAskGym.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicita a tu gimnasio que configure tu vencimiento.'**
+  String get gymMembershipAskGym;
+
+  /// No description provided for @gymMembershipExpired.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha registrada ya venció. Consulta a tu gimnasio.'**
+  String get gymMembershipExpired;
+
+  /// No description provided for @gymMembershipActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu mensualidad está vigente hasta esta fecha.'**
+  String get gymMembershipActive;
+
+  /// No description provided for @gymMembershipReminderTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu mensualidad está por vencer'**
+  String get gymMembershipReminderTitle;
+
+  /// No description provided for @gymMembershipReminderBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu mensualidad de {brandName} {days, plural, =0 {vence hoy} =1 {vence mañana} other {vence en {days} días}}, el {date}. Renueva con tu gimnasio para mantener tu acceso.'**
+  String gymMembershipReminderBody(int days, String date, String brandName);
+
+  /// No description provided for @gymMembershipReminderDismiss.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get gymMembershipReminderDismiss;
+
+  /// No description provided for @gymMembershipReminderViewGym.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver mi gimnasio'**
+  String get gymMembershipReminderViewGym;
 
   /// No description provided for @completedWorkoutsStat.
   ///
@@ -1235,7 +1355,7 @@ abstract class AppLocalizations {
   /// No description provided for @activeStatus.
   ///
   /// In es, this message translates to:
-  /// **'Activa'**
+  /// **'En curso'**
   String get activeStatus;
 
   /// No description provided for @startLabel.
@@ -1460,10 +1580,46 @@ abstract class AppLocalizations {
   /// **'Buscar ejercicio'**
   String get searchExerciseAction;
 
+  /// No description provided for @selectExercisesAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar ejercicios'**
+  String get selectExercisesAction;
+
+  /// No description provided for @selectedExercisesCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0 {Ningún ejercicio seleccionado} =1 {1 seleccionado} other {{count} seleccionados}}'**
+  String selectedExercisesCount(int count);
+
+  /// No description provided for @addSelectedExercises.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0 {Agregar ejercicios} =1 {Agregar 1 ejercicio} other {Agregar {count} ejercicios}}'**
+  String addSelectedExercises(int count);
+
+  /// No description provided for @exercisesAddedToDay.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1 {Se agregó 1 ejercicio al día.} other {Se agregaron {count} ejercicios al día.}}'**
+  String exercisesAddedToDay(int count);
+
+  /// No description provided for @selectedExercisesAlreadyAdded.
+  ///
+  /// In es, this message translates to:
+  /// **'Los ejercicios seleccionados ya están incluidos en este día.'**
+  String get selectedExercisesAlreadyAdded;
+
+  /// No description provided for @removeSelectionAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar selección'**
+  String get removeSelectionAction;
+
   /// No description provided for @emptyRoutineDay.
   ///
   /// In es, this message translates to:
-  /// **'Todavía no hay ejercicios en este día. Usa «Buscar ejercicio» para agregar uno.'**
+  /// **'Todavía no hay ejercicios en este día. Usa «Seleccionar ejercicios» para agregar varios a la vez.'**
   String get emptyRoutineDay;
 
   /// No description provided for @exerciseLabel.
@@ -1592,6 +1748,24 @@ abstract class AppLocalizations {
   /// **'Saltar descanso'**
   String get skipRestLabel;
 
+  /// No description provided for @previousSetReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior: {reps} reps'**
+  String previousSetReps(int reps);
+
+  /// No description provided for @previousSetWeightAndReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior: {weight} kg × {reps} reps'**
+  String previousSetWeightAndReps(String weight, int reps);
+
+  /// No description provided for @usePreviousSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar valores anteriores'**
+  String get usePreviousSet;
+
   /// No description provided for @sessionDurationLabel.
   ///
   /// In es, this message translates to:
@@ -1676,16 +1850,22 @@ abstract class AppLocalizations {
   /// **'Finalizar rutina'**
   String get finishWorkoutAction;
 
+  /// No description provided for @sessionActionsNoProgress.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa al menos una serie para poder finalizar.'**
+  String get sessionActionsNoProgress;
+
   /// No description provided for @sessionActionsIncomplete.
   ///
   /// In es, this message translates to:
-  /// **'{completed} de {total} ejercicios completados. Completa todos para finalizar.'**
+  /// **'{completed} de {total} series realizadas. Puedes finalizar o continuar.'**
   String sessionActionsIncomplete(Object completed, Object total);
 
   /// No description provided for @sessionActionsReady.
   ///
   /// In es, this message translates to:
-  /// **'Todos los ejercicios están completos. Ya puedes finalizar.'**
+  /// **'Todas las series están realizadas. Ya puedes finalizar.'**
   String get sessionActionsReady;
 
   /// No description provided for @finishWorkoutConfirmationTitle.
@@ -1699,6 +1879,34 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'La sesión se marcará como completada y ya no podrás registrar más series.'**
   String get finishWorkoutConfirmationDescription;
+
+  /// No description provided for @finishPartialWorkoutConfirmationTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Finalizar la rutina incompleta?'**
+  String get finishPartialWorkoutConfirmationTitle;
+
+  /// No description provided for @finishPartialWorkoutConfirmationDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Se guardarán {completed} de {total} series como realizadas. Las series pendientes ({remaining}) quedarán como no realizadas.'**
+  String finishPartialWorkoutConfirmationDescription(
+    Object completed,
+    Object remaining,
+    Object total,
+  );
+
+  /// No description provided for @continueWorkoutAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir entrenando'**
+  String get continueWorkoutAction;
+
+  /// No description provided for @finishPartialWorkoutAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Finalizar de todos modos'**
+  String get finishPartialWorkoutAction;
 
   /// No description provided for @nextLabel.
   ///
@@ -1795,6 +2003,78 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay instrucciones disponibles en este idioma.'**
   String get exerciseNoInstructions;
+
+  /// No description provided for @exerciseVideoTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Video de ejecución'**
+  String get exerciseVideoTitle;
+
+  /// No description provided for @exerciseVideoPlay.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver video de ejecución'**
+  String get exerciseVideoPlay;
+
+  /// No description provided for @exerciseVideoAssign.
+  ///
+  /// In es, this message translates to:
+  /// **'Asignar video de YouTube'**
+  String get exerciseVideoAssign;
+
+  /// No description provided for @exerciseVideoEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar video de YouTube'**
+  String get exerciseVideoEdit;
+
+  /// No description provided for @exerciseVideoUrlLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace de YouTube'**
+  String get exerciseVideoUrlLabel;
+
+  /// No description provided for @exerciseVideoUrlHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Puedes pegar un enlace de YouTube, Shorts o youtu.be. Déjalo vacío para eliminarlo.'**
+  String get exerciseVideoUrlHelp;
+
+  /// No description provided for @exerciseVideoInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un enlace HTTPS válido de YouTube.'**
+  String get exerciseVideoInvalid;
+
+  /// No description provided for @exerciseVideoSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar video'**
+  String get exerciseVideoSave;
+
+  /// No description provided for @exerciseVideoSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'El video quedó asignado para este gimnasio.'**
+  String get exerciseVideoSaved;
+
+  /// No description provided for @exerciseVideoRemoved.
+  ///
+  /// In es, this message translates to:
+  /// **'Se eliminó el video de este ejercicio.'**
+  String get exerciseVideoRemoved;
+
+  /// No description provided for @exerciseVideoSaveError.
+  ///
+  /// In es, this message translates to:
+  /// **'No fue posible guardar el video.'**
+  String get exerciseVideoSaveError;
+
+  /// No description provided for @exerciseVideoOpenError.
+  ///
+  /// In es, this message translates to:
+  /// **'No fue posible abrir el video.'**
+  String get exerciseVideoOpenError;
 
   /// No description provided for @exerciseLevelLabel.
   ///
@@ -2284,7 +2564,7 @@ abstract class AppLocalizations {
   /// No description provided for @inactiveStatus.
   ///
   /// In es, this message translates to:
-  /// **'Inactivo'**
+  /// **'Por iniciar'**
   String get inactiveStatus;
 
   /// No description provided for @assignedStatus.

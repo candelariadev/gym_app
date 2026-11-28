@@ -4,6 +4,8 @@ import 'package:gymsas_offline/gymsas_offline.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
 import '../l10n/app_localizations.dart';
+import '../core/branding/tenant_branding_controller.dart';
+import '../core/connectivity/internet_availability_controller.dart';
 import 'app_dependencies.dart';
 import 'navigation/gym_router.dart';
 
@@ -25,6 +27,7 @@ class _GymAppState extends State<GymApp> {
     super.initState();
     _routerDelegate = GymRouterDelegate(dependencies: widget.dependencies);
     widget.dependencies.offlineSyncController?.start();
+    widget.dependencies.internetAvailabilityController?.start();
     widget.dependencies.notificationsController?.start();
     widget.dependencies.sessionController.restore();
   }
@@ -51,7 +54,8 @@ class _GymAppState extends State<GymApp> {
   Widget _buildApp() {
     final tenantBranding = widget.dependencies.brandingController?.branding;
     return MaterialApp.router(
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      onGenerateTitle: (context) =>
+          tenantBranding?.brandName ?? AppLocalizations.of(context).appTitle,
       locale: widget.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -60,49 +64,20 @@ class _GymAppState extends State<GymApp> {
         palette: tenantBranding?.toAppColors() ?? AppColors.defaultPalette,
       ),
       builder: (context, child) {
-        final notifications = widget.dependencies.notificationsController;
-        if (notifications != null) {
-          final content = child!;
-          child = AnimatedBuilder(
-            animation: notifications,
-            builder: (context, _) {
-              if (notifications.foregroundReference == null) return content;
-              final l = AppLocalizations.of(context),
-                  colors = Theme.of(context).colorScheme;
-              return Column(
-                children: [
-                  SafeArea(
-                    bottom: false,
-                    child: Material(
-                      color: colors.secondaryContainer,
-                      child: ListTile(
-                        title: Text(l.pushReceived),
-                        trailing: Wrap(
-                          children: [
-                            TextButton(
-                              onPressed: notifications.openForeground,
-                              child: Text(l.pushOpenRoutine),
-                            ),
-                            IconButton(
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).closeButtonTooltip,
-                              onPressed: notifications.dismissForeground,
-                              icon: const Icon(Icons.close),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(child: content),
-                ],
-              );
-            },
+        child = TenantBrandingScope(
+          branding: tenantBranding ?? TenantBranding.defaults,
+          child: child!,
+        );
+        final internetAvailability =
+            widget.dependencies.internetAvailabilityController;
+        if (internetAvailability != null) {
+          child = InternetAvailabilityScope(
+            availability: internetAvailability,
+            child: child,
           );
         }
         final sync = widget.dependencies.offlineSyncController;
-        if (sync == null) return child!;
+        if (sync == null) return child;
         return AnimatedBuilder(
           animation: sync,
           builder: (context, _) {

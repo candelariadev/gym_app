@@ -39,8 +39,11 @@ class WorkoutsModule {
     OfflineDocumentStore? localStore,
     OfflineIdentity? Function()? identityProvider,
     bool Function()? canSynchronize,
+    GraphQlClient? graphQlClient,
   }) {
-    final client = HttpGraphQlClient(endpoint: graphQlEndpoint, trace: trace);
+    final client =
+        graphQlClient ??
+        HttpGraphQlClient(endpoint: graphQlEndpoint, trace: trace);
     final progress = GraphQlWorkoutProgressRepository(
       client,
       accessTokenProvider,
@@ -56,6 +59,7 @@ class WorkoutsModule {
         : OfflineWorkoutRepository(
             remote: repository,
             performance: progress,
+            checkpoint: progress,
             progress: progress,
             store: localStore,
             identity: identityProvider,
@@ -74,7 +78,10 @@ class WorkoutsModule {
       startWorkoutSession: StartWorkoutSessionUseCase(reads),
       pauseWorkoutSession: PauseWorkoutSessionUseCase(reads),
       finishWorkoutSession: FinishWorkoutSessionUseCase(reads),
-      getWorkoutProgress: GetWorkoutProgress(offline ?? progress),
+      getWorkoutProgress: GetWorkoutProgress(
+        offline ?? progress,
+        invalidations: offline?.progressInvalidations ?? const Stream.empty(),
+      ),
       recordWorkoutPerformance: RecordWorkoutPerformance(offline ?? progress),
       offlineRepository: offline,
       client: client,

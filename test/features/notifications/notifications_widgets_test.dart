@@ -69,7 +69,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.remote.logical.length, 1);
       expect(
-        find.text('Solicitud aceptada por GymSAS; envío pendiente.'),
+        find.text('Solicitud aceptada por Gymzas; envío pendiente.'),
         findsOneWidget,
       );
       expect(find.textContaining('entregada'), findsNothing);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart' as workouts_pkg;
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../application/my_workouts_controller.dart';
 import '../../application/workout_session_store.dart';
 import '../../domain/workout_exercise_metadata.dart';
@@ -41,7 +42,14 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
     super.dispose();
   }
 
-  void _onControllerUpdated() => setState(() {});
+  void _onControllerUpdated() {
+    // Metadata is intentionally loaded after the routine so offline content
+    // opens immediately. Hydrate an already-open session when media arrives.
+    widget.store.applyExerciseMetadata(
+      widget.myWorkoutsController.exerciseMetadata,
+    );
+    if (mounted) setState(() {});
+  }
 
   void _onRoutineActionPressed(AdvisedWorkoutItem item) {
     if (item.activeSession != null) {
@@ -258,7 +266,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
       l10n: l10n,
       isLoading: isLoading,
       error: error,
-      onRetry: error == null ? null : () => widget.myWorkoutsController.load(),
+      onRetry: error == null ? null : widget.myWorkoutsController.refresh,
       monthKeys: monthKeys,
       selectedMonth: selectedHomeMonth,
       onSelectMonth: (month) => setState(() {
@@ -284,6 +292,10 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
   }) {
     final plannedById = <String, workouts_pkg.WorkoutExercise>{};
     final activeDay = _resolvePlannedDay(item, session);
+    final previousSets = workouts_pkg.previousWorkoutSets(
+      current: session,
+      history: widget.myWorkoutsController.sessions,
+    );
 
     for (final workouts_pkg.WorkoutExercise exercise
         in activeDay?.exercises ?? const <workouts_pkg.WorkoutExercise>[]) {
@@ -326,6 +338,10 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
               (count, set) => set.setNumber > count ? set.setNumber : count,
             ),
             recordedSets: sessionExercise.sets,
+            previousSets: previousSets[sessionExercise.exerciseId] ?? const {},
+            plannedRestSeconds:
+                sessionExercise.plannedRestSeconds ??
+                prescriptionExercise?.restSeconds,
             isCompleted: sessionExercise.isCompleted,
             repetitionRange: '${sessionExercise.plannedReps ?? 0} reps',
             imageUrl: metadata?.imageUrl,
@@ -348,6 +364,8 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
             focus: _firstNotBlank([plannedExercise.notes, metadata?.notes]),
             metadata: metadata,
             seriesCount: plannedExercise.sets,
+            previousSets: previousSets[plannedExercise.exerciseId] ?? const {},
+            plannedRestSeconds: plannedExercise.restSeconds,
             repetitionRange: '${plannedExercise.reps} reps',
             imageUrl: metadata?.imageUrl,
           ),
@@ -437,7 +455,7 @@ class _WorkoutRoutinesContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GymBrandedHeader(
-            title: l10n.appTitle,
+            title: TenantBrandingScope.of(context).brandName,
             onBack: () => Navigator.of(context).pop(),
           ),
           const SizedBox(height: AppSpacing.medium),

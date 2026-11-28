@@ -89,6 +89,7 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
 
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   GymRoutePath? _lastTracedRoute;
+  String? _lastSessionIdentity;
 
   @override
   GlobalKey<NavigatorState> get navigatorKey => _navigatorKey;
@@ -183,10 +184,16 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
           onOpenTodayWorkout: () => _pushNamed(WorkoutTodayPage.routeName),
           onOpenMyProgress: () => _pushNamed(MyProgressPage.routeName),
           onOpenMyTrainer: () => _pushNamed(MyTrainersPage.routeName),
+          onCreateRoutine: session.isIndividualAccount
+              ? () => _pushNamed(CoachCreateRoutinePage.routeName)
+              : null,
           onOpenPlans: session.canManageSubscription
               ? () => _pushNamed(PlansCheckoutPage.routeName)
               : null,
           myWorkoutsController: _dependencies.myWorkoutsController,
+          gymMembershipController: session.isIndividualAccount
+              ? null
+              : _dependencies.gymMembershipController,
           onOpenNotifications: _dependencies.notificationsController == null
               ? null
               : () => _pushNamed(NotificationsPage.routeName),
@@ -259,6 +266,29 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       (UserRole.trainer, CoachCreateRoutinePage.routeName) =>
         (_) => CoachCreateRoutinePage(
           getExercisesUseCase: _dependencies.getExercisesUseCase,
+          selfAssignWorkout: session?.isIndividualAccount == true
+              ? _dependencies.assignWorkoutUseCase
+              : null,
+          selfUserId: session?.isIndividualAccount == true
+              ? session!.user
+              : null,
+          isCurrentAccount: session?.isIndividualAccount == true
+              ? () =>
+                    identical(session, _dependencies.sessionController.session)
+              : null,
+          onSelfRoutineSaved: session?.isIndividualAccount == true
+              ? _dependencies.myWorkoutsController.load
+              : null,
+        ),
+      (UserRole.advised, CoachCreateRoutinePage.routeName)
+          when session?.isIndividualAccount == true =>
+        (_) => CoachCreateRoutinePage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
+          selfAssignWorkout: _dependencies.assignWorkoutUseCase,
+          selfUserId: session!.user,
+          isCurrentAccount: () =>
+              identical(session, _dependencies.sessionController.session),
+          onSelfRoutineSaved: _dependencies.myWorkoutsController.load,
         ),
       (UserRole.trainer, CoachAssignRoutinePage.routeName) =>
         (_) => CoachAssignRoutinePage(
@@ -269,6 +299,13 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
               identical(session, _dependencies.sessionController.session),
         ),
       (UserRole.trainer, CoachExerciseLibraryPage.routeName) =>
+        (_) => CoachExerciseLibraryPage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
+          updateExerciseVideoUseCase: _dependencies.updateExerciseVideoUseCase,
+          selectionMode: settings.arguments == true,
+        ),
+      (UserRole.advised, CoachExerciseLibraryPage.routeName)
+          when session?.isIndividualAccount == true =>
         (_) => CoachExerciseLibraryPage(
           getExercisesUseCase: _dependencies.getExercisesUseCase,
           selectionMode: settings.arguments == true,
@@ -320,11 +357,19 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
   }
 
   void _onSessionChanged() {
-    if (_dependencies.sessionController.session == null) {
+    final session = _dependencies.sessionController.session;
+    final nextIdentity = session == null
+        ? null
+        : '${session.ownerId}\u0000${session.user}\u0000${session.role.backendValue}';
+    final identityChanged = nextIdentity != _lastSessionIdentity;
+    _lastSessionIdentity = nextIdentity;
+    if (session == null) {
       _dependencies.workoutSessionStore.reset();
       _dependencies.myWorkoutsController.clear();
     }
-    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (identityChanged) {
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
     notifyListeners();
     _onNotificationChanged();
   }

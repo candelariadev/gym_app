@@ -35,6 +35,7 @@ void main() {
           'role': 'ADVISED',
           'source': 'MOBILE_APP',
           'firebaseUid': 'firebase-uid-1',
+          'accountType': 'INDIVIDUAL',
           'plan': 'INDIVIDUAL',
         }),
       ),
@@ -45,6 +46,7 @@ void main() {
     );
 
     expect(claims.firebaseUid, 'firebase-uid-1');
+    expect(claims.accountType, 'INDIVIDUAL');
     expect(claims.plan, 'INDIVIDUAL');
   });
 

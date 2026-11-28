@@ -14,7 +14,7 @@ class TenantBranding {
   final TenantBrandAssets assets;
 
   static const defaults = TenantBranding(
-    brandName: 'GymSAS',
+    brandName: 'Gymzas',
     palette: TenantBrandPalette(
       primary: '#5B5CF6',
       secondary: '#7B7CFF',
@@ -29,8 +29,15 @@ class TenantBranding {
   );
 
   factory TenantBranding.fromJson(Map<String, dynamic> json) {
+    final name = (json['brandName'] as String?)?.trim();
+    final normalizedName = name?.toLowerCase();
     return TenantBranding(
-      brandName: json['brandName'] as String? ?? defaults.brandName,
+      brandName:
+          normalizedName == '' ||
+              normalizedName == 'gymsas' ||
+              normalizedName == 'gym_app'
+          ? defaults.brandName
+          : name ?? defaults.brandName,
       palette: TenantBrandPalette.fromJson(
         json['palette'] as Map<String, dynamic>? ?? const {},
       ),
@@ -63,6 +70,28 @@ class TenantBranding {
     error: AppColors.defaultPalette.error,
     success: palette.color(palette.secondary, AppColors.defaultPalette.success),
   );
+}
+
+/// Makes the resolved tenant identity available to every authenticated route.
+/// Pages use the Gymzas identity while tenant branding loads.
+class TenantBrandingScope extends InheritedWidget {
+  const TenantBrandingScope({
+    super.key,
+    required this.branding,
+    required super.child,
+  });
+
+  final TenantBranding branding;
+
+  static TenantBranding of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<TenantBrandingScope>()
+          ?.branding ??
+      TenantBranding.defaults;
+
+  @override
+  bool updateShouldNotify(TenantBrandingScope oldWidget) =>
+      !identical(branding, oldWidget.branding);
 }
 
 class TenantBrandPalette {

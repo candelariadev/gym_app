@@ -16,10 +16,20 @@ void main() {
       'source': 'MOBILE_APP',
     });
   });
+
+  test('envia el refresh token sin authorization', () async {
+    final client = _RecordingGraphQlClient();
+
+    await AuthGraphQlDataSource(client).refresh('refresh-secret');
+
+    expect(client.accessToken, isNull);
+    expect(client.variables['input'], {'refreshToken': 'refresh-secret'});
+  });
 }
 
 class _RecordingGraphQlClient implements GraphQlClient {
   Map<String, dynamic> variables = const {};
+  String? accessToken;
 
   @override
   void close() {}
@@ -31,8 +41,12 @@ class _RecordingGraphQlClient implements GraphQlClient {
     String? accessToken,
   }) async {
     this.variables = variables;
+    this.accessToken = accessToken;
+    final key = document.contains('refreshSession')
+        ? 'refreshSession'
+        : 'login';
     return {
-      'login': {
+      key: {
         'token': 'token',
         'expiresAt': '2030-01-01T00:00:00.000Z',
         'refreshToken': 'refresh',

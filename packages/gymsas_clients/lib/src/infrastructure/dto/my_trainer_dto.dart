@@ -8,7 +8,6 @@ class MyTrainerDto {
 
   final Map<String, dynamic> _json;
 
-  String get user => _requiredString(_json['user']);
   String get name => _requiredString(_json['name']);
   String get email => _optionalString(_json['email']) ?? '';
   String get plan => _requiredString(_json['plan']);
@@ -43,7 +42,6 @@ class MyTrainerDto {
   }
 
   AdvisedTrainer toDomain() => AdvisedTrainer(
-    user: user,
     name: name,
     email: email,
     plan: plan,

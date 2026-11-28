@@ -13,6 +13,8 @@ class WorkoutExercise {
     this.exerciseId,
     this.metadata,
     this.recordedSets = const [],
+    this.previousSets = const {},
+    this.plannedRestSeconds,
   });
 
   final int order;
@@ -25,6 +27,8 @@ class WorkoutExercise {
   final String? exerciseId;
   final WorkoutExerciseMetadata? metadata;
   final List<WorkoutSet> recordedSets;
+  final Map<int, WorkoutSet> previousSets;
+  final int? plannedRestSeconds;
 }
 
 class WorkoutSessionData {

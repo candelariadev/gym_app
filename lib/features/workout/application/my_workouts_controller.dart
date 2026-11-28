@@ -56,6 +56,7 @@ class MyWorkoutsController extends ChangeNotifier {
     required PauseWorkoutSessionUseCase pauseWorkoutSession,
     required FinishWorkoutSessionUseCase finishWorkoutSession,
     required WorkoutExerciseMetadataResolver exerciseMetadataResolver,
+    Future<void> Function()? refreshSnapshots,
     DateTime Function()? nowProvider,
   }) : _getMyWorkouts = getMyWorkouts,
        _getMyWorkoutSessions = getMyWorkoutSessions,
@@ -63,6 +64,7 @@ class MyWorkoutsController extends ChangeNotifier {
        _pauseWorkoutSession = pauseWorkoutSession,
        _finishWorkoutSession = finishWorkoutSession,
        _exerciseMetadataResolver = exerciseMetadataResolver,
+       _refreshSnapshots = refreshSnapshots,
        _nowProvider = nowProvider ?? DateTime.now;
 
   final GetMyWorkoutsUseCase _getMyWorkouts;
@@ -71,6 +73,7 @@ class MyWorkoutsController extends ChangeNotifier {
   final PauseWorkoutSessionUseCase _pauseWorkoutSession;
   final FinishWorkoutSessionUseCase _finishWorkoutSession;
   final WorkoutExerciseMetadataResolver _exerciseMetadataResolver;
+  final Future<void> Function()? _refreshSnapshots;
   final DateTime Function() _nowProvider;
 
   bool isLoading = false;
@@ -82,7 +85,25 @@ class MyWorkoutsController extends ChangeNotifier {
   int completedWorkoutsCount = 0;
   List<DateTime> completedWorkoutDays = const [];
 
+  double? get latestRecordedSetCompletion {
+    DateTime? latestDate;
+    double? completion;
+    for (final session in sessions.where(_isCompletedSession)) {
+      final date = session.completedAt ?? session.startedAt;
+      if (date == null || (latestDate != null && !date.isAfter(latestDate))) {
+        continue;
+      }
+      final value = session.plannedSetCompletion;
+      if (value == null) continue;
+      completion = value;
+      latestDate = date;
+    }
+    return completion;
+  }
+
   Map<String, WorkoutExerciseMetadata> exerciseMetadata = const {};
+  Set<String> _metadataExerciseIds = const {};
+  int _metadataRevision = 0;
 
   final Set<String> _busyRoutineIds = <String>{};
   int _generation = 0;
@@ -96,6 +117,8 @@ class MyWorkoutsController extends ChangeNotifier {
     workouts = const [];
     sessions = const [];
     exerciseMetadata = const {};
+    _metadataExerciseIds = const {};
+    _metadataRevision++;
     completedWorkoutsCount = 0;
     completedWorkoutDays = const [];
     _busyRoutineIds.clear();
@@ -105,7 +128,9 @@ class MyWorkoutsController extends ChangeNotifier {
 
   bool isRoutineBusy(String routineId) => _busyRoutineIds.contains(routineId);
 
-  Future<void> load() async {
+  Future<void> refresh() => load(refreshFromServer: true);
+
+  Future<void> load({bool refreshFromServer = false}) async {
     if (isLoading) return;
     final generation = _generation;
     final now = _nowProvider();
@@ -115,6 +140,8 @@ class MyWorkoutsController extends ChangeNotifier {
     _notify();
 
     try {
+      if (refreshFromServer) await _refreshSnapshots?.call();
+      if (_disposed || generation != _generation) return;
       final results = await Future.wait([
         _getMyWorkouts(activeOnly: false),
         _getMyWorkoutSessions(activeOnly: false),
@@ -130,15 +157,10 @@ class MyWorkoutsController extends ChangeNotifier {
       completedWorkoutsCount = completedSessions.length;
       completedWorkoutDays = _collectCompletedWorkoutDays(completedSessions);
       // Metadata/media must not delay opening a cached routine offline.
-      unawaited(
-        _loadExerciseMetadata(workouts: workouts, sessions: sessions)
-            .then((value) {
-              if (!_disposed && generation == _generation) {
-                exerciseMetadata = value;
-                _notify();
-              }
-            })
-            .catchError((Object _) {}),
+      _loadExerciseMetadata(
+        workouts: workouts,
+        sessions: sessions,
+        refresh: refreshFromServer,
       );
     } on Object {
       if (_disposed || generation != _generation) return;
@@ -151,18 +173,19 @@ class MyWorkoutsController extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, WorkoutExerciseMetadata>> _loadExerciseMetadata({
+  void _loadExerciseMetadata({
     required List<Workout> workouts,
     required List<WorkoutSession> sessions,
-  }) async {
+    required bool refresh,
+  }) {
     final exerciseIds = <String>{};
 
     for (final workout in workouts) {
       for (final day in workout.days ?? const []) {
         for (final exercise in day.exercises) {
-          final normalizedId = _normalizedExerciseId(exercise.exerciseId);
-          if (normalizedId.isNotEmpty) {
-            exerciseIds.add(normalizedId);
+          final exerciseId = exercise.exerciseId.trim();
+          if (exerciseId.isNotEmpty) {
+            exerciseIds.add(exerciseId);
           }
         }
       }
@@ -170,18 +193,27 @@ class MyWorkoutsController extends ChangeNotifier {
 
     for (final session in sessions) {
       for (final exercise in session.exercises) {
-        final normalizedId = _normalizedExerciseId(exercise.exerciseId);
-        if (normalizedId.isNotEmpty) {
-          exerciseIds.add(normalizedId);
+        final exerciseId = exercise.exerciseId.trim();
+        if (exerciseId.isNotEmpty) {
+          exerciseIds.add(exerciseId);
         }
       }
     }
 
-    if (exerciseIds.isEmpty) {
-      return const {};
-    }
-
-    return _exerciseMetadataResolver.resolve(exerciseIds);
+    if (!refresh && setEquals(exerciseIds, _metadataExerciseIds)) return;
+    _metadataExerciseIds = exerciseIds;
+    final revision = ++_metadataRevision;
+    unawaited(
+      _exerciseMetadataResolver
+          .resolve(exerciseIds, refresh: refresh)
+          .then((value) {
+            if (!_disposed && revision == _metadataRevision) {
+              exerciseMetadata = value;
+              _notify();
+            }
+          })
+          .catchError((Object _) {}),
+    );
   }
 
   Future<WorkoutSession?> startRoutine(
@@ -233,8 +265,7 @@ class MyWorkoutsController extends ChangeNotifier {
 
   Future<bool> pauseSession(String sessionId) async {
     final session = _sessionById(sessionId);
-    if (session == null ||
-        session.status != WorkoutSessionStatus.inProgress.value) {
+    if (session == null || !session.isActive) {
       return false;
     }
     if (_busyRoutineIds.contains(session.routineId)) return false;
@@ -467,9 +498,6 @@ class MyWorkoutsController extends ChangeNotifier {
         .toList(growable: false)
       ..sort();
   }
-
-  static String _normalizedExerciseId(String rawId) =>
-      rawId.trim().toLowerCase();
 }
 
 extension _FirstOrNullWorkoutDayPlan<T> on Iterable<T> {

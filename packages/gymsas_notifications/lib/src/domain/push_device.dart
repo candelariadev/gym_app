@@ -8,11 +8,26 @@ class PushRoutineReference {
   final String routineId, notificationId;
 }
 
+class PushForegroundMessage {
+  const PushForegroundMessage({
+    required this.notificationId,
+    required this.type,
+    this.title,
+    this.body,
+    this.platformMessageId,
+  });
+
+  final String notificationId, type;
+  final String? title, body;
+  final String? platformMessageId;
+}
+
 abstract interface class PushDevice {
   bool get supported;
   Stream<String> get tokenChanges;
   Stream<PushRoutineReference> get opened;
-  Stream<PushRoutineReference> get foreground;
+  Stream<PushForegroundMessage> get foreground;
+  Future<void> presentForeground(PushForegroundMessage message);
   Future<PushPermission> permission();
   Future<PushPermission> requestPermission();
   Future<String?> token();

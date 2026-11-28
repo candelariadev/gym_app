@@ -28,4 +28,24 @@ class WorkoutSession {
   final List<WorkoutSessionExercise> exercises;
 
   bool get isActive => status == 'IN_PROGRESS' || status == 'PAUSED';
+
+  double? get plannedSetCompletion {
+    var planned = 0;
+    var completed = 0;
+    var hasRecordedSets = false;
+    for (final exercise in exercises) {
+      final target = exercise.plannedSets;
+      if (target == null || target <= 0) continue;
+      planned += target;
+
+      final completedNumbers = <int>{};
+      for (final set in exercise.sets) {
+        if (set.setNumber < 1 || set.setNumber > target) continue;
+        hasRecordedSets = true;
+        if (set.completed) completedNumbers.add(set.setNumber);
+      }
+      completed += completedNumbers.length;
+    }
+    return hasRecordedSets ? completed / planned : null;
+  }
 }

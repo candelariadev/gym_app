@@ -39,8 +39,6 @@ class MyTrainerDetailPage extends StatelessWidget {
               title: l10n.trainerSummaryDetailsTitle,
               child: Column(
                 children: [
-                  GymLabelValue(label: l10n.usernameLabel, value: trainer.user),
-                  const SizedBox(height: AppSpacing.small),
                   GymLabelValue(
                     label: l10n.trainerSummaryPlanLabel,
                     value: trainer.plan,

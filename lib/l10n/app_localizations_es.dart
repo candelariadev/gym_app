@@ -129,8 +129,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Decisión guardada en este dispositivo; esperando confirmación del servidor.';
 
   @override
-  String get notificationPending =>
-      'Solicitud aceptada por GymSAS; envío pendiente.';
+  String notificationPending(String brandName) {
+    return 'Solicitud aceptada por $brandName; envío pendiente.';
+  }
 
   @override
   String get notificationProcessing => 'El servidor está procesando el envío.';
@@ -219,13 +220,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get pushUnsupported =>
       'Las notificaciones push están disponibles en Android y iOS.';
-
-  @override
-  String get pushReceived =>
-      'Hay una actualización de una rutina. Abre para comprobar tu acceso.';
-
-  @override
-  String get pushOpenRoutine => 'Abrir rutina';
 
   @override
   String get pushVerifying => 'Comprobando acceso a la rutina en el servidor…';
@@ -384,7 +378,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get progressSaving => 'Guardando en este dispositivo…';
 
   @override
-  String get appTitle => 'FitCoach';
+  String get appTitle => 'Gymzas';
 
   @override
   String get loginSubtitle =>
@@ -544,7 +538,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get advisedWeeklyStreak => 'Racha semanal';
 
   @override
-  String get advisedProgress => 'Progreso';
+  String get advisedProgress => 'Series completadas';
+
+  @override
+  String get advisedProgressLatestSession =>
+      'Series completadas de la última sesión con registros';
+
+  @override
+  String get advisedProgressNoData => 'Sin datos';
 
   @override
   String get todayWorkoutAction => 'Entrenamiento de hoy';
@@ -554,13 +555,90 @@ class AppLocalizationsEs extends AppLocalizations {
       'Consulta ejercicios, series y repeticiones';
 
   @override
+  String get selfCreateRoutineAction => 'Crear mi rutina';
+
+  @override
+  String get selfCreateRoutineActionDescription =>
+      'Diseña y guarda una rutina personal para entrenar por tu cuenta';
+
+  @override
+  String get selfRoutineSaved =>
+      'Tu rutina personal fue guardada correctamente.';
+
+  @override
   String get homeTabLabel => 'Inicio';
 
   @override
   String get calendarTabLabel => 'Calendario';
 
   @override
+  String get myGymTabLabel => 'Mi gimnasio';
+
+  @override
   String get plansTabLabel => 'Planes';
+
+  @override
+  String get myGymTitle => 'Acerca de mi gimnasio';
+
+  @override
+  String get myGymDescription =>
+      'Consulta la identidad de tu gimnasio y la vigencia de tu mensualidad.';
+
+  @override
+  String get gymMembershipTenantLabel => 'Gimnasio asociado a tu cuenta';
+
+  @override
+  String get gymMembershipTitle => 'Vencimiento de mensualidad';
+
+  @override
+  String get gymMembershipDescription =>
+      'Esta fecha es administrada por tu gimnasio desde su panel.';
+
+  @override
+  String get gymMembershipLoading => 'Consultando tu mensualidad…';
+
+  @override
+  String get gymMembershipLoadError =>
+      'No pudimos consultar la fecha de tu mensualidad.';
+
+  @override
+  String get gymMembershipRetry => 'Reintentar';
+
+  @override
+  String get gymMembershipNotConfigured => 'Sin fecha configurada';
+
+  @override
+  String get gymMembershipAskGym =>
+      'Solicita a tu gimnasio que configure tu vencimiento.';
+
+  @override
+  String get gymMembershipExpired =>
+      'La fecha registrada ya venció. Consulta a tu gimnasio.';
+
+  @override
+  String get gymMembershipActive =>
+      'Tu mensualidad está vigente hasta esta fecha.';
+
+  @override
+  String get gymMembershipReminderTitle => 'Tu mensualidad está por vencer';
+
+  @override
+  String gymMembershipReminderBody(int days, String date, String brandName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'vence en $days días',
+      one: 'vence mañana',
+      zero: 'vence hoy',
+    );
+    return 'Tu mensualidad de $brandName $_temp0, el $date. Renueva con tu gimnasio para mantener tu acceso.';
+  }
+
+  @override
+  String get gymMembershipReminderDismiss => 'Entendido';
+
+  @override
+  String get gymMembershipReminderViewGym => 'Ver mi gimnasio';
 
   @override
   String completedWorkoutsStat(num count) {
@@ -684,7 +762,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get routineHistorySubtitle => 'Rutinas anteriores completadas';
 
   @override
-  String get activeStatus => 'Activa';
+  String get activeStatus => 'En curso';
 
   @override
   String get startLabel => 'Inicio';
@@ -822,8 +900,53 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchExerciseAction => 'Buscar ejercicio';
 
   @override
+  String get selectExercisesAction => 'Seleccionar ejercicios';
+
+  @override
+  String selectedExercisesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seleccionados',
+      one: '1 seleccionado',
+      zero: 'Ningún ejercicio seleccionado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addSelectedExercises(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Agregar $count ejercicios',
+      one: 'Agregar 1 ejercicio',
+      zero: 'Agregar ejercicios',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesAddedToDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se agregaron $count ejercicios al día.',
+      one: 'Se agregó 1 ejercicio al día.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectedExercisesAlreadyAdded =>
+      'Los ejercicios seleccionados ya están incluidos en este día.';
+
+  @override
+  String get removeSelectionAction => 'Quitar selección';
+
+  @override
   String get emptyRoutineDay =>
-      'Todavía no hay ejercicios en este día. Usa «Buscar ejercicio» para agregar uno.';
+      'Todavía no hay ejercicios en este día. Usa «Seleccionar ejercicios» para agregar varios a la vez.';
 
   @override
   String get exerciseLabel => 'Ejercicio';
@@ -900,6 +1023,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get skipRestLabel => 'Saltar descanso';
 
   @override
+  String previousSetReps(int reps) {
+    return 'Anterior: $reps reps';
+  }
+
+  @override
+  String previousSetWeightAndReps(String weight, int reps) {
+    return 'Anterior: $weight kg × $reps reps';
+  }
+
+  @override
+  String get usePreviousSet => 'Usar valores anteriores';
+
+  @override
   String get sessionDurationLabel => 'Tiempo de sesión';
 
   @override
@@ -958,13 +1094,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get finishWorkoutAction => 'Finalizar rutina';
 
   @override
+  String get sessionActionsNoProgress =>
+      'Completa al menos una serie para poder finalizar.';
+
+  @override
   String sessionActionsIncomplete(Object completed, Object total) {
-    return '$completed de $total ejercicios completados. Completa todos para finalizar.';
+    return '$completed de $total series realizadas. Puedes finalizar o continuar.';
   }
 
   @override
   String get sessionActionsReady =>
-      'Todos los ejercicios están completos. Ya puedes finalizar.';
+      'Todas las series están realizadas. Ya puedes finalizar.';
 
   @override
   String get finishWorkoutConfirmationTitle => '¿Finalizar esta rutina?';
@@ -972,6 +1112,25 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get finishWorkoutConfirmationDescription =>
       'La sesión se marcará como completada y ya no podrás registrar más series.';
+
+  @override
+  String get finishPartialWorkoutConfirmationTitle =>
+      '¿Finalizar la rutina incompleta?';
+
+  @override
+  String finishPartialWorkoutConfirmationDescription(
+    Object completed,
+    Object remaining,
+    Object total,
+  ) {
+    return 'Se guardarán $completed de $total series como realizadas. Las series pendientes ($remaining) quedarán como no realizadas.';
+  }
+
+  @override
+  String get continueWorkoutAction => 'Seguir entrenando';
+
+  @override
+  String get finishPartialWorkoutAction => 'Finalizar de todos modos';
 
   @override
   String get nextLabel => 'Siguiente:';
@@ -1028,6 +1187,45 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get exerciseNoInstructions =>
       'No hay instrucciones disponibles en este idioma.';
+
+  @override
+  String get exerciseVideoTitle => 'Video de ejecución';
+
+  @override
+  String get exerciseVideoPlay => 'Ver video de ejecución';
+
+  @override
+  String get exerciseVideoAssign => 'Asignar video de YouTube';
+
+  @override
+  String get exerciseVideoEdit => 'Editar video de YouTube';
+
+  @override
+  String get exerciseVideoUrlLabel => 'Enlace de YouTube';
+
+  @override
+  String get exerciseVideoUrlHelp =>
+      'Puedes pegar un enlace de YouTube, Shorts o youtu.be. Déjalo vacío para eliminarlo.';
+
+  @override
+  String get exerciseVideoInvalid =>
+      'Ingresa un enlace HTTPS válido de YouTube.';
+
+  @override
+  String get exerciseVideoSave => 'Guardar video';
+
+  @override
+  String get exerciseVideoSaved =>
+      'El video quedó asignado para este gimnasio.';
+
+  @override
+  String get exerciseVideoRemoved => 'Se eliminó el video de este ejercicio.';
+
+  @override
+  String get exerciseVideoSaveError => 'No fue posible guardar el video.';
+
+  @override
+  String get exerciseVideoOpenError => 'No fue posible abrir el video.';
 
   @override
   String get exerciseLevelLabel => 'Nivel';
@@ -1368,7 +1566,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get inactiveStatus => 'Inactivo';
+  String get inactiveStatus => 'Por iniciar';
 
   @override
   String get assignedStatus => 'Asignada';

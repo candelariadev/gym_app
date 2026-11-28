@@ -13,6 +13,7 @@ class AuthSession {
     this.source = UserSource.mobileApp,
     this.nickname,
     this.firebaseUid,
+    this.accountType,
     this.plan,
   });
 
@@ -26,9 +27,18 @@ class AuthSession {
   final UserSource source;
   final String? nickname;
   final String? firebaseUid;
+  final String? accountType;
   final String? plan;
 
   bool get canManageSubscription => firebaseUid?.trim().isNotEmpty == true;
+
+  bool get isIndividualAccount =>
+      accountType?.trim().toUpperCase() == 'INDIVIDUAL' ||
+      firebaseUid?.trim().isNotEmpty == true;
+
+  bool get canUsePersonalWorkouts =>
+      role == UserRole.advised ||
+      (role == UserRole.trainer && isIndividualAccount);
 
   String get displayName =>
       nickname?.trim().isNotEmpty == true ? nickname! : user;

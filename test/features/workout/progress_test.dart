@@ -11,6 +11,59 @@ import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
 void main() {
+  test(
+    'set completion includes skipped exercises and counts each set once',
+    () {
+      const session = WorkoutSession(
+        id: 'session',
+        routineId: 'routine',
+        userId: 'user',
+        status: 'COMPLETED',
+        exercises: [
+          WorkoutSessionExercise(
+            exerciseId: 'squat',
+            plannedSets: 2,
+            sets: [
+              WorkoutSet(setNumber: 1, reps: 10, completed: true),
+              WorkoutSet(setNumber: 1, reps: 10, completed: true),
+              WorkoutSet(setNumber: 2, completed: false),
+              WorkoutSet(setNumber: 3, reps: 10, completed: true),
+            ],
+          ),
+          WorkoutSessionExercise(exerciseId: 'press', plannedSets: 2),
+        ],
+      );
+
+      expect(session.plannedSetCompletion, 0.25);
+    },
+  );
+
+  testWidgets('shows session frequency for legacy workouts without series', (
+    tester,
+  ) async {
+    final port = _QueryPort()..legacySession = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light(),
+        home: MyProgressPage(getProgress: GetWorkoutProgress(port)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<GymProgressChart>(
+      find.byType(GymProgressChart),
+    );
+    expect(chart.title, 'Sesiones');
+    expect(chart.points.single.value, 1);
+    final metric = tester.widget<DropdownButtonFormField<ProgressMetric>>(
+      find.byType(DropdownButtonFormField<ProgressMetric>),
+    );
+    expect(metric.initialValue, ProgressMetric.sessions);
+  });
+
   test('restores recorded sets and persists completed performance', () async {
     final port = _PerformancePort();
     final store = WorkoutSessionStore(
@@ -104,6 +157,51 @@ void main() {
     },
   );
 
+  test(
+    'GraphQL checkpoint sends the start, series and status in one call',
+    () async {
+      final client = _GraphQlClient();
+      final repository = GraphQlWorkoutProgressRepository(
+        client,
+        () => 'test-token',
+      );
+      final id = await repository.syncCheckpoint(
+        operationId: 'checkpoint',
+        occurredAt: DateTime.utc(2026, 10, 20, 9),
+        finish: true,
+        start: StartWorkoutSessionCommand(
+          routineId: 'routine',
+          scheduledDay: 'MONDAY',
+          clientRequestId: 'start-key',
+          startedAt: DateTime.utc(2026, 10, 20, 8),
+        ),
+        performance: const SessionPerformance(
+          sessionId: 'local',
+          exercises: [
+            ExercisePerformance(
+              exerciseId: 'squat',
+              sets: [
+                WorkoutSet(setNumber: 1, reps: 8, completed: true),
+                WorkoutSet(setNumber: 2, completed: false),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(id, 'server-session');
+      expect(client.calls, 1);
+      final input = client.variables['input'] as Map;
+      expect(input['operationId'], 'checkpoint');
+      expect(input['finish'], isTrue);
+      expect(input.containsKey('sessionId'), isFalse);
+      expect(input['start']['clientRequestId'], 'start-key');
+      expect(
+        input['performance']['exercises'][0]['sets'][1]['completed'],
+        isFalse,
+      );
+    },
+  );
+
   testWidgets(
     'shows subscription window, chart and daily weekly monthly controls',
     (tester) async {
@@ -160,6 +258,7 @@ class _PerformancePort implements SessionPerformanceCommandPort {
 class _QueryPort implements WorkoutProgressQueryPort {
   ProgressRequest? lastRequest;
   bool fail = false;
+  bool legacySession = false;
   @override
   Future<WorkoutProgress> getProgress(ProgressRequest request) async {
     lastRequest = request;
@@ -172,13 +271,13 @@ class _QueryPort implements WorkoutProgressQueryPort {
       points: [
         ProgressPoint(
           date: request.to,
-          completedSets: 3,
-          repetitions: 30,
-          maxWeightKg: 20,
-          volumeKg: 600,
+          completedSets: legacySession ? 0 : 3,
+          repetitions: legacySession ? 0 : 30,
+          maxWeightKg: legacySession ? null : 20,
+          volumeKg: legacySession ? 0 : 600,
           sessions: 1,
           trainingDays: 1,
-          unrecordedSessions: 0,
+          unrecordedSessions: legacySession ? 1 : 0,
         ),
       ],
     );
@@ -187,6 +286,7 @@ class _QueryPort implements WorkoutProgressQueryPort {
 
 class _GraphQlClient implements GraphQlClient {
   Map<String, dynamic> variables = {};
+  int calls = 0;
   @override
   Future<Map<String, dynamic>> execute({
     required String document,
@@ -194,7 +294,16 @@ class _GraphQlClient implements GraphQlClient {
     String? accessToken,
   }) async {
     this.variables = variables;
+    calls++;
     expect(accessToken, 'test-token');
+    if (document.contains('mutation SyncWorkoutCheckpoint')) {
+      return {
+        'syncWorkoutCheckpoint': {
+          'id': 'server-session',
+          'status': 'COMPLETED',
+        },
+      };
+    }
     return {
       'myWorkoutProgress': {
         'from': '2026-10-01',

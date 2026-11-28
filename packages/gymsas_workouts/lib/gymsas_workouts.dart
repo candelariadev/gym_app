@@ -4,6 +4,7 @@ export 'src/infrastructure/offline/offline_workout_repository.dart';
 
 export 'src/domain/entities/workout_progress.dart';
 export 'src/domain/entities/session_performance.dart';
+export 'src/domain/previous_workout_sets.dart';
 export 'src/domain/ports/workout_progress_repository.dart';
 export 'src/application/get_workout_progress.dart';
 export 'src/application/record_workout_performance.dart';

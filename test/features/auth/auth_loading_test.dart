@@ -263,6 +263,9 @@ class _PasswordRepository implements AuthRepository {
     calls++;
     return result.future;
   }
+
+  @override
+  Future<AuthSession> refresh(String refreshToken) => result.future;
 }
 
 class _Sessions implements SessionRepository {

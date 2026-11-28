@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../application/my_workouts_controller.dart';
 
 class WorkoutCalendarView extends StatefulWidget {
@@ -44,7 +45,7 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: Text(TenantBrandingScope.of(context).brandName),
         actions: [
           IconButton(
             tooltip: l10n.logoutTooltip,
@@ -56,7 +57,7 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: widget.controller.load,
+          onRefresh: widget.controller.refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.large),

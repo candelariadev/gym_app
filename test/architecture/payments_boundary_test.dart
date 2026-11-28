@@ -26,7 +26,14 @@ void main() {
         'lib/core/config/app_config.dart',
       ).readAsStringSync();
       expect(androidHost, isNot(contains('MercadoPago')));
-      expect(androidHost, isNot(contains('MethodChannel')));
+      final androidHostWithoutPush = androidHost
+          .replaceFirst('import io.flutter.plugin.common.MethodChannel', '')
+          .replaceFirst(
+            'MethodChannel(flutterEngine.dartExecutor.binaryMessenger, '
+                '"gymsas/push_notifications")',
+            '',
+          );
+      expect(androidHostWithoutPush, isNot(contains('MethodChannel')));
       expect(iosHost, isNot(contains('MercadoPago')));
       expect(iosHost, isNot(contains('FlutterMethodChannel')));
       expect(appConfig, isNot(contains('PAYMENT_API_URL')));

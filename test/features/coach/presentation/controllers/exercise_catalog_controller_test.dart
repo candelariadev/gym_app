@@ -66,4 +66,12 @@ class _FakeRepository implements ExerciseCatalogRepository {
       totalPages: 2,
     );
   }
+
+  @override
+  Future<ExerciseCatalogItem> updateVideo({
+    required String exerciseId,
+    required String? youtubeUrl,
+  }) {
+    throw UnimplementedError();
+  }
 }

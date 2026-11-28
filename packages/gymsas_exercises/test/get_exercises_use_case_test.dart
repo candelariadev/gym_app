@@ -36,4 +36,12 @@ class _CapturingRepository implements ExerciseCatalogRepository {
       totalPages: 0,
     );
   }
+
+  @override
+  Future<ExerciseCatalogItem> updateVideo({
+    required String exerciseId,
+    required String? youtubeUrl,
+  }) {
+    throw UnimplementedError();
+  }
 }

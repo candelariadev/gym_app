@@ -15,6 +15,16 @@ class AuthGraphQlDataSource {
       }
     }
   ''';
+  static const _refreshMutation = r'''
+    mutation RefreshSession($input: RefreshSessionInput!) {
+      refreshSession(input: $input) {
+        token
+        expiresAt
+        refreshToken
+        refreshExpiresAt
+      }
+    }
+  ''';
 
   final GraphQlClient _client;
 
@@ -29,5 +39,15 @@ class AuthGraphQlDataSource {
       },
     );
     return TokenDto.fromJson(data['login'] as Map<String, dynamic>);
+  }
+
+  Future<TokenDto> refresh(String refreshToken) async {
+    final data = await _client.execute(
+      document: _refreshMutation,
+      variables: {
+        'input': {'refreshToken': refreshToken},
+      },
+    );
+    return TokenDto.fromJson(data['refreshSession'] as Map<String, dynamic>);
   }
 }

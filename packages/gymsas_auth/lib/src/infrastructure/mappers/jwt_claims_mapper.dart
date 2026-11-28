@@ -12,6 +12,7 @@ class AuthTokenClaims {
     required this.source,
     this.nickname,
     this.firebaseUid,
+    this.accountType,
     this.plan,
   });
 
@@ -21,6 +22,7 @@ class AuthTokenClaims {
   final UserSource source;
   final String? nickname;
   final String? firebaseUid;
+  final String? accountType;
   final String? plan;
 }
 
@@ -42,6 +44,7 @@ class JwtClaimsMapper {
         source: UserSource.fromBackend(json['source'] as String),
         nickname: json['nickname'] as String?,
         firebaseUid: json['firebaseUid'] as String?,
+        accountType: json['accountType'] as String?,
         plan: json['plan'] as String?,
       );
     } on FormatException {

@@ -202,13 +202,13 @@ Crea `lib/.env`:
 
 ```dotenv
 # Android Emulator
-BFF_GRAPHQL_URL=http://10.0.2.2:8090/graphql
+BFF_GRAPHQL_URL=http://10.0.2.2:8080/graphql
 
 # Sólo si validarás checkout
 MERCADO_PAGO_PUBLIC_KEY=TEST-tu-public-key
 ```
 
-Para iOS Simulator cambia el BFF a `http://localhost:8090/graphql`. Para un
+Para iOS Simulator cambia el BFF a `http://localhost:8080/graphql`. Para un
 dispositivo físico usa la IP LAN del equipo. `lib/.env` no se versiona.
 
 ### 7. Levantar dependencias
@@ -235,7 +235,7 @@ Espera a que `firebase-ms` y `gymsas-bff` aparezcan saludables. Comprueba:
 
 ```bash
 curl --fail http://localhost:8091/health/ready
-curl --fail http://localhost:8090/actuator/health
+curl --fail http://localhost:8080/actuator/health
 ```
 
 El Compose levanta también MongoDB, Redis y los servicios requeridos por el BFF.

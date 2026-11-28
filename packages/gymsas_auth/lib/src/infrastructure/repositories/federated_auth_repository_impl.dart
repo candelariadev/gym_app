@@ -84,6 +84,7 @@ class FederatedAuthRepositoryImpl implements FederatedAuthRepository {
         source: claims.source,
         nickname: claims.nickname,
         firebaseUid: claims.firebaseUid,
+        accountType: claims.accountType,
         plan: claims.plan,
       );
     }

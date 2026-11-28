@@ -40,7 +40,7 @@ Crea `lib/.env`. El archivo está ignorado por Git y se compila mediante
 
 ```dotenv
 # Android Emulator
-BFF_GRAPHQL_URL=http://10.0.2.2:8090/graphql
+BFF_GRAPHQL_URL=http://10.0.2.2:8080/graphql
 
 # Clave pública, nunca el Access Token
 MERCADO_PAGO_PUBLIC_KEY=TEST-tu-public-key
@@ -50,9 +50,9 @@ Usa la URL correspondiente al destino:
 
 | Destino | URL del BFF |
 | --- | --- |
-| Android Emulator | `http://10.0.2.2:8090/graphql` |
-| iOS Simulator | `http://localhost:8090/graphql` |
-| Dispositivo físico | `http://IP_LAN_DE_TU_EQUIPO:8090/graphql` |
+| Android Emulator | `http://10.0.2.2:8080/graphql` |
+| iOS Simulator | `http://localhost:8080/graphql` |
+| Dispositivo físico | `http://IP_LAN_DE_TU_EQUIPO:8080/graphql` |
 | Ambiente remoto | URL pública HTTPS |
 
 ## Ejecutar

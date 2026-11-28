@@ -14,6 +14,7 @@ class ExerciseCatalogItem {
     this.mechanic,
     this.equipment,
     this.category,
+    this.youtubeUrl,
   });
 
   final String id;
@@ -27,5 +28,6 @@ class ExerciseCatalogItem {
   final List<String> secondaryMuscles;
   final LocalizedStringList instructions;
   final String? category;
+  final String? youtubeUrl;
   final List<String> images;
 }

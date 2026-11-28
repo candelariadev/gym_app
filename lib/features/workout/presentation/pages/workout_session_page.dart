@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart' show WorkoutSet;
+import 'package:intl/intl.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/presentation/widgets/exercise_youtube_player.dart';
+import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../application/workout_session_store.dart';
 import '../../domain/workout_exercise_metadata.dart';
 import '../../domain/workout_session_data.dart';
@@ -53,7 +57,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 GymBrandedHeader(
-                  title: l10n.appTitle,
+                  title: TenantBrandingScope.of(context).brandName,
                   onBack: () => Navigator.of(context).pop(),
                 ),
                 const SizedBox(height: AppSpacing.xLarge),
@@ -78,6 +82,8 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         final completedExercises = store.completedExercisesCount;
+        final completedSets = store.completedSetsCount;
+        final totalSets = store.totalSetsCount;
 
         return PopScope(
           canPop: _allowPop,
@@ -92,20 +98,18 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                     ? l10n.progressSaveError
                     : store.isSaving
                     ? l10n.progressSaving
-                    : store.areAllExercisesCompleted
+                    : store.areAllSetsCompleted
                     ? l10n.sessionActionsReady
-                    : l10n.sessionActionsIncomplete(
-                        completedExercises,
-                        session.totalExercises,
-                      ),
+                    : !store.hasCompletedSets
+                    ? l10n.sessionActionsNoProgress
+                    : l10n.sessionActionsIncomplete(completedSets, totalSets),
                 pauseLabel: l10n.pauseSessionAction,
                 finishLabel: l10n.finishWorkoutAction,
                 canPause:
                     session.sessionId.isNotEmpty &&
-                    session.status == 'IN_PROGRESS',
-                canFinish:
-                    session.sessionId.isNotEmpty &&
-                    store.areAllExercisesCompleted,
+                    (session.status == 'IN_PROGRESS' ||
+                        session.status == 'PAUSED'),
+                canFinish: session.sessionId.isNotEmpty && store.canFinish,
                 isLoading: _isSessionActionRunning,
                 onPause: _pauseSession,
                 onFinish: _confirmAndFinishSession,
@@ -113,7 +117,10 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GymBrandedHeader(title: l10n.appTitle, onBack: _leaveSession),
+                  GymBrandedHeader(
+                    title: TenantBrandingScope.of(context).brandName,
+                    onBack: _leaveSession,
+                  ),
                   const SizedBox(height: AppSpacing.medium),
                   Center(
                     child: Text(
@@ -201,9 +208,13 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _WorkoutVideoCard(
+                          ExerciseYoutubeInlinePlayerCard(
                             primaryColor: colorScheme.primary,
-                            exerciseImageUrl: exercise.imageUrl,
+                            fallbackImageUrl: exercise.imageUrl,
+                            youtubeUrl: exercise.metadata?.youtubeUrl,
+                            actionKey: ValueKey(
+                              'exercise-video-${exercise.exerciseId ?? exerciseIndex}',
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.medium),
                           _WorkoutExerciseCard(
@@ -215,6 +226,8 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                             seriesRepetitions: store.repetitionsFor(
                               exerciseIndex,
                             ),
+                            onUsePrevious: (seriesIndex) => store
+                                .usePreviousSet(exerciseIndex, seriesIndex),
                             onSeriesTap: (seriesIndex) {
                               final reps = store.repetitionsFor(
                                 exerciseIndex,
@@ -238,7 +251,9 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                               }
                               store.toggleSeries(exerciseIndex, seriesIndex);
                               if (store.seriesFor(exerciseIndex)[seriesIndex]) {
-                                store.startRestTimer();
+                                store.startRestTimer(
+                                  seconds: exercise.plannedRestSeconds,
+                                );
                               }
                             },
                             onWeightChanged: (seriesIndex, raw) =>
@@ -337,19 +352,40 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
 
   Future<void> _confirmAndFinishSession() async {
     final l10n = AppLocalizations.of(context);
+    final store = widget.store;
+    if (!store.canFinish) return;
+    final isPartial = !store.areAllSetsCompleted;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.finishWorkoutConfirmationTitle),
-        content: Text(l10n.finishWorkoutConfirmationDescription),
+        title: Text(
+          isPartial
+              ? l10n.finishPartialWorkoutConfirmationTitle
+              : l10n.finishWorkoutConfirmationTitle,
+        ),
+        content: Text(
+          isPartial
+              ? l10n.finishPartialWorkoutConfirmationDescription(
+                  store.completedSetsCount,
+                  store.remainingSetsCount,
+                  store.totalSetsCount,
+                )
+              : l10n.finishWorkoutConfirmationDescription,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.commonCancel),
+            child: Text(
+              isPartial ? l10n.continueWorkoutAction : l10n.commonCancel,
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.finishWorkoutAction),
+            child: Text(
+              isPartial
+                  ? l10n.finishPartialWorkoutAction
+                  : l10n.finishWorkoutAction,
+            ),
           ),
         ],
       ),
@@ -402,92 +438,6 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
   }
 }
 
-class _WorkoutVideoCard extends StatelessWidget {
-  const _WorkoutVideoCard({required this.primaryColor, this.exerciseImageUrl});
-
-  final Color primaryColor;
-  final String? exerciseImageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final resolvedImageUrl = _resolveExerciseImageUrl(exerciseImageUrl);
-
-    return Container(
-      height: 170,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF8E735D), Color(0xFF56473E)],
-        ),
-      ),
-      child: Stack(
-        children: [
-          if (resolvedImageUrl != null)
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  resolvedImageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    color: Colors.black.withValues(alpha: 0.12),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.image_not_supported_outlined,
-                      size: 42,
-                      color: Colors.white70,
-                    ),
-                  ),
-                  loadingBuilder: (_, child, progress) {
-                    if (progress == null) return child;
-                    return Container(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      alignment: Alignment.center,
-                      child: const CircularProgressIndicator(),
-                    );
-                  },
-                ),
-              ),
-            ),
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.16,
-              child: CustomPaint(painter: _WorkoutPatternPainter()),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: 78,
-              height: 78,
-              decoration: BoxDecoration(
-                color: primaryColor.withValues(alpha: 0.92),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: 48,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String? _resolveExerciseImageUrl(String? raw) {
-  if (raw == null) return null;
-
-  final value = raw.trim();
-  if (value.isEmpty) return null;
-
-  final isHttp = value.startsWith('http://') || value.startsWith('https://');
-  return isHttp ? value : null;
-}
-
 class _WorkoutExerciseCard extends StatelessWidget {
   const _WorkoutExerciseCard({
     required this.order,
@@ -496,6 +446,7 @@ class _WorkoutExerciseCard extends StatelessWidget {
     required this.seriesCompleted,
     required this.seriesWeights,
     required this.seriesRepetitions,
+    required this.onUsePrevious,
     required this.onSeriesTap,
     required this.onWeightChanged,
     required this.onRepetitionsChanged,
@@ -514,6 +465,7 @@ class _WorkoutExerciseCard extends StatelessWidget {
   final List<bool> seriesCompleted;
   final List<double?> seriesWeights;
   final List<int?> seriesRepetitions;
+  final ValueChanged<int> onUsePrevious;
   final ValueChanged<int> onSeriesTap;
   final void Function(int seriesIndex, String value) onWeightChanged;
   final void Function(int seriesIndex, String value) onRepetitionsChanged;
@@ -593,6 +545,8 @@ class _WorkoutExerciseCard extends StatelessWidget {
                 repetitions: index < seriesRepetitions.length
                     ? seriesRepetitions[index]
                     : null,
+                previousSet: exercise.previousSets[index + 1],
+                onUsePrevious: () => onUsePrevious(index),
                 onTap: () => onSeriesTap(index),
                 onWeightChanged: (value) => onWeightChanged(index, value),
                 onRepetitionsChanged: (value) =>
@@ -824,6 +778,8 @@ class _SeriesTile extends StatefulWidget {
     required this.isLocked,
     required this.weight,
     required this.repetitions,
+    required this.previousSet,
+    required this.onUsePrevious,
     required this.onTap,
     required this.onWeightChanged,
     required this.onRepetitionsChanged,
@@ -838,6 +794,8 @@ class _SeriesTile extends StatefulWidget {
   final bool isLocked;
   final double? weight;
   final int? repetitions;
+  final WorkoutSet? previousSet;
+  final VoidCallback onUsePrevious;
   final VoidCallback onTap;
   final ValueChanged<String> onWeightChanged;
   final ValueChanged<String> onRepetitionsChanged;
@@ -876,6 +834,10 @@ class _SeriesTileState extends State<_SeriesTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final previous = widget.previousSet;
+    final previousWeight = previous?.weightKg;
+    final previousReps = previous?.reps;
 
     return Material(
       color: widget.isCompleted
@@ -901,6 +863,39 @@ class _SeriesTileState extends State<_SeriesTile> {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            if (previousReps != null) ...[
+              const SizedBox(height: AppSpacing.xSmall),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.small,
+                children: [
+                  Text(
+                    previousWeight == null
+                        ? l10n.previousSetReps(previousReps)
+                        : l10n.previousSetWeightAndReps(
+                            NumberFormat.decimalPattern(
+                              l10n.localeName,
+                            ).format(previousWeight),
+                            previousReps,
+                          ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (!widget.isCompleted && !widget.isLocked)
+                    TextButton(
+                      onPressed: () {
+                        widget.onUsePrevious();
+                        _weightController.text = previousWeight == null
+                            ? ''
+                            : _formatWeight(previousWeight);
+                        _repetitionsController.text = previousReps.toString();
+                      },
+                      child: Text(l10n.usePreviousSet),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 10),
             Row(
               children: [
@@ -1020,37 +1015,4 @@ class _WorkoutStat extends StatelessWidget {
       ],
     );
   }
-}
-
-class _WorkoutPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = Colors.white;
-
-    final path = Path()
-      ..moveTo(size.width * 0.15, size.height * 0.75)
-      ..lineTo(size.width * 0.32, size.height * 0.35)
-      ..lineTo(size.width * 0.52, size.height * 0.62)
-      ..lineTo(size.width * 0.72, size.height * 0.28)
-      ..lineTo(size.width * 0.88, size.height * 0.74);
-
-    canvas.drawPath(path, paint);
-
-    final dotPaint = Paint()..color = Colors.white;
-    for (final offset in [
-      Offset(size.width * 0.15, size.height * 0.75),
-      Offset(size.width * 0.32, size.height * 0.35),
-      Offset(size.width * 0.52, size.height * 0.62),
-      Offset(size.width * 0.72, size.height * 0.28),
-      Offset(size.width * 0.88, size.height * 0.74),
-    ]) {
-      canvas.drawCircle(offset, 5, dotPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

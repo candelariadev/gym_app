@@ -8,7 +8,6 @@ class MyTrainersGraphQlDataSource {
   static const document = r'''
     query MyTrainers {
       myTrainers {
-        user
         name
         email
         plan

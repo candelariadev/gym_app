@@ -73,7 +73,7 @@ void main() {
       await h.repo.synchronize();
       h.remote.workoutGate = Completer<List<Workout>>();
       h.remote.workoutEntered = Completer<void>();
-      final syncing = h.repo.synchronize();
+      final syncing = h.repo.synchronize(refreshSnapshots: true);
       await h.remote.workoutEntered!.future;
       await h.repo.cacheConfirmedWorkout(
         _pushWorkout,
@@ -169,7 +169,8 @@ void main() {
       addTearDown(h.repo.dispose);
       await h.repo.synchronize();
       h.remote.online = false;
-      await h.repo.startWorkoutSession(_start);
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.pauseWorkoutSession(session.id);
       await h.repo.synchronize();
       h.remote.online = true;
       h.remote.onStartSaved = () => storage.failWrites = true;
@@ -199,11 +200,25 @@ void main() {
       h.remote.performanceGate = Completer<void>();
       h.remote.performanceEntered = Completer<void>();
       await h.repo.recordPerformance(_performance(local.id, 20));
+      await h.repo.pauseWorkoutSession(local.id);
       final sync = h.repo.synchronize();
       await h.remote.performanceEntered!.future;
       await h.repo.recordPerformance(_performance(local.id, 30));
       h.remote.performanceGate!.complete();
       await sync;
+      expect(h.remote.recordedWeights, [20]);
+      expect(
+        (await h.repo.getMyWorkoutSessions())
+            .single
+            .exercises
+            .single
+            .sets
+            .single
+            .weightKg,
+        30,
+      );
+      await h.repo.finishWorkoutSession(local.id);
+      await h.repo.synchronize();
       expect(h.remote.recordedWeights, [20, 30]);
       expect(
         h.remote.sessions.values.single.exercises.single.sets.single.weightKg,
@@ -220,7 +235,8 @@ void main() {
       addTearDown(h.repo.dispose);
       await h.repo.synchronize();
       h.remote.online = false;
-      await h.repo.startWorkoutSession(_start);
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.pauseWorkoutSession(session.id);
       await h.repo.synchronize();
       h.remote.online = true;
       h.remote.startResponseGate = Completer<void>();
@@ -279,7 +295,7 @@ void main() {
       expect(restored.exercises.single.sets.single.weightKg, 42.5);
       expect(restored.exercises.single.sets.single.completed, isTrue);
       await reopened.synchronize();
-      expect(reopened.state.pending, 2);
+      expect(reopened.state.pending, 0);
     },
   );
 
@@ -295,10 +311,17 @@ void main() {
       await h.repo.pauseWorkoutSession(session.id);
       await h.repo.finishWorkoutSession(session.id);
       await h.repo.synchronize();
-      expect(h.repo.state.pending, 4);
+      expect(h.repo.state.pending, 2);
       h.remote.online = true;
       await h.repo.synchronize();
-      expect(h.remote.applied, ['start', 'performance', 'pause', 'finish']);
+      expect(h.remote.applied, [
+        'start',
+        'performance',
+        'pause',
+        'performance',
+        'finish',
+      ]);
+      expect(h.remote.acceptedCheckpoints, hasLength(2));
       expect(h.repo.state.pending, 0);
       final local = (await h.repo.getMyWorkoutSessions()).single;
       expect(local.id, session.id);
@@ -308,13 +331,71 @@ void main() {
   );
 
   test(
-    'respuesta perdida al iniciar reintenta la misma clave sin duplicar',
+    'finaliza parcialmente sin convertir las series pendientes en realizadas',
     () async {
       final h = _Harness(_MemoryStorage());
       addTearDown(h.repo.dispose);
       await h.repo.synchronize();
       h.remote.online = false;
       final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.recordPerformance(
+        SessionPerformance(
+          sessionId: session.id,
+          exercises: const [
+            ExercisePerformance(
+              exerciseId: 'squat',
+              sets: [
+                WorkoutSet(
+                  setNumber: 1,
+                  weightKg: 40,
+                  reps: 10,
+                  completed: true,
+                ),
+                WorkoutSet(
+                  setNumber: 2,
+                  weightKg: 40,
+                  reps: 8,
+                  completed: true,
+                ),
+                WorkoutSet(setNumber: 3, completed: false),
+              ],
+            ),
+          ],
+        ),
+      );
+      await h.repo.finishWorkoutSession(session.id);
+
+      final local = (await h.repo.getMyWorkoutSessions()).single;
+      expect(local.status, 'COMPLETED');
+      expect(
+        local.exercises.single.sets.where((set) => set.completed).length,
+        2,
+      );
+      expect(local.exercises.single.sets.last.completed, isFalse);
+
+      h.remote.online = true;
+      await h.repo.synchronize();
+      expect(h.remote.applied, ['start', 'performance', 'finish']);
+      expect(h.remote.acceptedCheckpoints, hasLength(1));
+      final remote = h.remote.sessions.values.single;
+      expect(
+        remote.exercises.single.sets.where((set) => set.completed).length,
+        2,
+      );
+      expect(remote.exercises.single.sets.last.completed, isFalse);
+    },
+  );
+
+  test(
+    'respuesta perdida al pausar reintenta la misma clave sin duplicar',
+    () async {
+      final h = _Harness(_MemoryStorage());
+      addTearDown(h.repo.dispose);
+      await h.repo.synchronize();
+      h.remote.online = false;
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.recordPerformance(_performance(session.id, 25));
+      await h.repo.pauseWorkoutSession(session.id);
       await h.repo.synchronize();
       h.remote.online = true;
       h.remote.loseStartResponse = true;
@@ -323,6 +404,8 @@ void main() {
       expect(h.remote.sessions.length, 1);
       await h.repo.synchronize();
       expect(h.remote.startKeys.toSet().length, 1);
+      expect(h.remote.checkpointIds.toSet(), hasLength(1));
+      expect(h.remote.recordedWeights, [25]);
       expect(h.remote.sessions.length, 1);
       expect(h.repo.state.pending, 0);
       expect((await h.repo.getMyWorkoutSessions()).single.id, session.id);
@@ -336,6 +419,7 @@ void main() {
     h.remote.online = false;
     final session = await h.repo.startWorkoutSession(_start);
     await h.repo.recordPerformance(_performance(session.id, 30));
+    await h.repo.pauseWorkoutSession(session.id);
     await h.repo.synchronize();
     final synced = h.repo.changes.firstWhere(
       (s) => s.pending == 0 && s.phase == OfflineSyncPhase.ready,
@@ -343,7 +427,7 @@ void main() {
     h.repo.start();
     h.remote.online = true;
     await synced.timeout(const Duration(seconds: 3));
-    expect(h.remote.applied, ['start', 'performance']);
+    expect(h.remote.applied, ['start', 'performance', 'pause']);
   });
 
   test('cambio de cuenta conserva cola anterior y no mezcla rutinas', () async {
@@ -352,7 +436,8 @@ void main() {
     addTearDown(h.repo.dispose);
     await h.repo.synchronize();
     h.remote.online = false;
-    await h.repo.startWorkoutSession(_start);
+    final session = await h.repo.startWorkoutSession(_start);
+    await h.repo.pauseWorkoutSession(session.id);
     await h.repo.synchronize();
     h.identity = const OfflineIdentity(
       scope: 'backend/tenant-B/user-B',
@@ -415,7 +500,8 @@ void main() {
       addTearDown(h.repo.dispose);
       await h.repo.synchronize();
       h.remote.online = false;
-      await h.repo.startWorkoutSession(_start);
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.pauseWorkoutSession(session.id);
       await h.repo.synchronize();
       h.remote.online = true;
       h.remote.rejectStart = true;
@@ -438,7 +524,8 @@ void main() {
       addTearDown(h.repo.dispose);
       await h.repo.synchronize();
       h.authorized = false;
-      await h.repo.startWorkoutSession(_start);
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.pauseWorkoutSession(session.id);
       await h.repo.synchronize();
       expect((await h.repo.getMyWorkouts()).single.name, 'Strength');
       expect(h.remote.startCalls, 0);
@@ -511,6 +598,103 @@ void main() {
       await controller.load();
       expect(controller.progress, isNotNull);
       expect(controller.error, isNull);
+    },
+  );
+
+  test(
+    'no consulta ni escribe durante el entrenamiento con datos descargados',
+    () async {
+      final h = _Harness(_MemoryStorage());
+      addTearDown(h.repo.dispose);
+      await h.repo.synchronize();
+      h.repo.start();
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.recordPerformance(_performance(session.id, 20));
+      await h.repo.recordPerformance(_performance(session.id, 30));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(h.remote.snapshotReads, 2);
+      expect(h.remote.applied, isEmpty);
+      expect(h.remote.checkpointCalls, 0);
+      await h.repo.pauseWorkoutSession(session.id);
+      await h.repo.synchronize();
+      expect(h.remote.checkpointCalls, 1);
+      expect(h.remote.recordedWeights, [30]);
+      expect(h.remote.snapshotReads, 2);
+    },
+  );
+
+  test(
+    'la caché evita llamadas por 24 horas y cambia solo tras confirmar el cierre',
+    () async {
+      final h = _Harness(_MemoryStorage())..now = DateTime.utc(2026, 10, 20);
+      addTearDown(h.repo.dispose);
+      final request = ProgressRequest(
+        from: DateTime(2026, 10, 1),
+        to: DateTime(2026, 10, 20),
+        granularity: ProgressGranularity.day,
+        timeZone: 'UTC',
+      );
+      await h.repo.synchronize();
+      await Future.wait([
+        h.repo.getProgress(request),
+        h.repo.getProgress(request),
+      ]);
+      final reopened = h.createRepository();
+      addTearDown(reopened.dispose);
+      h.now = h.now!.add(const Duration(hours: 23));
+      await reopened.getProgress(request);
+      expect(h.remote.progressCalls, 1);
+      h.now = h.now!.add(const Duration(hours: 1));
+      await h.repo.getProgress(request);
+      expect(h.remote.progressCalls, 2);
+
+      final session = await h.repo.startWorkoutSession(_start);
+      await h.repo.recordPerformance(_performance(session.id, 25));
+      await h.repo.pauseWorkoutSession(session.id);
+      await h.repo.synchronize();
+      await h.repo.getProgress(request);
+      expect(h.remote.progressCalls, 2);
+
+      h.remote.online = false;
+      await h.repo.finishWorkoutSession(session.id);
+      await h.repo.synchronize();
+      await h.repo.getProgress(request);
+      expect(h.remote.progressCalls, 2);
+
+      h.remote.online = true;
+      final invalidated = h.repo.progressInvalidations.first;
+      await h.repo.synchronize();
+      await invalidated;
+      await h.repo.getProgress(request);
+      await h.repo.getProgress(request);
+      expect(h.remote.progressCalls, 3);
+    },
+  );
+
+  test(
+    'conserva un entrenamiento de la cola anterior hasta la siguiente pausa',
+    () async {
+      final h = _Harness(_MemoryStorage());
+      addTearDown(h.repo.dispose);
+      await h.repo.synchronize();
+      final local = await h.repo.startWorkoutSession(_start);
+      await h.repo.recordPerformance(_performance(local.id, 42));
+      await h.store.update(_identity.scope, (document) {
+        final session = (document['sessions'] as List).single as Map;
+        final start = session.remove('draftStart') as Map;
+        session.remove('draft');
+        document['outbox'] = [
+          {...start, 'type': 'start', 'session': local.id},
+          {'type': 'performance', 'session': local.id, 'id': 'previous-draft'},
+        ];
+      });
+      await h.repo.synchronize();
+      expect(h.remote.applied, isEmpty);
+      expect(h.remote.snapshotReads, 2);
+      await h.repo.pauseWorkoutSession(local.id);
+      await h.repo.synchronize();
+      expect(h.remote.checkpointCalls, 1);
+      expect(h.remote.recordedWeights, [42]);
     },
   );
 
@@ -596,14 +780,17 @@ class _Harness {
   final remote = _Remote();
   OfflineIdentity? identity = _identity;
   bool authorized = true;
+  DateTime? now;
   late OfflineWorkoutRepository repo;
   OfflineWorkoutRepository createRepository() => OfflineWorkoutRepository(
     remote: remote,
     performance: remote,
+    checkpoint: remote,
     progress: remote,
     store: store,
     identity: () => identity,
     canSynchronize: () => authorized,
+    now: () => now ?? DateTime.now(),
     retryInterval: const Duration(milliseconds: 30),
   );
 }
@@ -624,12 +811,15 @@ class _Remote
     implements
         WorkoutRepository,
         SessionPerformanceCommandPort,
+        WorkoutCheckpointPort,
         WorkoutProgressQueryPort {
   bool online = true, loseStartResponse = false, rejectStart = false;
   int startCalls = 0;
+  int checkpointCalls = 0, snapshotReads = 0, progressCalls = 0;
+  final checkpointIds = <String>[];
+  final acceptedCheckpoints = <String, String>{};
   void Function()? onStartSaved;
-  Completer<void>?
-  performanceGate,
+  Completer<void>? performanceGate,
       performanceEntered,
       workoutEntered,
       startResponseGate,
@@ -645,6 +835,7 @@ class _Remote
 
   @override
   Future<List<Workout>> getMyWorkouts({bool? activeOnly}) async {
+    snapshotReads++;
     _network();
     if (workoutEntered != null && !workoutEntered!.isCompleted) {
       workoutEntered!.complete();
@@ -654,6 +845,7 @@ class _Remote
 
   @override
   Future<List<WorkoutSession>> getMyWorkoutSessions({bool? activeOnly}) async {
+    snapshotReads++;
     _network();
     return sessions.values.toList();
   }
@@ -690,11 +882,35 @@ class _Remote
       startEntered!.complete();
     }
     await startResponseGate?.future;
+    return value;
+  }
+
+  @override
+  Future<String> syncCheckpoint({
+    required String operationId,
+    required DateTime occurredAt,
+    required bool finish,
+    required SessionPerformance performance,
+    String? sessionId,
+    StartWorkoutSessionCommand? start,
+  }) async {
+    checkpointCalls++;
+    checkpointIds.add(operationId);
+    _network();
+    if (acceptedCheckpoints[operationId] case final id?) return id;
+    final id = sessionId ?? (await startWorkoutSession(start!)).id;
+    if (performance.exercises.any((exercise) => exercise.sets.isNotEmpty)) {
+      await recordPerformance(
+        SessionPerformance(sessionId: id, exercises: performance.exercises),
+      );
+    }
+    await (finish ? finishWorkoutSession(id) : pauseWorkoutSession(id));
+    acceptedCheckpoints[operationId] = id;
     if (loseStartResponse) {
       loseStartResponse = false;
       throw const WorkoutException(WorkoutErrorCode.timeout);
     }
-    return value;
+    return id;
   }
 
   @override
@@ -757,6 +973,7 @@ class _Remote
       throw UnimplementedError();
   @override
   Future<WorkoutProgress> getProgress(ProgressRequest r) async {
+    progressCalls++;
     if (!online) throw const ProgressException(ProgressError.unavailable);
     return WorkoutProgress(
       from: r.from,

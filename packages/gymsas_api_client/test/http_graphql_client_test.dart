@@ -82,6 +82,40 @@ void main() {
     expect(data['items'], [1]);
   });
 
+  test('describe una respuesta no JSON sin registrar su contenido', () async {
+    final trace = _RecordingTrace();
+    final client = HttpGraphQlClient(
+      endpoint: 'https://api.example/graphql',
+      trace: trace,
+      httpClient: MockClient(
+        (_) async => http.Response(
+          '<html>proxy error</html>',
+          200,
+          headers: {'content-type': 'text/html'},
+        ),
+      ),
+    );
+
+    await expectLater(
+      client.execute(document: 'mutation Login { login }'),
+      throwsA(
+        isA<ApiClientException>().having(
+          (error) => error.code,
+          'code',
+          ApiClientErrorCode.invalidResponse,
+        ),
+      ),
+    );
+
+    final invalid = trace.events.singleWhere(
+      (event) => event.$1 == 'graphql_invalid_response',
+    );
+    expect(invalid.$2['status'], 200);
+    expect(invalid.$2['content_type'], 'text/html');
+    expect(invalid.$2['body_bytes'], 24);
+    expect(trace.events.toString(), isNot(contains('proxy error')));
+  });
+
   test(
     'conserva los errores GraphQL para mapearlos en la aplicacion',
     () async {

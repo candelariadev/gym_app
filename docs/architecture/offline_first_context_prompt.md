@@ -54,9 +54,9 @@ INVARIANTES DE DATOS Y SEGURIDAD
 SINCRONIZACIÓN Y CONSISTENCIA
 7. Usa IDs locales estables y un mapa durable local->remoto; nunca cambies el ID
    que está usando la UI durante una sesión. Persiste la asignación junto al ACK.
-8. Reproduce FIFO: crear sesión -> series -> pausa/finalización. Elimina únicamente
-   la operación confirmada por su ID, no una versión nueva que llegó mientras la
-   anterior estaba en vuelo. Agrupa sólo snapshots adyacentes de la misma sesión.
+8. Guarda cada cambio de serie en el borrador local. Al pausar o finalizar,
+   guarda una operación con el avance completo y el estado. Reproduce esas
+   operaciones en orden y elimina únicamente la confirmada por su ID.
 9. Toda creación reintentable necesita idempotencia persistente en el servidor.
    Reutiliza la misma clave entre reintentos/reinicios y escópala por tenant/usuario.
    Usa inserción única, nunca un upsert que pueda borrar una sesión ya completada.
@@ -80,18 +80,22 @@ IMPLEMENTACIÓN ACTUAL QUE DEBES RESPETAR O MIGRAR EXPLÍCITAMENTE
   en un archivo cifrado por cuenta en plataformas nativas. Es para un isolate
   de aplicación. En web usa el adaptador de almacenamiento protegido del navegador;
   antes de prometer durabilidad equivalente en web, valida sus límites/evicción.
-- OfflineWorkoutRepository sincroniza en primer plano con un tick de 15 segundos;
-  aplica backoff exponencial hasta 5 minutos más jitter y permite reintento manual.
+- OfflineWorkoutRepository usa el tick de 15 segundos para pendientes y
+  recuperación. Con la cola vacía y datos descargados lee del teléfono. La
+  descarga inicial y la actualización manual hacen consultas al servidor.
+  Los reintentos aplican backoff exponencial con jitter.
 - La cola tiene un límite de 2000 operaciones; el límite rechaza nuevas escrituras
   sin borrar las pendientes. La caché conserva hasta 128 consultas de ejercicios
   y 12 ventanas de progreso. Los datos grandes exigirían migrar a una base cifrada
   transaccional con migración comprobada; no sustituyas el adaptador sin migrar.
-- El BFF admite clientRequestId y startedAt al iniciar, y completedAt al finalizar.
-  workout-ms deduplica el inicio por tenant/usuario/clave y no sobrescribe en replay.
+- El BFF admite `syncWorkoutCheckpoint` con `operationId`, la hora original,
+  las series y la transición. Envía los datos del inicio si la sesión aún no
+  tiene ID remoto. Una respuesta perdida se reintenta con la misma clave.
 - El entrenamiento guarda localmente el estado explícito de ejercicio terminado,
   además de sus series. Las imágenes/vídeos remotos no tienen descarga offline.
-- El progreso usa ventanas ya consultadas; no inventa estadísticas del servidor
-  para ventanas nunca descargadas ni mezcla puntos de filtros diferentes.
+- El progreso conserva las ventanas ya consultadas durante 24 horas. Cuando
+  el servidor confirma una finalización, esas ventanas se marcan para
+  actualizarse al consultarlas. La última copia sigue disponible sin conexión.
 - Las consultas de clientes/dashboard y operaciones de pago no están convertidas
   en escrituras offline. Amplía su alcance sólo si la solicitud lo requiere.
 - gymsas_notifications conserva decisiones explícitas de notificar sólo después

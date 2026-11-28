@@ -11,10 +11,26 @@ import 'coach_assign_routine_page.dart';
 import 'coach_exercise_library_page.dart';
 
 class CoachCreateRoutinePage extends StatefulWidget {
-  const CoachCreateRoutinePage({super.key, required this.getExercisesUseCase});
+  const CoachCreateRoutinePage({
+    super.key,
+    required this.getExercisesUseCase,
+    this.selfAssignWorkout,
+    this.selfUserId,
+    this.isCurrentAccount,
+    this.onSelfRoutineSaved,
+  }) : assert(
+         (selfAssignWorkout == null && selfUserId == null) ||
+             (selfAssignWorkout != null && selfUserId != null),
+       );
 
   final GetExercisesUseCase getExercisesUseCase;
+  final AssignWorkoutUseCase? selfAssignWorkout;
+  final String? selfUserId;
+  final bool Function()? isCurrentAccount;
+  final Future<void> Function()? onSelfRoutineSaved;
   static const routeName = '/coach/create-routine';
+
+  bool get isSelfService => selfAssignWorkout != null;
 
   @override
   State<CoachCreateRoutinePage> createState() => _CoachCreateRoutinePageState();
@@ -24,6 +40,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
   late final RoutineBuilderController _controller;
   late final TextEditingController _nameController;
   late final TextEditingController _durationController;
+  bool _savingSelf = false;
 
   @override
   void initState() {
@@ -41,7 +58,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
     super.dispose();
   }
 
-  void _continueToAssignment() {
+  Future<void> _continueToAssignment() async {
     final l10n = AppLocalizations.of(context);
     final draft = _controller.draft;
     if (draft.name.trim().isEmpty) {
@@ -64,6 +81,10 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
       );
       return;
     }
+    if (widget.isSelfService) {
+      await _saveForCurrentUser(draft);
+      return;
+    }
     final currentArgs = ModalRoute.of(context)?.settings.arguments;
     final preselected = currentArgs is AssignRoutineArgs
         ? currentArgs.preselectedClients
@@ -77,16 +98,73 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
     );
   }
 
-  Future<void> _selectExercise() async {
+  Future<void> _saveForCurrentUser(RoutineDraft draft) async {
+    if (_savingSelf || widget.isCurrentAccount?.call() == false) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final startDate = await showDatePicker(
+      context: context,
+      initialDate: today,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+    );
+    if (startDate == null || !mounted) return;
+
+    setState(() => _savingSelf = true);
+    try {
+      final saved = await widget.selfAssignWorkout!(
+        draft.toCommand(userId: widget.selfUserId!, startDate: startDate),
+      );
+      if (saved.userId != widget.selfUserId || saved.routineId.isEmpty) {
+        throw const WorkoutException(WorkoutErrorCode.invalidResponse);
+      }
+      await widget.onSelfRoutineSaved?.call();
+      if (!mounted || widget.isCurrentAccount?.call() == false) return;
+      _message(AppLocalizations.of(context).selfRoutineSaved);
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } on WorkoutException catch (error) {
+      if (mounted) _message(_workoutErrorMessage(error.code));
+    } on Object {
+      if (mounted) {
+        _message(AppLocalizations.of(context).routineAssignmentError);
+      }
+    } finally {
+      if (mounted && widget.isCurrentAccount?.call() != false) {
+        setState(() => _savingSelf = false);
+      }
+    }
+  }
+
+  String _workoutErrorMessage(WorkoutErrorCode code) {
+    final l10n = AppLocalizations.of(context);
+    return switch (code) {
+      WorkoutErrorCode.invalidInput => l10n.routineAssignmentInvalid,
+      WorkoutErrorCode.unauthorized => l10n.routineAssignmentAuth,
+      WorkoutErrorCode.forbidden => l10n.routineAssignmentForbidden,
+      WorkoutErrorCode.conflict => l10n.routineAssignmentConflict,
+      WorkoutErrorCode.quotaExceeded => l10n.routineAssignmentQuota,
+      WorkoutErrorCode.timeout ||
+      WorkoutErrorCode.network ||
+      WorkoutErrorCode.unavailable => l10n.routineAssignmentNetwork,
+      _ => l10n.routineAssignmentError,
+    };
+  }
+
+  Future<void> _selectExercises() async {
     final selected = await Navigator.of(
       context,
     ).pushNamed(CoachExerciseLibraryPage.routeName, arguments: true);
-    if (!mounted || selected is! ExerciseCatalogItem) return;
-    final added = _controller.addExerciseFromCatalog(
+    if (!mounted || selected is! List<ExerciseCatalogItem>) return;
+    final added = _controller.addExercisesFromCatalog(
       selected,
       Localizations.localeOf(context).languageCode,
     );
-    if (!added) _message('Este ejercicio ya está incluido en el día.');
+    final l10n = AppLocalizations.of(context);
+    if (added == 0) {
+      _message(l10n.selectedExercisesAlreadyAdded);
+      return;
+    }
+    _message(l10n.exercisesAddedToDay(added));
   }
 
   void _message(String message) {
@@ -119,11 +197,24 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
         return Scaffold(
           backgroundColor: const Color(0xFFF7F7FB),
           appBar: AppBar(
-            title: Text(l10n.trainerCreateWorkoutAction),
+            title: Text(
+              widget.isSelfService
+                  ? l10n.selfCreateRoutineAction
+                  : l10n.trainerCreateWorkoutAction,
+            ),
             actions: [
               TextButton.icon(
-                onPressed: _continueToAssignment,
-                icon: const Icon(Icons.arrow_forward_rounded),
+                onPressed: _savingSelf ? null : _continueToAssignment,
+                icon: _savingSelf
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        widget.isSelfService
+                            ? Icons.save_rounded
+                            : Icons.arrow_forward_rounded,
+                      ),
                 label: Text(l10n.saveRoutineAction),
               ),
             ],
@@ -254,9 +345,9 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
                       ),
                       const SizedBox(height: AppSpacing.medium),
                       ElevatedButton.icon(
-                        onPressed: _selectExercise,
+                        onPressed: _selectExercises,
                         icon: const Icon(Icons.search_rounded),
-                        label: Text(l10n.searchExerciseAction),
+                        label: Text(l10n.selectExercisesAction),
                       ),
                       const SizedBox(height: AppSpacing.medium),
                       if (selectedDay.exercises.isEmpty)
