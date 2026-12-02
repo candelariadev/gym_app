@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
@@ -12,7 +10,7 @@ import '../../../workout/presentation/pages/workout_calendar_view.dart';
 import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../../membership/application/gym_membership_controller.dart';
 import '../../../membership/presentation/pages/my_gym_page.dart';
-import '../../../membership/presentation/widgets/membership_expiration_reminder_dialog.dart';
+import '../../../membership/presentation/widgets/membership_expiration_notice.dart';
 
 class AdvisedDashboardPage extends StatefulWidget {
   const AdvisedDashboardPage({
@@ -48,15 +46,14 @@ class AdvisedDashboardPage extends StatefulWidget {
 
 class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
   int _selectedTab = 0;
-  DateTime? _remindedExpiration;
 
   @override
   void initState() {
     super.initState();
-    widget.myWorkoutsController.addListener(_onWorkoutsChanged);
+    widget.myWorkoutsController.addListener(_refreshView);
     widget.myWorkoutsController.load();
     if (!widget.session.isIndividualAccount) {
-      widget.gymMembershipController?.addListener(_onMembershipChanged);
+      widget.gymMembershipController?.addListener(_refreshView);
       widget.gymMembershipController?.load();
     }
   }
@@ -65,8 +62,8 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
   void didUpdateWidget(covariant AdvisedDashboardPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.myWorkoutsController != widget.myWorkoutsController) {
-      oldWidget.myWorkoutsController.removeListener(_onWorkoutsChanged);
-      widget.myWorkoutsController.addListener(_onWorkoutsChanged);
+      oldWidget.myWorkoutsController.removeListener(_refreshView);
+      widget.myWorkoutsController.addListener(_refreshView);
       widget.myWorkoutsController.load();
     }
     final accountChanged =
@@ -76,62 +73,27 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         accountChanged ||
         oldWidget.session.isIndividualAccount !=
             widget.session.isIndividualAccount) {
-      oldWidget.gymMembershipController?.removeListener(_onMembershipChanged);
+      oldWidget.gymMembershipController?.removeListener(_refreshView);
       if (!widget.session.isIndividualAccount) {
-        widget.gymMembershipController?.addListener(_onMembershipChanged);
+        widget.gymMembershipController?.addListener(_refreshView);
         widget.gymMembershipController?.load();
       }
       _selectedTab = 0;
-      _remindedExpiration = null;
     }
   }
 
   @override
   void dispose() {
-    widget.myWorkoutsController.removeListener(_onWorkoutsChanged);
-    widget.gymMembershipController?.removeListener(_onMembershipChanged);
+    widget.myWorkoutsController.removeListener(_refreshView);
+    widget.gymMembershipController?.removeListener(_refreshView);
     super.dispose();
   }
 
-  void _onWorkoutsChanged() {
+  void _refreshView() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
   }
-
-  void _onMembershipChanged() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() {});
-      unawaited(_maybeShowMembershipReminder());
-    });
-  }
-
-  Future<void> _maybeShowMembershipReminder() async {
-    if (widget.session.isIndividualAccount) return;
-    final membership = widget.gymMembershipController?.membership;
-    final expiration = membership?.expiresOn;
-    if (membership == null ||
-        expiration == null ||
-        !membership.shouldRemindAt(DateTime.now()) ||
-        _isSameDay(_remindedExpiration, expiration)) {
-      return;
-    }
-    _remindedExpiration = expiration;
-    final openGym = await showMembershipExpirationReminder(
-      context: context,
-      membership: membership,
-      brandName: widget.branding.brandName,
-      now: DateTime.now(),
-    );
-    if (openGym && mounted) setState(() => _selectedTab = 2);
-  }
-
-  bool _isSameDay(DateTime? left, DateTime right) =>
-      left != null &&
-      left.year == right.year &&
-      left.month == right.month &&
-      left.day == right.day;
 
   @override
   Widget build(BuildContext context) {
@@ -140,6 +102,10 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
     final hasGym =
         !widget.session.isIndividualAccount &&
         widget.gymMembershipController != null;
+    final membership = hasGym
+        ? widget.gymMembershipController?.membership
+        : null;
+    final now = DateTime.now();
     final pages = [
       RoleDashboardTemplate(
         appTitle: widget.branding.brandName,
@@ -152,6 +118,14 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         quickActionsTitle: l10n.quickActionsTitle,
         onLogout: widget.onLogout,
         onRefresh: widget.myWorkoutsController.refresh,
+        notice: membership != null && membership.shouldRemindAt(now)
+            ? MembershipExpirationNotice(
+                expiresOn: membership.expiresOn!,
+                days: membership.daysUntilExpirationAt(now)!,
+                brandName: widget.branding.brandName,
+                onOpenGym: () => setState(() => _selectedTab = 2),
+              )
+            : null,
         metrics: [
           MetricCard(
             label: l10n.advisedWorkouts,

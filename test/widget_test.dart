@@ -165,7 +165,7 @@ void main() {
     expect(find.textContaining('2026'), findsOneWidget);
   });
 
-  testWidgets('recuerda la mensualidad cinco días antes y abre Mi gimnasio', (
+  testWidgets('muestra la mensualidad en Inicio sin diálogo al desbloquear', (
     tester,
   ) async {
     final today = DateTime.now();
@@ -193,7 +193,17 @@ void main() {
     expect(find.text('Tu mensualidad está por vencer'), findsOneWidget);
     expect(find.textContaining('vence en 5 días'), findsOneWidget);
 
-    await tester.tap(find.text('Ver mi gimnasio'));
+    expect(find.byType(AlertDialog), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+
+    final notice = find.text('Tu mensualidad está por vencer');
+    await tester.ensureVisible(notice);
+    await tester.tap(notice);
     await tester.pumpAndSettle();
 
     expect(find.text('Acerca de mi gimnasio'), findsOneWidget);

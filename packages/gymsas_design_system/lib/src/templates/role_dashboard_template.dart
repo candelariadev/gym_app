@@ -15,6 +15,7 @@ class RoleDashboardTemplate extends StatelessWidget {
     required this.content,
     required this.onLogout,
     this.onRefresh,
+    this.notice,
     this.logoUrl,
     this.dashboardHeroUrl,
   });
@@ -29,6 +30,7 @@ class RoleDashboardTemplate extends StatelessWidget {
   final List<Widget> content;
   final VoidCallback onLogout;
   final Future<void> Function()? onRefresh;
+  final Widget? notice;
   final String? logoUrl;
   final String? dashboardHeroUrl;
 
@@ -132,6 +134,10 @@ class RoleDashboardTemplate extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.large),
+                    if (notice case final noticeWidget?) ...[
+                      noticeWidget,
+                      const SizedBox(height: AppSpacing.large),
+                    ],
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final maxColumns = constraints.maxWidth >= 700 ? 3 : 2;
