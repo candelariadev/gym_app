@@ -12,6 +12,8 @@ abstract final class WorkoutLocalCodec {
   static Map<String, dynamic> workout(Workout w) => {
     'id': w.routineId,
     'user': w.userId,
+    'caller': w.callerId,
+    'version': w.version,
     'name': w.name,
     'status': w.status,
     'start': w.startDate?.toIso8601String(),
@@ -32,6 +34,7 @@ abstract final class WorkoutLocalCodec {
                     'reps': e.reps,
                     'rest': e.restSeconds,
                     'notes': e.notes,
+                    'method': e.trainingMethodId,
                   },
                 )
                 .toList(),
@@ -42,6 +45,8 @@ abstract final class WorkoutLocalCodec {
   static Workout readWorkout(Map<String, dynamic> w) => Workout(
     routineId: w['id'] as String,
     userId: w['user'] as String,
+    callerId: w['caller'] as String?,
+    version: w['version'] as int?,
     name: w['name'] as String,
     status: w['status'] as String,
     startDate: _date(w['start']),
@@ -62,6 +67,7 @@ abstract final class WorkoutLocalCodec {
             reps: e['reps'] as int,
             restSeconds: e['rest'] as int,
             notes: e['notes'] as String?,
+            trainingMethodId: e['method'] as String?,
           );
         }).toList(),
       );
@@ -75,14 +81,20 @@ abstract final class WorkoutLocalCodec {
     'duration': s.durationSeconds,
     'done': s.completed,
   };
-  static WorkoutSet readSet(dynamic s) => WorkoutSet(
-    setNumber: s['number'] as int,
-    weightKg: (s['weight'] as num?)?.toDouble(),
-    reps: s['reps'] as int?,
-    restSeconds: s['rest'] as int?,
-    durationSeconds: s['duration'] as int?,
-    completed: s['done'] as bool,
-  );
+  static WorkoutSet readSet(dynamic s) {
+    final reps = s['reps'] as int?;
+    final duration = s['duration'] as int?;
+    return WorkoutSet(
+      setNumber: s['number'] as int,
+      weightKg: (s['weight'] as num?)?.toDouble(),
+      reps: reps,
+      restSeconds: s['rest'] as int?,
+      durationSeconds: duration,
+      // Las colas anteriores podían marcar series sin una medición.
+      completed: s['done'] == true && ((reps ?? 0) > 0 || (duration ?? 0) > 0),
+    );
+  }
+
   static Map<String, dynamic> session(WorkoutSession s) => {
     'id': s.id,
     'owner': s.ownerId,
@@ -101,6 +113,7 @@ abstract final class WorkoutLocalCodec {
             'sets': e.plannedSets,
             'reps': e.plannedReps,
             'rest': e.plannedRestSeconds,
+            'method': e.trainingMethodId,
             'recorded': e.sets.map(set).toList(),
             'done': e.isCompleted,
           },
@@ -118,18 +131,24 @@ abstract final class WorkoutLocalCodec {
     totalDurationSeconds: s['duration'] as int?,
     startedAt: _date(s['start']),
     completedAt: _date(s['end']),
-    exercises: (s['exercises'] as List)
-        .map(
-          (e) => WorkoutSessionExercise(
-            exerciseId: e['id'] as String,
-            plannedSets: e['sets'] as int?,
-            plannedReps: e['reps'] as int?,
-            plannedRestSeconds: e['rest'] as int?,
-            sets: (e['recorded'] as List).map(readSet).toList(),
-            isCompleted: e['done'] as bool? ?? false,
-          ),
-        )
-        .toList(),
+    exercises: (s['exercises'] as List).map((e) {
+      final recorded = e['recorded'] as List;
+      final sets = recorded.map(readSet).toList();
+      return WorkoutSessionExercise(
+        exerciseId: e['id'] as String,
+        plannedSets: e['sets'] as int?,
+        plannedReps: e['reps'] as int?,
+        plannedRestSeconds: e['rest'] as int?,
+        trainingMethodId: e['method'] as String?,
+        sets: sets,
+        isCompleted:
+            e['done'] == true &&
+            !sets.indexed.any(
+              (entry) =>
+                  recorded[entry.$1]['done'] == true && !entry.$2.completed,
+            ),
+      );
+    }).toList(),
   );
   static Map<String, dynamic> performance(SessionPerformance p) => {
     'session': p.sessionId,

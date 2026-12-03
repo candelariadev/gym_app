@@ -41,4 +41,35 @@ void main() {
       expect(await repository.read(), isNull);
     },
   );
+
+  test('restaura el correo guardado junto con la identidad Firebase', () async {
+    const repository = SecureSessionRepository(FlutterSecureStorage());
+    final payload = base64Url.encode(
+      utf8.encode(
+        jsonEncode({
+          'sub': 'individual-1',
+          'user': 'user',
+          'role': 'ADVISED',
+          'source': 'MOBILE_APP',
+          'accountType': 'INDIVIDUAL',
+          'firebaseUid': 'firebase-1',
+          'authProvider': 'FIREBASE',
+        }),
+      ),
+    );
+    await repository.save(
+      AuthSession(
+        accessToken: 'header.$payload.synthetic',
+        accessTokenExpiresAt: DateTime(2030),
+        refreshToken: 'synthetic-refresh',
+        refreshTokenExpiresAt: DateTime(2030),
+        ownerId: 'individual-1',
+        user: 'user',
+        role: UserRole.advised,
+        firebaseUid: 'firebase-1',
+        firebaseEmail: 'signed-in@example.test',
+      ),
+    );
+    expect((await repository.read())?.firebaseEmail, 'signed-in@example.test');
+  });
 }

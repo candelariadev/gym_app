@@ -6,7 +6,7 @@ import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gymsas_payments/gymsas_payments.dart';
 
 void main() {
-  testWidgets('muestra el plan actual deshabilitado', (tester) async {
+  testWidgets('muestra el plan actual sin ofrecer otro cobro', (tester) async {
     final payments = PaymentsModule.custom(
       plans: _CurrentPlanCatalog(),
       sessions: _UnusedCheckoutSessions(),
@@ -27,9 +27,166 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Plan actual'), findsOneWidget);
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.onPressed, isNull);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(TextField), findsNothing);
   });
+
+  testWidgets('abre el checkout y confirma el cambio al recargar el catálogo', (
+    tester,
+  ) async {
+    final catalog = _UpgradableCatalog();
+    final sessions = _RecordingCheckoutSessions();
+    var confirmations = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PlansCheckoutPage(
+          initialEmail: 'signed-in@example.test',
+          controller: CheckoutController(
+            payments: PaymentsModule.custom(
+              plans: catalog,
+              sessions: sessions,
+              gateway: _SubmittedGateway(),
+              confirmCheckout: (id) async {
+                expect(id, 'checkout-test');
+                confirmations++;
+                return catalog.individualIsCurrent ? 'APPROVED' : 'PROCESSING';
+              },
+              idempotencyKeyFactory: () => 'idem-plans-test',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(catalog.language, 'es');
+    expect(find.text('10 rutinas personales'), findsOneWidget);
+    final emailField = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(emailField).controller?.text,
+      'signed-in@example.test',
+    );
+    await tester.enterText(emailField, '');
+    await tester.ensureVisible(find.text('Pagar con Mercado Pago'));
+    await tester.tap(find.text('Pagar con Mercado Pago'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ingresa un correo válido.'), findsOneWidget);
+
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'plan@example.test');
+    await tester.ensureVisible(find.text('Pagar con Mercado Pago'));
+    await tester.tap(find.text('Pagar con Mercado Pago'));
+    await tester.pumpAndSettle();
+    expect(sessions.request?.payerEmail, 'plan@example.test');
+    expect(sessions.request?.planId, 'individual');
+    expect(confirmations, 1);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    catalog.individualIsCurrent = true;
+    final check = find.text('Consultar plan vigente');
+    await tester.ensureVisible(check);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(confirmations, 2);
+    expect(find.text('Plan actual'), findsOneWidget);
+    expect(find.text('Pagar con Mercado Pago'), findsNothing);
+  });
+
+  testWidgets('puede pagar Premium con el correo precargado', (tester) async {
+    final sessions = _RecordingCheckoutSessions();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PlansCheckoutPage(
+          initialEmail: 'signed-in@example.test',
+          controller: CheckoutController(
+            payments: PaymentsModule.custom(
+              plans: _UpgradableCatalog(planId: 'premium'),
+              sessions: sessions,
+              gateway: _SubmittedGateway(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pay = find.text('Pagar con Mercado Pago');
+    await tester.ensureVisible(pay);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(sessions.request?.payerEmail, 'signed-in@example.test');
+    expect(sessions.request?.planId, 'premium');
+  });
+}
+
+class _UpgradableCatalog implements PlanCatalog {
+  _UpgradableCatalog({this.planId = 'individual'});
+
+  final String planId;
+  String? language;
+  bool individualIsCurrent = false;
+
+  @override
+  Future<List<PlanOffer>> list({
+    String country = 'MX',
+    String currency = 'MXN',
+    String language = 'es',
+  }) async {
+    this.language = language;
+    return [
+      PlanOffer(
+        id: 'free',
+        name: 'Gratis',
+        description: 'Plan inicial',
+        amountMinor: 0,
+        currency: 'MXN',
+        taxIncluded: true,
+        isCurrent: !individualIsCurrent,
+      ),
+      PlanOffer(
+        id: planId,
+        name: planId == 'premium' ? 'Premium' : 'Individual',
+        description: 'Entrena a tu ritmo',
+        amountMinor: 9900,
+        currency: 'MXN',
+        taxIncluded: true,
+        isCurrent: individualIsCurrent,
+        maxWorkouts: 10,
+        historyMonths: 1,
+      ),
+    ];
+  }
+}
+
+class _RecordingCheckoutSessions implements CheckoutSessionRepository {
+  CheckoutRequest? request;
+
+  @override
+  Future<CheckoutSession> create(
+    CheckoutRequest request, {
+    required String idempotencyKey,
+  }) async {
+    this.request = request;
+    return const CheckoutSession(
+      id: 'checkout-test',
+      provider: 'test',
+      status: 'created',
+      clientPayload: {},
+    );
+  }
+}
+
+class _SubmittedGateway implements PaymentGateway {
+  @override
+  Future<PaymentResult> checkout(CheckoutSession session) async =>
+      const PaymentResult(outcome: PaymentOutcome.submitted);
 }
 
 class _CurrentPlanCatalog implements PlanCatalog {

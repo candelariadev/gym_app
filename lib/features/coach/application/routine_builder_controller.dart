@@ -5,12 +5,14 @@ import 'package:gymsas_workouts/gymsas_workouts.dart';
 import '../domain/routine_builder_models.dart';
 
 class RoutineBuilderController extends ChangeNotifier {
-  RoutineBuilderController()
-    : _draft = const RoutineDraft(
-        name: '',
-        durationWeeks: 8,
-        days: [RoutineDayDraft(day: WorkoutDay.monday, exercises: [])],
-      );
+  RoutineBuilderController({RoutineDraft? initialDraft})
+    : _draft =
+          initialDraft ??
+          const RoutineDraft(
+            name: '',
+            durationWeeks: 8,
+            days: [RoutineDayDraft(day: WorkoutDay.monday, exercises: [])],
+          );
 
   RoutineDraft _draft;
   int _selectedDayIndex = 0;
@@ -56,24 +58,37 @@ class RoutineBuilderController extends ChangeNotifier {
   }
 
   bool addExerciseFromCatalog(ExerciseCatalogItem item, String languageCode) {
-    if (selectedDay.exercises.any(
-      (exercise) => exercise.exerciseId == item.exerciseId,
-    )) {
-      return false;
+    return addExercisesFromCatalog([item], languageCode) == 1;
+  }
+
+  int addExercisesFromCatalog(
+    Iterable<ExerciseCatalogItem> items,
+    String languageCode,
+  ) {
+    final exerciseIds = selectedDay.exercises
+        .map((exercise) => exercise.exerciseId)
+        .toSet();
+    final additions = <RoutineExerciseDraft>[];
+
+    for (final item in items) {
+      if (!exerciseIds.add(item.exerciseId)) continue;
+      additions.add(
+        RoutineExerciseDraft(
+          exerciseId: item.exerciseId,
+          name: item.name.resolve(languageCode),
+          focus: item.primaryMuscles.isEmpty ? '' : item.primaryMuscles.first,
+          sets: 3,
+          reps: 10,
+          restSeconds: 60,
+        ),
+      );
     }
-    final exercises = [
-      ...selectedDay.exercises,
-      RoutineExerciseDraft(
-        exerciseId: item.exerciseId,
-        name: item.name.resolve(languageCode),
-        focus: item.primaryMuscles.isEmpty ? '' : item.primaryMuscles.first,
-        sets: 3,
-        reps: 10,
-        restSeconds: 60,
-      ),
-    ];
-    _replaceSelectedDay(selectedDay.copyWith(exercises: exercises));
-    return true;
+
+    if (additions.isEmpty) return 0;
+    _replaceSelectedDay(
+      selectedDay.copyWith(exercises: [...selectedDay.exercises, ...additions]),
+    );
+    return additions.length;
   }
 
   void deleteExercise(String exerciseId) {
@@ -117,6 +132,20 @@ class RoutineBuilderController extends ChangeNotifier {
                 )
               : exercise,
         )
+        .toList(growable: false);
+    _replaceSelectedDay(selectedDay.copyWith(exercises: exercises));
+  }
+
+  void setTrainingMethod(String exerciseId, String? methodId) {
+    final exercises = selectedDay.exercises
+        .map((exercise) {
+          return exercise.exerciseId == exerciseId
+              ? exercise.copyWith(
+                  trainingMethodId: methodId,
+                  clearTrainingMethod: methodId == null,
+                )
+              : exercise;
+        })
         .toList(growable: false);
     _replaceSelectedDay(selectedDay.copyWith(exercises: exercises));
   }

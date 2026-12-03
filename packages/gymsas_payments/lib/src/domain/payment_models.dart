@@ -7,6 +7,8 @@ class PlanOffer {
     required this.currency,
     required this.taxIncluded,
     this.isCurrent = false,
+    this.maxWorkouts,
+    this.historyMonths,
   });
 
   final String id;
@@ -16,6 +18,10 @@ class PlanOffer {
   final String currency;
   final bool taxIncluded;
   final bool isCurrent;
+  final int? maxWorkouts;
+  final int? historyMonths;
+
+  bool get isPurchasable => !isCurrent && amountMinor > 0;
 }
 
 class CheckoutRequest {
@@ -53,9 +59,11 @@ class PaymentResult {
     required this.outcome,
     this.providerStatus,
     this.message,
+    this.checkoutId,
   });
 
   final PaymentOutcome outcome;
   final String? providerStatus;
   final String? message;
+  final String? checkoutId;
 }

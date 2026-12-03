@@ -64,7 +64,16 @@ class FederatedAuthRepositoryImpl implements FederatedAuthRepository {
 
   FederatedAuthFlow _map(FederatedAuthFlowDto dto) {
     final json = dto.json;
-    final identity = json['identity'] as Map<String, dynamic>;
+    final identityJson = json['identity'] as Map<String, dynamic>;
+    final identity = FederatedIdentity(
+      uid: identityJson['uid'] as String,
+      email: identityJson['email'] as String,
+      name: identityJson['name'] as String,
+      picture: identityJson['picture'] as String?,
+      nickname: identityJson['nickname'] as String?,
+      role: identityJson['role'] as String?,
+      onboardingCompleted: identityJson['onboardingCompleted'] as bool,
+    );
     final sessionJson = json['session'] as Map<String, dynamic>?;
     AuthSession? session;
     if (sessionJson != null) {
@@ -84,6 +93,14 @@ class FederatedAuthRepositoryImpl implements FederatedAuthRepository {
         source: claims.source,
         nickname: claims.nickname,
         firebaseUid: claims.firebaseUid,
+        firebaseEmail:
+            claims.authProvider == 'FIREBASE' &&
+                claims.firebaseUid == identity.uid &&
+                identity.email.trim().isNotEmpty
+            ? identity.email.trim()
+            : null,
+        authProvider: claims.authProvider,
+        accountType: claims.accountType,
         plan: claims.plan,
       );
     }
@@ -91,15 +108,7 @@ class FederatedAuthRepositoryImpl implements FederatedAuthRepository {
       state: json['state'] == 'AUTHENTICATED'
           ? FederatedAuthState.authenticated
           : FederatedAuthState.onboardingRequired,
-      identity: FederatedIdentity(
-        uid: identity['uid'] as String,
-        email: identity['email'] as String,
-        name: identity['name'] as String,
-        picture: identity['picture'] as String?,
-        nickname: identity['nickname'] as String?,
-        role: identity['role'] as String?,
-        onboardingCompleted: identity['onboardingCompleted'] as bool,
-      ),
+      identity: identity,
       session: session,
     );
   }

@@ -1,6 +1,25 @@
 import '../domain/notification_models.dart';
 
 class NotificationCodec {
+  static Map<String, dynamic> writeInboxItem(ReceivedNotification item) => {
+    'id': item.id,
+    'type': item.type,
+    'title': item.title,
+    'body': item.body,
+    'routineId': item.routineId,
+    'createdAt': item.createdAt.toUtc().toIso8601String(),
+  };
+
+  static ReceivedNotification readInboxItem(Map<String, dynamic> d) =>
+      ReceivedNotification(
+        id: d['id'] as String,
+        type: d['type'] as String,
+        title: d['title'] as String,
+        body: d['body'] as String,
+        routineId: d['routineId'] as String?,
+        createdAt: DateTime.parse(d['createdAt'] as String),
+      );
+
   static Map<String, dynamic> write(RoutineNotification n) => {
     'routineId': n.target.routineId,
     'clientId': n.target.clientId,

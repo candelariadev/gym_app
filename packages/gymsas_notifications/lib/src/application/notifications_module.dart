@@ -12,12 +12,15 @@ class NotificationsModule {
     required OfflineDocumentStore store,
     required NotificationAccount? Function() account,
     ApiTrace trace = const DeveloperApiTrace(),
+    GraphQlClient? graphQlClient,
   }) {
-    final client = HttpGraphQlClient(
-      endpoint: graphQlEndpoint,
-      trace: trace,
-      timeout: const Duration(seconds: 12),
-    );
+    final client =
+        graphQlClient ??
+        HttpGraphQlClient(
+          endpoint: graphQlEndpoint,
+          trace: trace,
+          timeout: const Duration(seconds: 12),
+        );
     final repository = DurableNotificationsRepository(
       store: store,
       remote: GraphQlNotificationRemote(client),

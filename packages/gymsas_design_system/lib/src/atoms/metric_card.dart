@@ -30,7 +30,11 @@ class MetricCard extends StatelessWidget {
               child: Icon(icon),
             ),
             const SizedBox(height: 18),
-            Text(value, style: theme.textTheme.headlineSmall),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(value, style: theme.textTheme.headlineSmall),
+            ),
             const SizedBox(height: 4),
             Text(label, style: theme.textTheme.bodyMedium),
           ],

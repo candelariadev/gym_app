@@ -13,6 +13,7 @@ class AssignedWorkout {
     this.durationWeeks,
     this.notes,
     this.createdAt,
+    this.version,
   });
 
   final String routineId;
@@ -26,6 +27,7 @@ class AssignedWorkout {
   final String? notes;
   final String status;
   final DateTime? createdAt;
+  final int? version;
 
   int get totalExercises =>
       days.fold(0, (total, day) => total + day.exercises.length);

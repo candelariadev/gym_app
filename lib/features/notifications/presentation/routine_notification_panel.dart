@@ -3,6 +3,7 @@ import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
 import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/branding/tenant_branding_controller.dart';
 import '../application/notifications_controller.dart';
 import 'notification_localizations.dart';
 
@@ -103,9 +104,14 @@ class RoutineNotificationPanel extends StatelessWidget {
       subtitle: target.routineName,
       status: n?.providerAccepted == true
           ? l.notificationAccepted
-          : l.notificationState(state),
+          : l.notificationState(
+              state,
+              TenantBrandingScope.of(context).brandName,
+            ),
       detail: n?.error != null
           ? l.notificationError(n!.error!)
+          : n?.failureCode == 'NOTIFICATION_CONTENT_BLOCKED'
+          ? l.notificationErrorContentBlocked
           : n?.failureCode == 'no_devices'
           ? l.notificationNoDevices
           : null,

@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../../workout/presentation/widgets/training_method_caption.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart'
+    show WorkoutManagementPort;
 
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/routine_builder_models.dart';
 import '../localization/client_catalog_localizations.dart';
+import '../widgets/routine_management_actions.dart';
 
 class CoachRoutineDetailArgs {
   const CoachRoutineDetailArgs({
@@ -16,7 +21,14 @@ class CoachRoutineDetailArgs {
 }
 
 class CoachRoutineDetailPage extends StatelessWidget {
-  const CoachRoutineDetailPage({super.key});
+  const CoachRoutineDetailPage({
+    super.key,
+    this.manageWorkouts,
+    this.trainerUserId,
+  });
+
+  final WorkoutManagementPort? manageWorkouts;
+  final String? trainerUserId;
 
   static const routeName = '/coach/routine-detail';
 
@@ -33,7 +45,19 @@ class CoachRoutineDetailPage extends StatelessWidget {
 
     final workout = args.workout;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.routineDetailTitle)),
+      appBar: AppBar(
+        title: Text(l10n.routineDetailTitle),
+        actions: [
+          if (manageWorkouts != null &&
+              trainerUserId != null &&
+              workout.callerId == trainerUserId)
+            RoutineManagementActions(
+              workout: managedAssignedWorkout(workout),
+              management: manageWorkouts!,
+              onChanged: () => Navigator.of(context).pop(true),
+            ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.medium),
         child: Column(
@@ -189,6 +213,9 @@ class _RoutineDay extends StatelessWidget {
                   ? l10n.metricUnavailable
                   : l10n.restSecondsValue(entry.$2.restSeconds!),
               notes: entry.$2.notes,
+              method: entry.$2.trainingMethodId == null
+                  ? null
+                  : TrainingMethodCaption(methodId: entry.$2.trainingMethodId!),
             ),
           )
           .toList(growable: false),

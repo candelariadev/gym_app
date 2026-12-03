@@ -3,74 +3,127 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/features/workout/application/workout_session_store.dart';
 import 'package:gym_app/features/workout/domain/workout_session_data.dart';
+import 'package:gym_app/features/workout/domain/workout_exercise_metadata.dart';
 import 'package:gym_app/features/workout/presentation/pages/workout_session_page.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/core/branding/tenant_branding_controller.dart';
+import 'package:gym_app/core/connectivity/internet_availability_controller.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart' show WorkoutSet;
 
 void main() {
-  testWidgets(
-    'explica el check y habilita finalizar cuando todos los ejercicios terminan',
-    (tester) async {
-      final store = WorkoutSessionStore(initialSession: _session());
-      addTearDown(store.dispose);
-      String? finishedSessionId;
-
-      await tester.pumpWidget(
-        _TestApp(
-          child: WorkoutSessionPage(
-            store: store,
-            onPauseSession: (_) async => true,
-            onFinishSession: (sessionId) async {
-              finishedSessionId = sessionId;
-              return true;
-            },
-          ),
+  testWidgets('copia valores previos y respeta el descanso prescrito', (
+    tester,
+  ) async {
+    final store = WorkoutSessionStore(
+      initialSession: _session(
+        previousSets: const {
+          1: WorkoutSet(setNumber: 1, weightKg: 22.5, reps: 8, completed: true),
+        },
+        plannedRestSeconds: 90,
+      ),
+    );
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      _TestApp(
+        online: false,
+        child: WorkoutSessionPage(
+          store: store,
+          onPauseSession: (_) async => true,
+          onFinishSession: (_) async => true,
         ),
-      );
+      ),
+    );
 
-      expect(find.text('Marcar serie como terminada'), findsOneWidget);
-      expect(
-        find.text(
-          '0 de 1 ejercicios completados. Completa todos para finalizar.',
+    final usePrevious = find.text('Usar valores anteriores');
+    await tester.ensureVisible(usePrevious);
+    await tester.tap(usePrevious);
+    await tester.pump();
+    expect(store.weightsFor(0).first, 22.5);
+    expect(store.repetitionsFor(0).first, 8);
+    expect(store.seriesFor(0).first, isFalse);
+    expect(find.text('22.5'), findsOneWidget);
+
+    final complete = find
+        .widgetWithText(GymCompletionToggle, 'Marcar serie como terminada')
+        .first;
+    await tester.ensureVisible(complete);
+    await tester.tap(complete);
+    await tester.pump();
+    expect(store.seriesFor(0).first, isTrue);
+    expect(store.remainingRestSeconds, 90);
+    store.skipRest();
+  });
+
+  testWidgets('permite finalizar con series pendientes y solicita confirmación', (
+    tester,
+  ) async {
+    final store = WorkoutSessionStore(initialSession: _session());
+    addTearDown(store.dispose);
+    String? finishedSessionId;
+
+    await tester.pumpWidget(
+      _TestApp(
+        child: WorkoutSessionPage(
+          store: store,
+          onPauseSession: (_) async => true,
+          onFinishSession: (sessionId) async {
+            finishedSessionId = sessionId;
+            return true;
+          },
         ),
-        findsOneWidget,
-      );
+      ),
+    );
 
-      var finishButton = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Finalizar rutina'),
-      );
-      expect(finishButton.onPressed, isNull);
+    expect(find.text('Marcar serie como terminada'), findsNWidgets(3));
+    expect(find.text('Arena Norte'), findsOneWidget);
+    expect(find.text('Gymzas'), findsNothing);
+    expect(
+      find.text('Completa al menos una serie para poder finalizar.'),
+      findsOneWidget,
+    );
 
-      await tester.ensureVisible(find.text('Marcar serie como terminada'));
-      await tester.enterText(find.byType(TextField).last, '10');
-      await tester.tap(find.text('Marcar serie como terminada'));
-      await tester.pump();
+    var finishButton = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Finalizar rutina'),
+    );
+    expect(finishButton.onPressed, isNull);
 
-      expect(find.text('Serie terminada'), findsOneWidget);
-      await tester.ensureVisible(find.text('Completar y seguir'));
-      await tester.tap(find.text('Completar y seguir'));
-      await tester.pump();
+    store.setSeriesRepetitions(0, 0, '10');
+    store.toggleSeries(0, 0);
+    store.setSeriesRepetitions(0, 1, '8');
+    store.toggleSeries(0, 1);
+    await tester.pump();
 
-      expect(
-        find.text('Todos los ejercicios están completos. Ya puedes finalizar.'),
-        findsOneWidget,
-      );
-      finishButton = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Finalizar rutina'),
-      );
-      expect(finishButton.onPressed, isNotNull);
+    expect(find.text('Serie terminada'), findsNWidgets(2));
+    expect(
+      find.text('2 de 3 series realizadas. Puedes finalizar o continuar.'),
+      findsOneWidget,
+    );
+    finishButton = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Finalizar rutina'),
+    );
+    expect(finishButton.onPressed, isNotNull);
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Finalizar rutina'));
-      await tester.pumpAndSettle();
-      expect(find.text('¿Finalizar esta rutina?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Finalizar rutina'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Finalizar la rutina incompleta?'), findsOneWidget);
+    expect(
+      find.text(
+        'Se guardarán 2 de 3 series como realizadas. Las series pendientes (1) quedarán como no realizadas.',
+      ),
+      findsOneWidget,
+    );
 
-      await tester.tap(find.text('Finalizar rutina').last);
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar de todos modos'));
+    await tester.pumpAndSettle();
 
-      expect(finishedSessionId, 'session-1');
-      store.skipRest();
-    },
-  );
+    expect(finishedSessionId, 'session-1');
+    expect(find.text('Resumen del entrenamiento'), findsOneWidget);
+    expect(find.text('Arena Norte'), findsOneWidget);
+    expect(find.text('by Gymzas'), findsOneWidget);
+    expect(find.text('2 series'), findsOneWidget);
+    store.skipRest();
+  });
 
   testWidgets('permite pausar desde la sesión sin volver al listado', (
     tester,
@@ -97,12 +150,101 @@ void main() {
 
     expect(pausedSessionId, 'session-1');
   });
+
+  testWidgets('muestra el video opcional asignado al ejercicio', (
+    tester,
+  ) async {
+    final store = WorkoutSessionStore(
+      initialSession: _session(
+        metadata: const WorkoutExerciseMetadata(
+          exerciseId: 'bench-press',
+          youtubeUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
+        ),
+      ),
+    );
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(
+      _TestApp(
+        child: WorkoutSessionPage(
+          store: store,
+          onPauseSession: (_) async => true,
+          onFinishSession: (_) async => true,
+        ),
+      ),
+    );
+
+    expect(find.text('Ver video de ejecución'), findsOneWidget);
+    final action = tester.widget<InkWell>(
+      find.byKey(const ValueKey('exercise-video-bench-press')),
+    );
+    expect(action.onTap, isNotNull);
+    final thumbnail = tester.widget<Image>(
+      find.byKey(const ValueKey('exercise-video-thumbnail')),
+    );
+    expect(
+      (thumbnail.image as NetworkImage).url,
+      'https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg',
+    );
+  });
+
+  testWidgets('oculta completamente el video cuando no hay Internet', (
+    tester,
+  ) async {
+    final store = WorkoutSessionStore(
+      initialSession: _session(
+        metadata: const WorkoutExerciseMetadata(
+          exerciseId: 'bench-press',
+          youtubeUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
+        ),
+      ),
+    );
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(
+      _TestApp(
+        online: false,
+        child: WorkoutSessionPage(
+          store: store,
+          onPauseSession: (_) async => true,
+          onFinishSession: (_) async => true,
+        ),
+      ),
+    );
+
+    expect(find.text('Ver video de ejecución'), findsNothing);
+    expect(find.text('Detalle del ejercicio'), findsNothing);
+    final action = tester.widget<InkWell>(
+      find.byKey(const ValueKey('exercise-video-bench-press')),
+    );
+    expect(action.onTap, isNull);
+  });
 }
 
-class _TestApp extends StatelessWidget {
-  const _TestApp({required this.child});
+class _TestApp extends StatefulWidget {
+  const _TestApp({required this.child, this.online = true});
 
   final Widget child;
+  final bool online;
+
+  @override
+  State<_TestApp> createState() => _TestAppState();
+}
+
+class _TestAppState extends State<_TestApp> {
+  late final ValueNotifier<bool> _availability;
+
+  @override
+  void initState() {
+    super.initState();
+    _availability = ValueNotifier(widget.online);
+  }
+
+  @override
+  void dispose() {
+    _availability.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -116,26 +258,43 @@ class _TestApp extends StatelessWidget {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
-      home: child,
+      home: InternetAvailabilityScope(
+        availability: _availability,
+        child: TenantBrandingScope(
+          branding: TenantBranding(
+            brandName: 'Arena Norte',
+            palette: TenantBranding.defaults.palette,
+            assets: const TenantBrandAssets(),
+          ),
+          child: widget.child,
+        ),
+      ),
     );
   }
 }
 
-WorkoutSessionData _session() {
-  return const WorkoutSessionData(
+WorkoutSessionData _session({
+  WorkoutExerciseMetadata? metadata,
+  Map<int, WorkoutSet> previousSets = const {},
+  int? plannedRestSeconds,
+}) {
+  return WorkoutSessionData(
     sessionId: 'session-1',
     routineName: 'Rutina de fuerza',
     dayTitle: 'Lunes',
     estimatedDurationMinutes: 30,
-    totalSeries: 1,
+    totalSeries: 3,
     status: 'IN_PROGRESS',
     exercises: [
       WorkoutExercise(
         order: 1,
         exerciseId: 'bench-press',
         name: 'Press de banca',
-        seriesCount: 1,
+        seriesCount: 3,
         repetitionRange: '10 reps',
+        metadata: metadata,
+        previousSets: previousSets,
+        plannedRestSeconds: plannedRestSeconds,
       ),
     ],
   );

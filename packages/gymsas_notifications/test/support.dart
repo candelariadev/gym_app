@@ -32,6 +32,14 @@ NotificationAccount session({
 );
 
 class FakeRemote implements NotificationRemote {
+  List<ReceivedNotification> inboxItems = const [];
+
+  @override
+  Future<List<ReceivedNotification>> inbox(String accessToken) async {
+    if (fail != null) throw NotificationException(fail!);
+    return inboxItems;
+  }
+
   int notifyCalls = 0,
       retryCalls = 0,
       statusCalls = 0,

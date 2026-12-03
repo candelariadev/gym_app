@@ -13,6 +13,7 @@ class GymWorkoutSummaryCard extends StatelessWidget {
     required this.tags,
     required this.actionLabel,
     required this.onTap,
+    this.managementActions,
   });
 
   final String title;
@@ -21,6 +22,7 @@ class GymWorkoutSummaryCard extends StatelessWidget {
   final List<String> tags;
   final String actionLabel;
   final VoidCallback onTap;
+  final Widget? managementActions;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +71,13 @@ class GymWorkoutSummaryCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.small),
-                  GymTag(label: statusLabel),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      ?managementActions,
+                      GymTag(label: statusLabel),
+                    ],
+                  ),
                 ],
               ),
               if (tags.isNotEmpty) ...[

@@ -6,6 +6,7 @@ class WorkoutExercise {
     required this.reps,
     required this.restSeconds,
     this.notes,
+    this.trainingMethodId,
   });
 
   final String exerciseId;
@@ -14,6 +15,7 @@ class WorkoutExercise {
   final int reps;
   final int restSeconds;
   final String? notes;
+  final String? trainingMethodId;
 
   WorkoutExercise copyWith({
     int? sets,
@@ -27,5 +29,6 @@ class WorkoutExercise {
     reps: reps ?? this.reps,
     restSeconds: restSeconds ?? this.restSeconds,
     notes: notes ?? this.notes,
+    trainingMethodId: trainingMethodId,
   );
 }

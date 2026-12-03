@@ -4,6 +4,7 @@ enum NotificationErrorCode {
   forbidden,
   quotaExceeded,
   policyDisabled,
+  contentBlocked,
   conflict,
   invalidInput,
   storage,
@@ -41,6 +42,21 @@ class ConfirmedRoutineTarget {
       clientId.isNotEmpty &&
       !routineId.startsWith('local') &&
       !routineId.startsWith('tmp');
+}
+
+class ReceivedNotification {
+  const ReceivedNotification({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    this.routineId,
+  });
+
+  final String id, type, title, body;
+  final DateTime createdAt;
+  final String? routineId;
 }
 
 class RoutineNotification {

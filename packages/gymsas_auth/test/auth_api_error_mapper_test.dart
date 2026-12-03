@@ -36,4 +36,28 @@ void main() {
 
     expect(result.code, AuthErrorCode.timeout);
   });
+
+  test('clasifica 503 HTTP como indisponibilidad reintentable', () {
+    final result = mapper.from(
+      const ApiClientException(ApiClientErrorCode.server, statusCode: 503),
+    );
+
+    expect(result.code, AuthErrorCode.authUnavailable);
+  });
+
+  test('clasifica 401 HTTP como credencial rechazada no reintentable', () {
+    final result = mapper.from(
+      const ApiClientException(ApiClientErrorCode.server, statusCode: 401),
+    );
+
+    expect(result.code, AuthErrorCode.invalidCredentials);
+  });
+
+  test('clasifica 403 HTTP como rechazo definitivo', () {
+    final result = mapper.from(
+      const ApiClientException(ApiClientErrorCode.server, statusCode: 403),
+    );
+
+    expect(result.code, AuthErrorCode.invalidCredentials);
+  });
 }

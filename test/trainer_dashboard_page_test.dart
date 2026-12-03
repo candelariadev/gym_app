@@ -12,6 +12,7 @@ void main() {
   ) async {
     final repository = _RefreshingDashboardRepository();
     final useCase = GetTrainerDashboardUseCase(repository);
+    var openedInbox = false;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -34,7 +35,7 @@ void main() {
           onOpenClients: () {},
           onCreateRoutine: () {},
           onOpenExerciseCatalog: () {},
-          onOpenPlans: () {},
+          onOpenInbox: () => openedInbox = true,
         ),
       ),
     );
@@ -47,8 +48,20 @@ void main() {
     expect(repository.calls, 2);
     expect(find.text('7'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
-    expect(find.text('Planes'), findsOneWidget);
-    expect(find.text('Planes y suscripción'), findsNothing);
+    expect(find.text('Planes'), findsNothing);
+    expect(find.text('Notificaciones'), findsNothing);
+    final bell = find.byTooltip('Notificaciones');
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: bell),
+      findsOneWidget,
+    );
+    await tester.tap(bell);
+    expect(openedInbox, isTrue);
+
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.notifications_outlined), findsNothing);
+    expect(repository.calls, 2);
   });
 }
 

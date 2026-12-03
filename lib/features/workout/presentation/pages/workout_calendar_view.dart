@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../application/my_workouts_controller.dart';
+import '../../domain/workout_share_summary.dart';
+import 'workout_wallpaper_page.dart';
 
 class WorkoutCalendarView extends StatefulWidget {
   const WorkoutCalendarView({
     super.key,
     required this.controller,
     required this.onLogout,
+    this.wallpaperAccess,
   });
 
   final MyWorkoutsController controller;
   final VoidCallback onLogout;
+  final WorkoutWallpaperAccess? wallpaperAccess;
 
   @override
   State<WorkoutCalendarView> createState() => _WorkoutCalendarViewState();
@@ -24,7 +31,10 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final months = _availableMonths(widget.controller.workouts);
+    final months = _availableMonths(
+      widget.controller.workouts,
+      widget.controller.completedWorkoutDays,
+    );
     final currentMonth = _CalendarMonth.fromDate(DateTime.now());
     final selectedMonth = _resolveSelectedMonth(
       requested: _selectedMonth,
@@ -42,9 +52,13 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
               .map((date) => date.day)
               .toSet();
 
+    final completedEntries = selectedMonth == null
+        ? const <({WorkoutSession session, DateTime date})>[]
+        : _completedEntries(selectedMonth);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: Text(TenantBrandingScope.of(context).brandName),
         actions: [
           IconButton(
             tooltip: l10n.logoutTooltip,
@@ -56,8 +70,9 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: widget.controller.load,
+          onRefresh: widget.controller.refresh,
           child: ListView(
+            key: const Key('workout-history-list'),
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.large),
             children: [
@@ -106,9 +121,109 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
                   completedDays: completedDays,
                   l10n: l10n,
                 ),
+                const SizedBox(height: AppSpacing.large),
+                _historyList(context, completedEntries),
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  List<({WorkoutSession session, DateTime date})> _completedEntries(
+    _CalendarMonth month,
+  ) {
+    final entries = <({WorkoutSession session, DateTime date})>[];
+    for (final session in widget.controller.sessions) {
+      if (WorkoutSessionStatus.fromString(session.status) !=
+          WorkoutSessionStatus.completed) {
+        continue;
+      }
+      final date = (session.completedAt ?? session.startedAt)?.toLocal();
+      if (date != null &&
+          date.year == month.year &&
+          date.month == month.month) {
+        entries.add((session: session, date: date));
+      }
+    }
+    return entries..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  Widget _historyList(
+    BuildContext context,
+    List<({WorkoutSession session, DateTime date})> entries,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final names = {
+      for (final item in widget.controller.workouts)
+        item.workout.routineId: item.workout.name,
+    };
+    final format = DateFormat.yMMMd(l10n.localeName);
+    final access = widget.wallpaperAccess;
+    return GymSectionCard(
+      title: l10n.workoutHistoryCompleted,
+      child: entries.isEmpty
+          ? Text(l10n.workoutHistoryMonthEmpty)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < entries.length; i++) ...[
+                  if (i > 0) const Divider(),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      names[entries[i].session.routineId] ??
+                          l10n.workoutHistoryRoutineFallback,
+                    ),
+                    subtitle: Text(format.format(entries[i].date)),
+                    trailing: access == null
+                        ? null
+                        : IconButton(
+                            tooltip: l10n.workoutHistoryGenerateWallpaper,
+                            icon: const Icon(Icons.image_outlined),
+                            onPressed: () => _openWallpaper(
+                              context,
+                              entries[i].session,
+                              entries[i].date,
+                              names[entries[i].session.routineId] ??
+                                  l10n.workoutHistoryRoutineFallback,
+                              access,
+                            ),
+                          ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  void _openWallpaper(
+    BuildContext context,
+    WorkoutSession session,
+    DateTime date,
+    String routineName,
+    WorkoutWallpaperAccess access,
+  ) {
+    final summary = WorkoutShareSummary.fromCompletedSession(
+      session,
+      routineName: routineName,
+      completedAt: date,
+      exerciseName: (id) =>
+          widget
+              .controller
+              .exerciseMetadata[id.trim().toLowerCase()]
+              ?.displayName ??
+          id,
+    );
+    final branding = TenantBrandingScope.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WorkoutWallpaperPage(
+          summary: summary,
+          branding: branding,
+          sessionId: session.id,
+          access: access,
         ),
       ),
     );
@@ -208,8 +323,11 @@ class _CompletedWorkoutCalendar extends StatelessWidget {
   }
 }
 
-List<_CalendarMonth> _availableMonths(List<AdvisedWorkoutItem> items) {
-  final months = <_CalendarMonth>{};
+List<_CalendarMonth> _availableMonths(
+  List<AdvisedWorkoutItem> items,
+  List<DateTime> completedDays,
+) {
+  final months = completedDays.map(_CalendarMonth.fromDate).toSet();
 
   for (final item in items) {
     final startDate = item.workout.startDate;

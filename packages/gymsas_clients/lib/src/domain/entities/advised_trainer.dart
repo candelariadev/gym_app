@@ -1,6 +1,5 @@
 class AdvisedTrainer {
   const AdvisedTrainer({
-    required this.user,
     required this.name,
     required this.email,
     required this.plan,
@@ -10,7 +9,6 @@ class AdvisedTrainer {
     required this.experience,
   });
 
-  final String user;
   final String name;
   final String email;
   final String plan;

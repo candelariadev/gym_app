@@ -9,7 +9,11 @@ import '../../../workout/application/my_workouts_controller.dart';
 import '../controllers/my_progress_controller.dart';
 
 class MyProgressPage extends StatefulWidget {
-  const MyProgressPage({super.key, this.getProgress, this.myWorkoutsController});
+  const MyProgressPage({
+    super.key,
+    this.getProgress,
+    this.myWorkoutsController,
+  });
   static const routeName = '/advised/progress';
   final GetWorkoutProgress? getProgress;
   final MyWorkoutsController? myWorkoutsController;
@@ -20,11 +24,17 @@ class MyProgressPage extends StatefulWidget {
 
 class _MyProgressPageState extends State<MyProgressPage> {
   late final MyProgressController controller;
+  StreamSubscription<void>? _progressChanges;
 
   @override
   void initState() {
     super.initState();
     controller = MyProgressController(widget.getProgress)..load();
+    _progressChanges = widget.getProgress?.invalidations.listen((_) {
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        unawaited(controller.load());
+      }
+    });
     final workouts = widget.myWorkoutsController;
     if (workouts != null && workouts.workouts.isEmpty && !workouts.isLoading) {
       unawaited(workouts.load());
@@ -33,6 +43,7 @@ class _MyProgressPageState extends State<MyProgressPage> {
 
   @override
   void dispose() {
+    unawaited(_progressChanges?.cancel());
     controller.dispose();
     super.dispose();
   }
@@ -55,7 +66,9 @@ class _MyProgressPageState extends State<MyProgressPage> {
       for (final day in item.workout.days ?? const <WorkoutDayPlan>[]) {
         for (final exercise in day.exercises) {
           final id = exercise.exerciseId.trim();
-          if (id.isNotEmpty) options[id] = exercise.name.trim().isEmpty ? id : exercise.name;
+          if (id.isNotEmpty) {
+            options[id] = exercise.name.trim().isEmpty ? id : exercise.name;
+          }
         }
       }
     }
@@ -65,7 +78,9 @@ class _MyProgressPageState extends State<MyProgressPage> {
         if (id.isNotEmpty) {
           options.putIfAbsent(
             id,
-            () => workouts.exerciseMetadata[id]?.displayName?.trim().isNotEmpty == true
+            () =>
+                workouts.exerciseMetadata[id]?.displayName?.trim().isNotEmpty ==
+                    true
                 ? workouts.exerciseMetadata[id]!.displayName!.trim()
                 : id,
           );
@@ -118,8 +133,7 @@ class _MyProgressPageState extends State<MyProgressPage> {
       body: AnimatedBuilder(
         animation: Listenable.merge([
           controller,
-          if (widget.myWorkoutsController != null)
-            widget.myWorkoutsController!,
+          if (widget.myWorkoutsController != null) widget.myWorkoutsController!,
         ]),
         builder: (context, _) {
           final progress = controller.progress;
@@ -204,6 +218,7 @@ class _MyProgressPageState extends State<MyProgressPage> {
                   const SizedBox(height: AppSpacing.medium),
                 ],
                 DropdownButtonFormField<ProgressMetric>(
+                  key: ValueKey(controller.metric),
                   initialValue: controller.metric,
                   decoration: InputDecoration(labelText: l10n.progressMetric),
                   items: ProgressMetric.values
@@ -236,13 +251,7 @@ class _MyProgressPageState extends State<MyProgressPage> {
                     child: Text(l10n.progressRetry),
                   ),
                 ] else if (points.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      l10n.progressEmpty,
-                      textAlign: TextAlign.center,
-                    ),
-                  )
+                  GymSectionCard(title: title, child: Text(l10n.progressEmpty))
                 else ...[
                   Card(
                     child: Padding(

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'offline_document_store.dart';
@@ -17,7 +16,6 @@ class LocalFirstQueryClient implements GraphQlClient {
   final String? Function() scope;
   final bool Function() canRequest;
   final bool Function(String document) cacheable;
-  final _refreshing = <String>{};
   bool _closed = false;
 
   @override
@@ -67,16 +65,14 @@ class LocalFirstQueryClient implements GraphQlClient {
       return result;
     }
 
-    if (cached == null) return refresh();
-    final refreshKey = '$account:$key';
-    if (canRequest() && _refreshing.add(refreshKey)) {
-      unawaited(
-        refresh()
-            .then<void>((_) {})
-            .catchError((Object _) {})
-            .whenComplete(() => _refreshing.remove(refreshKey)),
-      );
+    if (canRequest()) {
+      try {
+        return await refresh();
+      } on Object {
+        if (cached == null || _closed || scope() != account) rethrow;
+      }
     }
+    if (cached == null) return refresh();
     return Map<String, dynamic>.from(cached as Map);
   }
 

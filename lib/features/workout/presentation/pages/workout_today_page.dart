@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart' as workouts_pkg;
 import '../../../../l10n/app_localizations.dart';
+import '../../../coach/presentation/widgets/routine_management_actions.dart';
+import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../application/my_workouts_controller.dart';
 import '../../application/workout_session_store.dart';
 import '../../domain/workout_exercise_metadata.dart';
@@ -14,10 +16,14 @@ class WorkoutTodayPage extends StatefulWidget {
     super.key,
     required this.myWorkoutsController,
     required this.store,
+    this.manageWorkouts,
+    this.selfUserId,
   });
 
   final MyWorkoutsController myWorkoutsController;
   final WorkoutSessionStore store;
+  final workouts_pkg.WorkoutManagementPort? manageWorkouts;
+  final String? selfUserId;
 
   static const routeName = '/workout-today';
 
@@ -32,7 +38,17 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
   void initState() {
     super.initState();
     widget.myWorkoutsController.addListener(_onControllerUpdated);
-    widget.myWorkoutsController.load();
+    _loadRoutines();
+  }
+
+  Future<void> _loadRoutines() async {
+    final controller = widget.myWorkoutsController;
+    await controller.load();
+    if (mounted &&
+        widget.manageWorkouts != null &&
+        controller.workouts.any((item) => item.workout.callerId == null)) {
+      await controller.refresh();
+    }
   }
 
   @override
@@ -41,30 +57,61 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
     super.dispose();
   }
 
-  void _onControllerUpdated() => setState(() {});
+  void _onControllerUpdated() {
+    // Metadata is intentionally loaded after the routine so offline content
+    // opens immediately. Hydrate an already-open session when media arrives.
+    widget.store.applyExerciseMetadata(
+      widget.myWorkoutsController.exerciseMetadata,
+    );
+    if (mounted) setState(() {});
+  }
 
-  void _onRoutineActionPressed(AdvisedWorkoutItem item) {
+  Future<void> _onRoutineActionPressed(AdvisedWorkoutItem item) async {
+    final controller = widget.myWorkoutsController;
+    if (controller.isActionRunning ||
+        controller.isRoutineBusy(item.workout.routineId)) {
+      return;
+    }
     if (item.activeSession != null) {
       _openActiveSession(item);
       return;
     }
+    if (!item.canStartRoutine || item.availableDayPlans.isEmpty) return;
 
-    () async {
-      final action = await _openRoutinePicker(item);
-      if (!mounted) return;
-
-      switch (action) {
-        case _RoutineStartActionDay(:final day):
-          await _startRoutine(item, day);
-        case null:
-          break;
-      }
-    }();
+    final days = item.availableDayPlans;
+    final day = days.length == 1
+        ? days.single.day
+        : await _openRoutinePicker(item);
+    if (mounted && day != null) await _startRoutine(item, day);
   }
 
-  void _openRoutineDetails(AdvisedWorkoutItem item) {
+  Widget? _managementActions(
+    workouts_pkg.Workout workout, {
+    required VoidCallback onChanged,
+  }) {
+    final management = widget.manageWorkouts;
+    final userId = widget.selfUserId;
+    if (management == null ||
+        userId == null ||
+        workout.userId != userId ||
+        workout.callerId != userId) {
+      return null;
+    }
+    return RoutineManagementActions(
+      workout: workout,
+      management: management,
+      onChanged: onChanged,
+    );
+  }
+
+  Future<void> _openRoutineDetails(AdvisedWorkoutItem item) async {
     final l10n = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
+    final controller = widget.myWorkoutsController;
+    final canRun = item.canStartRoutine || item.hasActiveSession;
+    final busy =
+        controller.isActionRunning ||
+        controller.isRoutineBusy(item.workout.routineId);
+    final result = await showModalBottomSheet<_RoutineDetailResult>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
@@ -85,9 +132,21 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: AppSpacing.xSmall),
-                Text(
-                  item.workout.name,
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.workout.name,
+                        style: Theme.of(sheetContext).textTheme.titleMedium,
+                      ),
+                    ),
+                    ?_managementActions(
+                      item.workout,
+                      onChanged: () => Navigator.of(
+                        sheetContext,
+                      ).pop(_RoutineDetailResult.changed),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.medium),
                 Flexible(
@@ -99,12 +158,35 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                     ),
                   ),
                 ),
+                if (canRun) ...[
+                  const SizedBox(height: AppSpacing.medium),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _WorkoutPrimaryAction(
+                      continuing: item.hasActiveSession,
+                      onPressed: busy
+                          ? null
+                          : () => Navigator.of(
+                              sheetContext,
+                            ).pop(_RoutineDetailResult.start),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ),
       ),
     );
+    if (!mounted) return;
+    switch (result) {
+      case _RoutineDetailResult.changed:
+        await controller.load();
+      case _RoutineDetailResult.start:
+        await _onRoutineActionPressed(item);
+      case null:
+        break;
+    }
   }
 
   Future<void> _startRoutine(
@@ -131,18 +213,12 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
     );
   }
 
-  Future<_RoutineStartAction?> _openRoutinePicker(
-    AdvisedWorkoutItem item,
-  ) async {
+  Future<workouts_pkg.WorkoutDay?> _openRoutinePicker(AdvisedWorkoutItem item) {
     final l10n = AppLocalizations.of(context);
     final workout = item.workout.name;
-    final dayPlans = item.availableDayPlans
-        .where((plan) => plan.exercises.isNotEmpty)
-        .toList(growable: false);
+    final dayPlans = item.availableDayPlans;
 
-    if (dayPlans.isEmpty) return null;
-
-    final selected = await showModalBottomSheet<_RoutineStartAction>(
+    return showModalBottomSheet<workouts_pkg.WorkoutDay>(
       context: context,
       builder: (sheetContext) {
         return SafeArea(
@@ -162,7 +238,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    l10n.assignedRoutinesSubtitle,
+                    l10n.chooseWorkoutDay,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: const Color(0xFF7E8396),
                     ),
@@ -182,9 +258,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                         return _WorkoutDayStartCard(
                           dayLabel: dayLabel,
                           subtitle: _daySummary(plan, l10n: l10n),
-                          onTap: () => Navigator.of(
-                            sheetContext,
-                          ).pop(_RoutineStartActionDay(plan.day)),
+                          onTap: () => Navigator.of(sheetContext).pop(plan.day),
                         );
                       },
                     ),
@@ -196,8 +270,6 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
         );
       },
     );
-
-    return selected;
   }
 
   void _pauseRoutine(AdvisedWorkoutItem item) {
@@ -207,12 +279,13 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
   }
 
   void _finishRoutine(AdvisedWorkoutItem item) {
-    () async {
-      await widget.myWorkoutsController.finishRoutine(item);
-    }();
+    _openActiveSession(item, finishOnOpen: true);
   }
 
-  void _openActiveSession(AdvisedWorkoutItem item) {
+  void _openActiveSession(
+    AdvisedWorkoutItem item, {
+    bool finishOnOpen = false,
+  }) {
     final activeSession = item.activeSession;
     if (activeSession == null) return;
 
@@ -225,7 +298,11 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
     widget.store.restoreOrReplaceSession(sessionData);
     Navigator.of(context).pushNamed(
       WorkoutSessionPage.routeName,
-      arguments: WorkoutExerciseArgs(session: sessionData, exerciseIndex: 0),
+      arguments: WorkoutExerciseArgs(
+        session: sessionData,
+        exerciseIndex: 0,
+        finishOnOpen: finishOnOpen,
+      ),
     );
   }
 
@@ -258,7 +335,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
       l10n: l10n,
       isLoading: isLoading,
       error: error,
-      onRetry: error == null ? null : () => widget.myWorkoutsController.load(),
+      onRetry: error == null ? null : widget.myWorkoutsController.refresh,
       monthKeys: monthKeys,
       selectedMonth: selectedHomeMonth,
       onSelectMonth: (month) => setState(() {
@@ -269,6 +346,10 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
       isRoutineBusy: widget.myWorkoutsController.isRoutineBusy,
       onStart: _onRoutineActionPressed,
       onDetails: _openRoutineDetails,
+      managementActionsFor: (workout) => _managementActions(
+        workout,
+        onChanged: widget.myWorkoutsController.load,
+      ),
       onPause: _pauseRoutine,
       onFinish: _finishRoutine,
     );
@@ -284,6 +365,10 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
   }) {
     final plannedById = <String, workouts_pkg.WorkoutExercise>{};
     final activeDay = _resolvePlannedDay(item, session);
+    final previousSets = workouts_pkg.previousWorkoutSets(
+      current: session,
+      history: widget.myWorkoutsController.sessions,
+    );
 
     for (final workouts_pkg.WorkoutExercise exercise
         in activeDay?.exercises ?? const <workouts_pkg.WorkoutExercise>[]) {
@@ -326,6 +411,11 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
               (count, set) => set.setNumber > count ? set.setNumber : count,
             ),
             recordedSets: sessionExercise.sets,
+            previousSets: previousSets[sessionExercise.exerciseId] ?? const {},
+            plannedRestSeconds:
+                sessionExercise.plannedRestSeconds ??
+                prescriptionExercise?.restSeconds,
+            trainingMethodId: sessionExercise.trainingMethodId,
             isCompleted: sessionExercise.isCompleted,
             repetitionRange: '${sessionExercise.plannedReps ?? 0} reps',
             imageUrl: metadata?.imageUrl,
@@ -348,6 +438,9 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
             focus: _firstNotBlank([plannedExercise.notes, metadata?.notes]),
             metadata: metadata,
             seriesCount: plannedExercise.sets,
+            previousSets: previousSets[plannedExercise.exerciseId] ?? const {},
+            plannedRestSeconds: plannedExercise.restSeconds,
+            trainingMethodId: plannedExercise.trainingMethodId,
             repetitionRange: '${plannedExercise.reps} reps',
             imageUrl: metadata?.imageUrl,
           ),
@@ -409,6 +502,7 @@ class _WorkoutRoutinesContent extends StatelessWidget {
     required this.isRoutineBusy,
     required this.onStart,
     required this.onDetails,
+    required this.managementActionsFor,
     required this.onPause,
     required this.onFinish,
   });
@@ -425,6 +519,7 @@ class _WorkoutRoutinesContent extends StatelessWidget {
   final bool Function(String) isRoutineBusy;
   final void Function(AdvisedWorkoutItem) onStart;
   final void Function(AdvisedWorkoutItem) onDetails;
+  final Widget? Function(workouts_pkg.Workout) managementActionsFor;
   final void Function(AdvisedWorkoutItem) onPause;
   final void Function(AdvisedWorkoutItem) onFinish;
 
@@ -437,7 +532,7 @@ class _WorkoutRoutinesContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GymBrandedHeader(
-            title: l10n.appTitle,
+            title: TenantBrandingScope.of(context).brandName,
             onBack: () => Navigator.of(context).pop(),
           ),
           const SizedBox(height: AppSpacing.medium),
@@ -472,6 +567,7 @@ class _WorkoutRoutinesContent extends StatelessWidget {
               workouts: workouts,
               onStart: onStart,
               onDetails: onDetails,
+              managementActionsFor: managementActionsFor,
               onPause: onPause,
               onFinish: onFinish,
               isBusy: isBusy,
@@ -485,15 +581,7 @@ class _WorkoutRoutinesContent extends StatelessWidget {
   }
 }
 
-abstract class _RoutineStartAction {
-  const _RoutineStartAction();
-}
-
-class _RoutineStartActionDay extends _RoutineStartAction {
-  const _RoutineStartActionDay(this.day);
-
-  final workouts_pkg.WorkoutDay day;
-}
+enum _RoutineDetailResult { changed, start }
 
 class _WorkoutSection extends StatelessWidget {
   const _WorkoutSection({
@@ -501,6 +589,7 @@ class _WorkoutSection extends StatelessWidget {
     required this.workouts,
     required this.onStart,
     required this.onDetails,
+    required this.managementActionsFor,
     required this.onPause,
     required this.onFinish,
     required this.isBusy,
@@ -512,6 +601,7 @@ class _WorkoutSection extends StatelessWidget {
   final List<AdvisedWorkoutItem> workouts;
   final void Function(AdvisedWorkoutItem) onStart;
   final void Function(AdvisedWorkoutItem) onDetails;
+  final Widget? Function(workouts_pkg.Workout) managementActionsFor;
   final void Function(AdvisedWorkoutItem) onPause;
   final void Function(AdvisedWorkoutItem) onFinish;
   final bool isBusy;
@@ -532,11 +622,13 @@ class _WorkoutSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.small),
         ...workouts.map(
           (item) => Padding(
+            key: ValueKey(item.workout.routineId),
             padding: const EdgeInsets.only(bottom: AppSpacing.medium),
             child: _WorkoutRoutineCard(
               item: item,
               isBusy: isBusy || isRoutineBusy(item.workout.routineId),
               detailActionLabel: l10n.viewRoutineDetails,
+              managementActions: managementActionsFor(item.workout),
               onStart: () {
                 onStart(item);
               },
@@ -563,6 +655,7 @@ class _WorkoutRoutineCard extends StatelessWidget {
     required this.item,
     required this.isBusy,
     required this.detailActionLabel,
+    this.managementActions,
     required this.onStart,
     required this.onDetails,
     required this.onPause,
@@ -573,6 +666,7 @@ class _WorkoutRoutineCard extends StatelessWidget {
   final AdvisedWorkoutItem item;
   final bool isBusy;
   final String detailActionLabel;
+  final Widget? managementActions;
   final VoidCallback onStart;
   final VoidCallback onDetails;
   final VoidCallback onPause;
@@ -583,21 +677,20 @@ class _WorkoutRoutineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hasActiveSession = item.activeSession != null;
-    final canStart = item.canStartRoutine;
     final title = item.workout.name;
     final exerciseCount =
         item.workout.days?.expand((day) => day.exercises).length ?? 0;
     final totalDays = item.availableDayPlans.length;
     final plannedDays = item.availableDayPlans;
 
-    final canOpenSession = canStart || hasActiveSession;
+    final canOpenSession = item.canStartRoutine || hasActiveSession;
 
     return Semantics(
-      button: canOpenSession,
+      button: true,
       label: title,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: isBusy || !canOpenSession ? null : onStart,
+        onTap: onDetails,
         child: GymSurface(
           width: double.infinity,
           child: Column(
@@ -628,10 +721,17 @@ class _WorkoutRoutineCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  _RoutineStatusBadge(
-                    isActive: item.isInProgress,
-                    isPaused: item.isPaused,
-                    l10n: l10n,
+                  const SizedBox(width: AppSpacing.small),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      ?managementActions,
+                      _RoutineStatusBadge(
+                        isActive: item.isInProgress,
+                        isPaused: item.isPaused,
+                        l10n: l10n,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -646,8 +746,13 @@ class _WorkoutRoutineCard extends StatelessWidget {
                 spacing: AppSpacing.medium,
                 runSpacing: AppSpacing.small,
                 children: [
+                  if (canOpenSession)
+                    _WorkoutPrimaryAction(
+                      continuing: hasActiveSession,
+                      onPressed: isBusy ? null : onStart,
+                    ),
                   OutlinedButton(
-                    onPressed: isBusy ? null : onDetails,
+                    onPressed: onDetails,
                     child: Text(detailActionLabel),
                   ),
                   if (hasActiveSession)
@@ -665,6 +770,25 @@ class _WorkoutRoutineCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _WorkoutPrimaryAction extends StatelessWidget {
+  const _WorkoutPrimaryAction({required this.continuing, this.onPressed});
+
+  final bool continuing;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FilledButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.play_arrow_rounded),
+      label: Text(
+        continuing ? l10n.continueWorkoutAction : l10n.startWorkoutAction,
       ),
     );
   }

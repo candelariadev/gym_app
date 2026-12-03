@@ -10,7 +10,7 @@ class AuthApiErrorMapper {
       return AuthException(_fromGraphQl(error));
     }
     if (error is ApiClientException) {
-      return AuthException(_fromApiClient(error.code));
+      return AuthException(_fromApiClient(error));
     }
     if (error is FormatException || error is TypeError) {
       return const AuthException(AuthErrorCode.invalidResponse);
@@ -25,18 +25,24 @@ class AuthApiErrorMapper {
         ? rawStatus.toInt()
         : int.tryParse(rawStatus?.toString() ?? '');
     return switch (status) {
-      401 => AuthErrorCode.invalidCredentials,
+      400 => AuthErrorCode.invalidResponse,
+      401 || 403 => AuthErrorCode.invalidCredentials,
       502 || 503 || 504 => AuthErrorCode.authUnavailable,
       _ => AuthErrorCode.server,
     };
   }
 
-  AuthErrorCode _fromApiClient(ApiClientErrorCode code) {
-    return switch (code) {
-      ApiClientErrorCode.server => AuthErrorCode.server,
-      ApiClientErrorCode.invalidResponse => AuthErrorCode.invalidResponse,
-      ApiClientErrorCode.timeout => AuthErrorCode.timeout,
-      ApiClientErrorCode.network => AuthErrorCode.network,
+  AuthErrorCode _fromApiClient(ApiClientException error) {
+    return switch (error.statusCode) {
+      400 => AuthErrorCode.invalidResponse,
+      401 || 403 => AuthErrorCode.invalidCredentials,
+      502 || 503 || 504 => AuthErrorCode.authUnavailable,
+      _ => switch (error.code) {
+        ApiClientErrorCode.server => AuthErrorCode.server,
+        ApiClientErrorCode.invalidResponse => AuthErrorCode.invalidResponse,
+        ApiClientErrorCode.timeout => AuthErrorCode.timeout,
+        ApiClientErrorCode.network => AuthErrorCode.network,
+      },
     };
   }
 }

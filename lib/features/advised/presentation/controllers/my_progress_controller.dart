@@ -10,7 +10,18 @@ class MyProgressController extends ChangeNotifier {
   final GetWorkoutProgress? _query;
   late DateTime from, to;
   ProgressGranularity granularity = ProgressGranularity.day;
-  ProgressMetric metric = ProgressMetric.sets;
+  ProgressMetric? _selectedMetric;
+  ProgressMetric get metric {
+    final selected = _selectedMetric;
+    if (selected != null) return selected;
+    final points = progress?.points ?? const <ProgressPoint>[];
+    final hasSessions = points.any((point) => point.sessions > 0);
+    final hasCompletedSets = points.any((point) => point.completedSets > 0);
+    return hasSessions && !hasCompletedSets
+        ? ProgressMetric.sessions
+        : ProgressMetric.sets;
+  }
+
   String? exerciseId;
   WorkoutProgress? progress;
   ProgressError? error;
@@ -64,7 +75,7 @@ class MyProgressController extends ChangeNotifier {
   }
 
   void selectMetric(ProgressMetric value) {
-    metric = value;
+    _selectedMetric = value;
     notifyListeners();
   }
 

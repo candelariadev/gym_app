@@ -1,4 +1,5 @@
 import '../../domain/entities/exercise_catalog_page.dart';
+import '../../domain/entities/exercise_catalog_item.dart';
 import '../../domain/entities/exercise_catalog_request.dart';
 import '../../domain/exercise_catalog_error.dart';
 import '../../domain/ports/exercise_catalog_repository.dart';
@@ -30,6 +31,29 @@ class ExerciseCatalogRepositoryImpl implements ExerciseCatalogRepository {
       }
       final dto = await _dataSource.getPage(
         request: request,
+        accessToken: accessToken,
+      );
+      return dto.toDomain();
+    } on Object catch (error) {
+      throw _errorMapper.from(error);
+    }
+  }
+
+  @override
+  Future<ExerciseCatalogItem> updateVideo({
+    required String exerciseId,
+    required String? youtubeUrl,
+  }) async {
+    try {
+      final accessToken = _accessTokenProvider();
+      if (accessToken == null || accessToken.isEmpty) {
+        throw const ExerciseCatalogException(
+          ExerciseCatalogErrorCode.unauthorized,
+        );
+      }
+      final dto = await _dataSource.updateVideo(
+        exerciseId: exerciseId,
+        youtubeUrl: youtubeUrl,
         accessToken: accessToken,
       );
       return dto.toDomain();

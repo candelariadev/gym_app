@@ -4,7 +4,7 @@ El único endpoint de negocio configurable en Flutter es el GraphQL del BFF.
 Las llamadas internas utilizan adaptadores y credenciales service-to-service.
 
 ```text
-gym_app -> gymsas-bff:8090/graphql
+gym_app -> gymsas-core-java:8080/graphql
                -> firebase-ms:8091
                -> gymsas-user
                -> tenant-ms

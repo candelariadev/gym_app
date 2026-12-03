@@ -13,6 +13,9 @@ class WorkoutExercise {
     this.exerciseId,
     this.metadata,
     this.recordedSets = const [],
+    this.previousSets = const {},
+    this.plannedRestSeconds,
+    this.trainingMethodId,
   });
 
   final int order;
@@ -25,6 +28,9 @@ class WorkoutExercise {
   final String? exerciseId;
   final WorkoutExerciseMetadata? metadata;
   final List<WorkoutSet> recordedSets;
+  final Map<int, WorkoutSet> previousSets;
+  final int? plannedRestSeconds;
+  final String? trainingMethodId;
 }
 
 class WorkoutSessionData {
@@ -80,8 +86,10 @@ class WorkoutExerciseArgs {
   const WorkoutExerciseArgs({
     required this.session,
     required this.exerciseIndex,
+    this.finishOnOpen = false,
   });
 
   final WorkoutSessionData session;
   final int exerciseIndex;
+  final bool finishOnOpen;
 }

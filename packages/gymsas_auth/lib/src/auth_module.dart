@@ -3,6 +3,7 @@ import 'package:gymsas_api_client/gymsas_api_client.dart';
 
 import 'application/login_use_case.dart';
 import 'application/logout_use_case.dart';
+import 'application/refresh_session_use_case.dart';
 import 'application/sign_in_with_google_use_case.dart';
 import 'application/complete_individual_onboarding_use_case.dart';
 import 'domain/ports/external_identity_provider.dart';
@@ -19,6 +20,7 @@ class AuthModule {
   AuthModule._({
     required this.loginUseCase,
     required this.logoutUseCase,
+    required this.refreshSessionUseCase,
     required this.sessionRepository,
     this.signInWithGoogleUseCase,
     this.completeIndividualOnboardingUseCase,
@@ -55,6 +57,10 @@ class AuthModule {
         sessionRepository: sessionRepository,
       ),
       logoutUseCase: LogoutUseCase(sessionRepository, externalIdentityProvider),
+      refreshSessionUseCase: RefreshSessionUseCase(
+        authRepository: authRepository,
+        sessionRepository: sessionRepository,
+      ),
       signInWithGoogleUseCase: externalIdentityProvider == null
           ? null
           : SignInWithGoogleUseCase(
@@ -76,6 +82,7 @@ class AuthModule {
 
   final LoginUseCase loginUseCase;
   final LogoutUseCase logoutUseCase;
+  final RefreshSessionUseCase refreshSessionUseCase;
   final SessionRepository sessionRepository;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;
   final CompleteIndividualOnboardingUseCase?

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/features/notifications/application/notifications_controller.dart';
 import 'package:gym_app/features/notifications/presentation/routine_notification_panel.dart';
 import 'package:gym_app/features/notifications/presentation/notification_routine_page.dart';
+import 'package:gym_app/features/notifications/presentation/notification_inbox_page.dart';
+import 'package:gymsas_notifications/gymsas_notifications.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
@@ -37,6 +39,58 @@ class RemoteWorkouts implements WorkoutRepository {
 }
 
 void main() {
+  testWidgets('shows the most recent ten notifications and reopens a routine', (
+    tester,
+  ) async {
+    final h = Harness()..online();
+    addTearDown(h.repo.dispose);
+    h.remote.inboxItems = List.generate(
+      12,
+      (index) => ReceivedNotification(
+        id: 'item-$index',
+        type: index == 11 ? 'routine_ready' : 'tenant_announcement',
+        title: 'Notice $index',
+        body: 'Message $index',
+        createdAt: DateTime.utc(2026, 12, 1, 0, index),
+        routineId: index == 11 ? 'routine-11' : null,
+      ),
+    );
+    PushRoutineReference? opened;
+    await tester.pumpWidget(
+      app(
+        NotificationInboxPage(
+          repository: h.repo,
+          onOpenRoutine: (value) => opened = value,
+        ),
+        page: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Notice 11'), findsOneWidget);
+    await tester.tap(find.text('Notice 11'));
+    expect(opened?.routineId, 'routine-11');
+    final entries = await h.repo.cachedInbox();
+    expect(
+      entries.map((e) => e.id),
+      List.generate(10, (i) => 'item-${11 - i}'),
+    );
+
+    h.account = session(scope: 'backend/another-tenant/user');
+    h.repo.accountChanged();
+    expect(await h.repo.cachedInbox(), isEmpty);
+  });
+
+  testWidgets('inbox shows a useful empty state', (tester) async {
+    final h = Harness()..online();
+    addTearDown(h.repo.dispose);
+    await tester.pumpWidget(
+      app(NotificationInboxPage(repository: h.repo), page: true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no tienes notificaciones.'), findsOneWidget);
+  });
+
   testWidgets(
     'requiere confirmar y diferencia solicitud pendiente de entrega',
     (tester) async {
@@ -69,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.remote.logical.length, 1);
       expect(
-        find.text('Solicitud aceptada por GymSAS; envío pendiente.'),
+        find.text('Solicitud aceptada por Gymzas; envío pendiente.'),
         findsOneWidget,
       );
       expect(find.textContaining('entregada'), findsNothing);

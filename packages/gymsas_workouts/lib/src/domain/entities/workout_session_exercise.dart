@@ -6,6 +6,7 @@ class WorkoutSessionExercise {
     this.plannedSets,
     this.plannedReps,
     this.plannedRestSeconds,
+    this.trainingMethodId,
     this.sets = const [],
     this.isCompleted = false,
   });
@@ -14,6 +15,7 @@ class WorkoutSessionExercise {
   final int? plannedSets;
   final int? plannedReps;
   final int? plannedRestSeconds;
+  final String? trainingMethodId;
   final List<WorkoutSet> sets;
   final bool isCompleted;
 }

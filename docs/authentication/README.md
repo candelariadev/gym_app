@@ -58,3 +58,40 @@ en texto plano.
 El login tradicional no requiere configuración de tenant: el backend lo obtiene
 de la cuenta autenticada y la app lo recupera desde el JWT.
 
+## Rutinas de cuentas individuales
+
+Una sesión Google con `accountType=INDIVIDUAL` puede guardar una rutina propia
+desde el editor, tanto con rol `ADVISED` como `TRAINER`. La app envía como
+destinatario el `user` del JWT y el
+backend vuelve a comprobar que el solicitante y el destinatario sean el mismo
+usuario antes de guardar. La rutina se aísla mediante el `accountId` del claim
+`sub` y consume la cuota del plan individual; no se crea ni se simula un tenant.
+
+Las sesiones de gimnasio sin `accountType=INDIVIDUAL` no reciben la ruta de
+autocreación. Sus entrenadores conservan el flujo separado de asignación a
+clientes.
+
+## Renovación de sesión
+
+El access token dura una hora y el refresh token dura 24 horas por defecto. La
+app intenta renovar 30 segundos antes del vencimiento y vuelve a intentarlo una
+sola vez cuando una operación autenticada recibe `401`. Las solicitudes
+concurrentes comparten el mismo refresh; nunca se registran los tokens ni se
+reintenta indefinidamente.
+
+Si la llamada de refresh falla por red, timeout o indisponibilidad `5xx`, se
+reintenta con backoff exponencial acotado de 200 ms, 400 ms y 800 ms. Un
+`401/403` del refresh es definitivo y no se reintenta. La petición de negocio
+original solo se repite una vez después de obtener un access token nuevo, para
+no duplicar mutaciones sin garantías de idempotencia.
+
+La mutación pública `refreshSession` recibe únicamente el refresh token. El
+backend valida firma, expiración y `tokenType=REFRESH_TOKEN`, vuelve a consultar
+al usuario por `ownerId` y `user`, comprueba que continúe activo y emite un par
+nuevo con los claims actuales de tenant, rol, plan, source y cuenta individual.
+
+Los refresh tokens emitidos antes de que incluyeran `user` y `source` no se
+pueden migrar de forma segura para tenants con varios usuarios. Después de
+desplegar esta versión se requiere iniciar sesión una vez; las sesiones nuevas
+se renovarán automáticamente.
+

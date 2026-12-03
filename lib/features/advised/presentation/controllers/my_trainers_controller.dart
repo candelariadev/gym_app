@@ -2,9 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 
 class MyTrainersController extends ChangeNotifier {
-  MyTrainersController({
-    required GetMyTrainersUseCase getMyTrainers,
-  }) : _getMyTrainers = getMyTrainers;
+  MyTrainersController({required GetMyTrainersUseCase getMyTrainers})
+    : _getMyTrainers = getMyTrainers;
 
   final GetMyTrainersUseCase _getMyTrainers;
 

@@ -1,24 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart'
+    show WorkoutManagementPort;
 
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/routine_builder_models.dart';
 import '../localization/client_catalog_localizations.dart';
+import '../widgets/routine_management_actions.dart';
 import 'coach_create_routine_page.dart';
 import 'coach_routine_detail_page.dart';
 
-class CoachClientProfilePage extends StatelessWidget {
-  const CoachClientProfilePage({super.key});
+class CoachClientProfilePage extends StatefulWidget {
+  const CoachClientProfilePage({
+    super.key,
+    this.getTrainerClients,
+    this.manageWorkouts,
+    this.trainerUserId,
+  });
 
   static const routeName = '/coach/client-profile';
+
+  final GetTrainerClientsUseCase? getTrainerClients;
+  final WorkoutManagementPort? manageWorkouts;
+  final String? trainerUserId;
+
+  @override
+  State<CoachClientProfilePage> createState() => _CoachClientProfilePageState();
+}
+
+class _CoachClientProfilePageState extends State<CoachClientProfilePage> {
+  TrainerClient? _updatedClient;
+  bool _clientUnavailable = false;
+
+  Future<void> _reloadClient(String id) async {
+    final getClients = widget.getTrainerClients;
+    if (getClients == null) return;
+    try {
+      final clients = await getClients();
+      if (!mounted) return;
+      final updated = clients.where((client) => client.id == id).firstOrNull;
+      setState(() {
+        _updatedClient = updated;
+        _clientUnavailable = updated == null;
+      });
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).routineManagementError),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final client = ModalRoute.of(context)?.settings.arguments as TrainerClient?;
-    if (client == null) {
-      return Scaffold(body: Center(child: Text(l10n.clientNotFound)));
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final client = _updatedClient ?? (args is TrainerClient ? args : null);
+    if (client == null || _clientUnavailable) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(l10n.clientNotFound)),
+      );
     }
 
     return Scaffold(
@@ -64,12 +110,18 @@ class CoachClientProfilePage extends StatelessWidget {
                       children: client.assignedWorkouts
                           .map(
                             (workout) => Padding(
+                              key: ValueKey(workout.routineId),
                               padding: const EdgeInsets.only(
                                 bottom: AppSpacing.small,
                               ),
                               child: _WorkoutCard(
                                 workout: workout,
                                 clientName: client.name,
+                                onChanged: () => _reloadClient(client.id),
+                                management:
+                                    workout.callerId == widget.trainerUserId
+                                    ? widget.manageWorkouts
+                                    : null,
                               ),
                             ),
                           )
@@ -197,7 +249,15 @@ class _ClientDetails extends StatelessWidget {
 }
 
 class _WorkoutCard extends StatelessWidget {
-  const _WorkoutCard({required this.workout, required this.clientName});
+  const _WorkoutCard({
+    required this.workout,
+    required this.clientName,
+    required this.onChanged,
+    this.management,
+  });
+
+  final Future<void> Function() onChanged;
+  final WorkoutManagementPort? management;
 
   final AssignedWorkout workout;
   final String clientName;
@@ -234,13 +294,23 @@ class _WorkoutCard extends StatelessWidget {
           )
           .toList(growable: false),
       actionLabel: l10n.viewRoutineDetails,
-      onTap: () => Navigator.of(context).pushNamed(
-        CoachRoutineDetailPage.routeName,
-        arguments: CoachRoutineDetailArgs(
-          workout: workout,
-          clientName: clientName,
-        ),
-      ),
+      managementActions: management == null
+          ? null
+          : RoutineManagementActions(
+              workout: managedAssignedWorkout(workout),
+              management: management!,
+              onChanged: onChanged,
+            ),
+      onTap: () async {
+        final changed = await Navigator.of(context).pushNamed(
+          CoachRoutineDetailPage.routeName,
+          arguments: CoachRoutineDetailArgs(
+            workout: workout,
+            clientName: clientName,
+          ),
+        );
+        if (changed == true && context.mounted) await onChanged();
+      },
     );
   }
 }

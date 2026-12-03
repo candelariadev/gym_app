@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:gymsas_api_client/gymsas_api_client.dart';
 
 import 'application/checkout_payment.dart';
 import 'domain/payment_models.dart';
@@ -15,12 +16,14 @@ class PaymentsModule {
     required CheckoutSessionRepository sessions,
     required PaymentGateway gateway,
     IdempotencyKeyFactory idempotencyKeyFactory = _newIdempotencyKey,
+    Future<String> Function(String)? confirmCheckout,
     void Function()? onDispose,
   }) => PaymentsModule._(
     plans,
     sessions,
     gateway,
     idempotencyKeyFactory,
+    confirmCheckout,
     onDispose,
   );
 
@@ -29,6 +32,7 @@ class PaymentsModule {
     CheckoutSessionRepository sessions,
     PaymentGateway gateway,
     IdempotencyKeyFactory idempotencyKeyFactory,
+    this.confirmCheckout,
     this._onDispose,
   ) : checkoutPayment = CheckoutPayment(
         sessions,
@@ -40,16 +44,19 @@ class PaymentsModule {
     required String graphQlUrl,
     required String publicKey,
     required AccessTokenProvider accessTokenProvider,
+    GraphQlClient? graphQlClient,
   }) {
     final api = PaymentApiClient(
       graphQlUrl,
       accessTokenProvider,
       const MercadoPagoSessionDecoder().call,
+      graphQlClient: graphQlClient,
     );
     return PaymentsModule.custom(
       plans: api,
       sessions: api,
       gateway: MercadoPagoGateway(publicKey: publicKey),
+      confirmCheckout: api.confirmCheckout,
       onDispose: api.close,
     );
   }
@@ -57,8 +64,10 @@ class PaymentsModule {
   final PlanCatalog _plans;
   final void Function()? _onDispose;
   final CheckoutPayment checkoutPayment;
+  final Future<String> Function(String)? confirmCheckout;
 
-  Future<List<PlanOffer>> listPlans() => _plans.list();
+  Future<List<PlanOffer>> listPlans({String language = 'es'}) =>
+      _plans.list(language: language);
 
   void dispose() => _onDispose?.call();
 

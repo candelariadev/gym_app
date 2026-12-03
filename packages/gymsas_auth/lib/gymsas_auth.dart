@@ -2,6 +2,7 @@ library;
 
 export 'src/application/login_use_case.dart';
 export 'src/application/logout_use_case.dart';
+export 'src/application/refresh_session_use_case.dart';
 export 'src/application/sign_in_with_google_use_case.dart';
 export 'src/application/complete_individual_onboarding_use_case.dart';
 export 'src/auth_module.dart';

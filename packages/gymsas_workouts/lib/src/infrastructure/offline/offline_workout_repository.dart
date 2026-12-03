@@ -21,12 +21,14 @@ import 'workout_local_codec.dart';
 class OfflineWorkoutRepository
     implements
         WorkoutRepository,
+        WorkoutManagementPort,
         ConfirmedWorkoutCachePort,
         SessionPerformanceCommandPort,
         WorkoutProgressQueryPort {
   OfflineWorkoutRepository({
     required WorkoutRepository remote,
     required SessionPerformanceCommandPort performance,
+    required WorkoutCheckpointPort checkpoint,
     required WorkoutProgressQueryPort progress,
     required OfflineDocumentStore store,
     required OfflineIdentity? Function() identity,
@@ -35,6 +37,7 @@ class OfflineWorkoutRepository
     this.retryInterval = const Duration(seconds: 15),
   }) : _remote = remote,
        _performance = performance,
+       _checkpoint = checkpoint,
        _progress = progress,
        _store = store,
        _identity = identity,
@@ -43,6 +46,7 @@ class OfflineWorkoutRepository
 
   final WorkoutRepository _remote;
   final SessionPerformanceCommandPort _performance;
+  final WorkoutCheckpointPort _checkpoint;
   final WorkoutProgressQueryPort _progress;
   final OfflineDocumentStore _store;
   final OfflineIdentity? Function() _identity;
@@ -50,11 +54,15 @@ class OfflineWorkoutRepository
   final DateTime Function() _now;
   final Duration retryInterval;
   final _events = StreamController<OfflineSyncState>.broadcast(sync: true);
-  final _progressRequests = <String>{};
+  static const _progressTtl = Duration(hours: 24);
+  final _progressRequests = <(String, String, int), Future<WorkoutProgress>>{};
+  final _progressChanges = StreamController<void>.broadcast();
+  Stream<void> get progressInvalidations => _progressChanges.stream;
   OfflineSyncState _state = const OfflineSyncState();
   OfflineSyncState get state => _state;
   Stream<OfflineSyncState> get changes => _events.stream;
   Future<void>? _inFlight;
+  bool _syncRequested = false;
   Timer? _timer;
   bool _disposed = false;
   int _revision = 0;
@@ -63,7 +71,11 @@ class OfflineWorkoutRepository
   DateTime? _nextAttempt;
 
   void start() {
-    _timer ??= Timer.periodic(retryInterval, (_) => _kick());
+    _timer ??= Timer.periodic(retryInterval, (_) {
+      if (_state.pending > 0 || _state.phase == OfflineSyncPhase.offline) {
+        _kick();
+      }
+    });
     _kick();
   }
 
@@ -76,9 +88,15 @@ class OfflineWorkoutRepository
   }
 
   void _kick() {
-    if (_state.phase == OfflineSyncPhase.authenticationRequired) return;
+    if (_state.phase == OfflineSyncPhase.authenticationRequired ||
+        _state.phase == OfflineSyncPhase.conflict) {
+      return;
+    }
     if (_nextAttempt != null && _now().isBefore(_nextAttempt!)) return;
-    if (!_disposed && _identity() != null && _inFlight == null) {
+    if (_disposed || _identity() == null) return;
+    if (_inFlight != null) {
+      _syncRequested = true;
+    } else {
       unawaited(synchronize().catchError((Object _) {}));
     }
   }
@@ -139,8 +157,6 @@ class OfflineWorkoutRepository
               : WorkoutErrorCode.unauthorized,
         );
       }
-    } else {
-      _kick();
     }
     _requireCurrent(scope);
     return document;
@@ -186,6 +202,31 @@ class OfflineWorkoutRepository
         .toList();
   }
 
+  Future<String?> confirmedSessionId(
+    String id, {
+    bool synchronizeIfPending = false,
+  }) async {
+    final scope = _account().scope;
+    Future<String?> resolve() async {
+      final snapshot = await _store.read(scope);
+      _requireCurrent(scope);
+      final pendingFinish = _list(snapshot, 'outbox').any(
+        (op) =>
+            op['session'] == id &&
+            (op['type'] == 'finish' ||
+                op['type'] == 'checkpoint' && op['finish'] == true),
+      );
+      if (pendingFinish) return null;
+      final aliases = snapshot['aliases'] as Map?;
+      return aliases?[id] as String? ?? (id.startsWith('local-') ? null : id);
+    }
+
+    final confirmed = await resolve();
+    if (confirmed != null || !synchronizeIfPending) return confirmed;
+    await synchronize();
+    return resolve();
+  }
+
   /// Assignments affect subscription quotas and remain an online operation.
   @override
   Future<Workout> assign(AssignWorkoutCommand command) async {
@@ -200,6 +241,41 @@ class OfflineWorkoutRepository
     return result;
   }
 
+  @override
+  Future<Workout> updateWorkout(
+    String routineId,
+    int? version,
+    AssignWorkoutCommand command,
+  ) async {
+    final scope = currentScope;
+    final result = await (_remote as WorkoutManagementPort).updateWorkout(
+      routineId,
+      version,
+      command,
+    );
+    if (scope != null &&
+        _current(scope) &&
+        result.userId == _account().userId &&
+        result.status == 'ACTIVE') {
+      await cacheConfirmedWorkout(result, expectedScope: scope);
+    }
+    return result;
+  }
+
+  @override
+  Future<void> deleteWorkout(String routineId, int? version) async {
+    final scope = currentScope;
+    await (_remote as WorkoutManagementPort).deleteWorkout(routineId, version);
+    if (scope == null || !_current(scope)) return;
+    await _commit(scope, (doc) {
+      _confirmedRoutineRevision++;
+      doc['workouts'] = _list(
+        doc,
+        'workouts',
+      ).where((routine) => routine['id'] != routineId).toList();
+    }, scheduleSync: false);
+  }
+
   String _operationId() {
     final r = Random.secure();
     return List.generate(
@@ -210,8 +286,9 @@ class OfflineWorkoutRepository
 
   Future<T> _commit<T>(
     String scope,
-    T Function(Map<String, dynamic>) change,
-  ) async {
+    T Function(Map<String, dynamic>) change, {
+    bool scheduleSync = true,
+  }) async {
     try {
       final value = await _store.update(scope, (d) {
         _requireCurrent(scope);
@@ -224,7 +301,7 @@ class OfflineWorkoutRepository
         return value;
       });
       await _publish(scope, _state.phase, changed: true);
-      _kick();
+      if (scheduleSync) _kick();
       return value;
     } on WorkoutException {
       rethrow;
@@ -286,25 +363,22 @@ class OfflineWorkoutRepository
                 plannedSets: e.sets,
                 plannedReps: e.reps,
                 plannedRestSeconds: e.restSeconds,
+                trainingMethodId: e.trainingMethodId,
               ),
             )
             .toList(),
       );
-      sessions.add(WorkoutLocalCodec.session(session));
-      d['sessions'] = sessions;
-      final queue = _list(d, 'outbox')
-        ..add({
+      final draft = WorkoutLocalCodec.session(session)
+        ..['draftStart'] = {
           'id': id,
-          'type': 'start',
-          'session': session.id,
           'routine': command.routineId,
           'day': command.scheduledDay,
-          'user': command.userId,
           'startedAt': now.toIso8601String(),
-        });
-      d['outbox'] = queue;
+        };
+      sessions.add(draft);
+      d['sessions'] = sessions;
       return session;
-    });
+    }, scheduleSync: false);
   }
 
   @override
@@ -333,22 +407,9 @@ class OfflineWorkoutRepository
       if (session['status'] == 'COMPLETED') {
         throw const WorkoutException(WorkoutErrorCode.conflict);
       }
+      session['draft'] = true;
       d['sessions'] = sessions;
-      final queue = _list(d, 'outbox');
-      // Only coalesce adjacent unsent snapshots. Never cross start/pause/finish.
-      if (queue.isNotEmpty &&
-          queue.last['type'] == 'performance' &&
-          queue.last['session'] == performance.sessionId) {
-        queue.removeLast();
-      }
-      queue.add({
-        'id': _operationId(),
-        'type': 'performance',
-        'session': performance.sessionId,
-        'value': WorkoutLocalCodec.performance(performance),
-      });
-      d['outbox'] = queue;
-    });
+    }, scheduleSync: false);
   }
 
   @override
@@ -360,6 +421,7 @@ class OfflineWorkoutRepository
   Future<WorkoutSession> _transition(String id, bool finish) {
     final scope = _account().scope;
     return _commit(scope, (d) {
+      _moveLegacyDrafts(d);
       final sessions = _list(d, 'sessions');
       final raw = sessions.firstWhere(
         (s) => s['id'] == id,
@@ -367,45 +429,134 @@ class OfflineWorkoutRepository
             throw const WorkoutException(WorkoutErrorCode.invalidInput),
       );
       final desired = finish ? 'COMPLETED' : 'PAUSED';
-      if (raw['status'] == desired) return WorkoutLocalCodec.readSession(raw);
       if (raw['status'] == 'COMPLETED') {
+        if (finish) return WorkoutLocalCodec.readSession(raw);
         throw const WorkoutException(WorkoutErrorCode.conflict);
       }
+      if (raw['status'] == desired && raw['draft'] != true) {
+        return WorkoutLocalCodec.readSession(raw);
+      }
+      final occurredAt = _now().toUtc();
       raw['status'] = desired;
+      raw.remove('draft');
       if (finish) {
-        raw['end'] = _now().toUtc().toIso8601String();
-        final started = DateTime.tryParse(raw['start'] as String? ?? '');
-        if (started != null) {
-          raw['duration'] = _now().difference(started).inSeconds;
-        }
+        raw['end'] = occurredAt.toIso8601String();
+      }
+      final started = DateTime.tryParse(raw['start'] as String? ?? '');
+      if (started != null) {
+        raw['duration'] = max(0, occurredAt.difference(started).inSeconds);
       }
       d['sessions'] = sessions;
+      final session = WorkoutLocalCodec.readSession(raw);
       final queue = _list(d, 'outbox')
         ..add({
           'id': _operationId(),
-          'type': finish ? 'finish' : 'pause',
+          'type': 'checkpoint',
           'session': id,
-          'completedAt': raw['end'],
+          'occurredAt': occurredAt.toIso8601String(),
+          'finish': finish,
+          'start': raw['draftStart'],
+          'value': WorkoutLocalCodec.performance(
+            SessionPerformance(
+              sessionId: id,
+              exercises: session.exercises
+                  .map(
+                    (exercise) => ExercisePerformance(
+                      exerciseId: exercise.exerciseId,
+                      sets: exercise.sets,
+                      completed: exercise.isCompleted,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
         });
       d['outbox'] = queue;
-      return WorkoutLocalCodec.readSession(raw);
+      return session;
     });
   }
 
-  Future<void> synchronize({bool retryBlocked = false}) {
+  /// Una cola anterior puede contener series sin una pausa o finalización.
+  /// Esos cambios ya están persistidos en la sesión y pueden seguir como borrador.
+  bool _moveLegacyDrafts(Map<String, dynamic> document) {
+    final sessions = _list(document, 'sessions');
+    final byId = {for (final session in sessions) session['id']: session};
+    final closed = <String>{};
+    final queue = _list(document, 'outbox');
+    final retained = <Map<String, dynamic>>[];
+    for (final operation in queue.reversed) {
+      final id = operation['session'] as String;
+      final type = operation['type'];
+      if (type == 'pause' || type == 'finish' || type == 'checkpoint') {
+        closed.add(id);
+      }
+      final session = byId[id];
+      if (session != null &&
+          !closed.contains(id) &&
+          (type == 'start' || type == 'performance')) {
+        if (type == 'start') session['draftStart'] = operation;
+        if (type == 'performance') session['draft'] = true;
+      } else {
+        retained.add(operation);
+      }
+    }
+    if (retained.length == queue.length) return false;
+    document['outbox'] = retained.reversed.toList();
+    document['sessions'] = sessions;
+    return true;
+  }
+
+  Future<void> synchronize({
+    bool retryBlocked = false,
+    bool refreshSnapshots = false,
+  }) {
     if (_disposed || _identity() == null) return Future.value();
-    if (_inFlight != null) return _inFlight!;
+    if (_inFlight case final active?) {
+      final scope = _account().scope;
+      if (!refreshSnapshots && !retryBlocked) return active;
+      return active.then((_) {
+        if (_current(scope)) {
+          return synchronize(
+            retryBlocked: retryBlocked,
+            refreshSnapshots: refreshSnapshots,
+          );
+        }
+      });
+    }
     final scope = _account().scope;
-    final next = _synchronize(scope, retryBlocked);
+    final next = _synchronize(scope, retryBlocked, refreshSnapshots);
     _inFlight = next;
     return next.whenComplete(() {
       _inFlight = null;
-      if (!_disposed && _identity()?.scope != scope) _kick();
+      final requested = _syncRequested;
+      _syncRequested = false;
+      if (!_disposed && (requested || _identity()?.scope != scope)) _kick();
     });
   }
 
-  Future<void> _synchronize(String scope, bool retryBlocked) async {
+  Future<void> _synchronize(
+    String scope,
+    bool retryBlocked,
+    bool refreshSnapshots,
+  ) async {
     try {
+      var document = await _store.read(scope);
+      _requireCurrent(scope);
+      if (_moveLegacyDrafts(document)) {
+        await _persistDuringSync(scope, _moveLegacyDrafts);
+        document = await _store.read(scope);
+        _requireCurrent(scope);
+      }
+      final fetchSnapshots =
+          refreshSnapshots ||
+          document['workouts'] == null ||
+          document['sessions'] == null;
+      if (!fetchSnapshots && _list(document, 'outbox').isEmpty) {
+        if (_state.phase != OfflineSyncPhase.ready || _state.pending != 0) {
+          await _publish(scope, OfflineSyncPhase.ready);
+        }
+        return;
+      }
       if (!_canSynchronize()) {
         await _publish(scope, OfflineSyncPhase.authenticationRequired);
         return;
@@ -429,6 +580,10 @@ class OfflineWorkoutRepository
         final localId = op['session'] as String;
         final serverId = aliases[localId] as String? ?? localId;
         WorkoutSession? started;
+        String? checkpointId;
+        final finished =
+            op['type'] == 'finish' ||
+            op['type'] == 'checkpoint' && op['finish'] == true;
         try {
           switch (op['type']) {
             case 'start':
@@ -459,6 +614,27 @@ class OfflineWorkoutRepository
               } else {
                 await _remote.finishWorkoutSession(serverId);
               }
+            case 'checkpoint':
+              final start = op['start'] as Map?;
+              final needsStart = start != null && !aliases.containsKey(localId);
+              checkpointId = await _checkpoint.syncCheckpoint(
+                sessionId: needsStart ? null : serverId,
+                start: needsStart
+                    ? StartWorkoutSessionCommand(
+                        routineId: start['routine'] as String,
+                        scheduledDay: start['day'] as String,
+                        clientRequestId: start['id'] as String,
+                        startedAt: DateTime.parse(start['startedAt'] as String),
+                      )
+                    : null,
+                operationId: op['id'] as String,
+                occurredAt: DateTime.parse(op['occurredAt'] as String),
+                finish: op['finish'] as bool,
+                performance: WorkoutLocalCodec.readPerformance(
+                  Map<String, dynamic>.from(op['value'] as Map),
+                  localId,
+                ),
+              );
           }
         } on WorkoutException catch (e) {
           if (e.code == WorkoutErrorCode.unauthorized) {
@@ -512,21 +688,37 @@ class OfflineWorkoutRepository
         // when that identity returns.
         _requireCurrent(scope);
         await _persistDuringSync(scope, (latest) {
-          if (started != null) {
+          final newId = checkpointId ?? started?.id;
+          if (newId != null && newId != localId) {
             final map = Map<String, dynamic>.from(
               latest['aliases'] as Map? ?? {},
             );
-            map[localId] = started.id;
+            map[localId] = newId;
             latest['aliases'] = map;
+            final sessions = _list(latest, 'sessions');
+            for (final session in sessions.where(
+              (entry) => entry['id'] == localId,
+            )) {
+              session.remove('draftStart');
+            }
+            latest['sessions'] = sessions;
           }
           latest['outbox'] = _list(
             latest,
             'outbox',
           ).where((item) => item['id'] != op['id']).toList();
+          if (finished) {
+            latest['progressRevision'] = _progressRevision(latest) + 1;
+          }
         });
+        if (finished && _current(scope)) _progressChanges.add(null);
         await _publish(scope, OfflineSyncPhase.syncing, changed: true);
       }
       _requireCurrent(scope);
+      if (!fetchSnapshots) {
+        await _publish(scope, OfflineSyncPhase.ready);
+        return;
+      }
       final routineRevision = _confirmedRoutineRevision;
       final workouts = await _remote.getMyWorkouts(activeOnly: false);
       _requireCurrent(scope);
@@ -546,7 +738,9 @@ class OfflineWorkoutRepository
           merged[raw['id'] as String] = raw;
         }
         for (final cached in local) {
-          if (pending.contains(cached['id'])) {
+          if (pending.contains(cached['id']) ||
+              cached['draftStart'] != null ||
+              cached['draft'] == true) {
             merged[cached['id'] as String] = cached;
           } else if (merged[cached['id']]
               case final Map<String, dynamic> remote) {
@@ -615,30 +809,49 @@ class OfflineWorkoutRepository
     ]);
     final d = await _store.read(scope);
     _requireCurrent(scope);
-    final cache = Map<String, dynamic>.from(d['progress'] as Map? ?? {});
-    final cached = cache[key];
-    if (cached != null) {
-      if (_progressRequests.add('$scope:$key')) {
-        unawaited(
-          _refreshProgress(scope, key, request)
-              .then<void>((_) {})
-              .catchError((Object _) {})
-              .whenComplete(() => _progressRequests.remove('$scope:$key')),
-        );
-      }
-      return WorkoutLocalCodec.readProgress(
-        Map<String, dynamic>.from(cached as Map),
-      );
+    final revision = _progressRevision(d);
+    final entry = (d['progress'] as Map?)?[key] as Map?;
+    final cached = entry == null
+        ? null
+        : WorkoutLocalCodec.readProgress(
+            Map<String, dynamic>.from((entry['result'] as Map?) ?? entry),
+          );
+    final fetchedAt = DateTime.tryParse(entry?['fetchedAt'] as String? ?? '');
+    if (cached != null && fetchedAt != null && entry?['revision'] == revision) {
+      final age = _now().difference(fetchedAt);
+      if (!age.isNegative && age < _progressTtl) return cached;
     }
-    return _refreshProgress(scope, key, request);
+    if (!_canSynchronize() && cached != null) return cached;
+    final requestKey = (scope, key, revision);
+    final pending = _progressRequests.putIfAbsent(
+      requestKey,
+      () => _refreshProgress(scope, key, revision, request).whenComplete(() {
+        _progressRequests.remove(requestKey);
+      }),
+    );
+    try {
+      return await pending;
+    } on ProgressException catch (error) {
+      _requireCurrent(scope);
+      if (cached != null && error.code == ProgressError.unavailable) {
+        return cached;
+      }
+      rethrow;
+    }
   }
+
+  int _progressRevision(Map<String, dynamic> document) =>
+      document['progressRevision'] as int? ?? 0;
 
   Future<T> _persistDuringSync<T>(
     String scope,
     T Function(Map<String, dynamic>) change,
   ) async {
     try {
-      return await _store.update(scope, change);
+      return await _store.update(scope, (document) {
+        _requireCurrent(scope);
+        return change(document);
+      });
     } on Object {
       throw const _OfflineStorageFailure();
     }
@@ -647,6 +860,7 @@ class OfflineWorkoutRepository
   Future<WorkoutProgress> _refreshProgress(
     String scope,
     String key,
+    int revision,
     ProgressRequest request,
   ) async {
     _requireCurrent(scope);
@@ -656,19 +870,29 @@ class OfflineWorkoutRepository
     try {
       final result = await _progress.getProgress(request);
       _requireCurrent(scope);
-      await _store.update(scope, (d) {
+      final saved = await _store.update(scope, (d) {
+        _requireCurrent(scope);
+        if (_progressRevision(d) != revision) return false;
         final cache = Map<String, dynamic>.from(d['progress'] as Map? ?? {});
         cache.remove(key);
-        cache[key] = WorkoutLocalCodec.progress(result);
+        cache[key] = {
+          'result': WorkoutLocalCodec.progress(result),
+          'fetchedAt': _now().toUtc().toIso8601String(),
+          'revision': revision,
+        };
         while (cache.length > 12) {
           cache.remove(cache.keys.first);
         }
         d['progress'] = cache;
+        return true;
       });
-      return result;
+      _requireCurrent(scope);
+      return saved ? result : getProgress(request);
     } on ProgressException catch (e) {
       if (e.code == ProgressError.historyNotAllowed) {
         await _store.update(scope, (d) {
+          _requireCurrent(scope);
+          if (_progressRevision(d) != revision) return;
           final cache = Map<String, dynamic>.from(d['progress'] as Map? ?? {});
           cache.remove(key);
           d['progress'] = cache;
@@ -681,6 +905,7 @@ class OfflineWorkoutRepository
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    unawaited(_progressChanges.close());
     unawaited(_events.close());
   }
 }

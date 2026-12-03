@@ -1,6 +1,4 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
+import 'package:gymsas_api_client/gymsas_api_client.dart';
 
 import '../../domain/payment_models.dart';
 import '../../ports/checkout_session_repository.dart';
@@ -21,15 +19,14 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
   PaymentApiClient(
     String graphQlUrl,
     this._accessTokenProvider,
-    this._checkoutSessionDecoder,
-  ) : _graphQlUrl = Uri.parse(graphQlUrl),
-      assert(graphQlUrl != '');
+    this._checkoutSessionDecoder, {
+    GraphQlClient? graphQlClient,
+  }) : _client = graphQlClient ?? HttpGraphQlClient(endpoint: graphQlUrl),
+       assert(graphQlUrl != '');
 
-  final Uri _graphQlUrl;
+  final GraphQlClient _client;
   final AccessTokenProvider _accessTokenProvider;
   final CheckoutSessionDecoder _checkoutSessionDecoder;
-  final HttpClient _httpClient = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 5);
 
   @override
   Future<List<PlanOffer>> list({
@@ -45,6 +42,10 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
             name
             description
             isCurrent
+            limits {
+              maxWorkouts
+              historyMonths
+            }
             price {
               amountMinor
               currency
@@ -67,6 +68,7 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
         .map((item) {
           final json = item as Map<String, dynamic>;
           final price = json['price'] as Map<String, dynamic>;
+          final limits = json['limits'] as Map<String, dynamic>?;
           return PlanOffer(
             id: json['id'] as String,
             name: json['name'] as String,
@@ -75,6 +77,8 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
             currency: price['currency'] as String,
             taxIncluded: price['taxIncluded'] as bool? ?? false,
             isCurrent: json['isCurrent'] as bool? ?? false,
+            maxWorkouts: limits?['maxWorkouts'] as int?,
+            historyMonths: limits?['historyMonths'] as int?,
           );
         })
         .toList(growable: false);
@@ -113,6 +117,16 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
     return _checkoutSessionDecoder(data);
   }
 
+  Future<String> confirmCheckout(String checkoutId) async {
+    final data = await _execute(
+      r'''mutation ConfirmCheckout($checkoutId: ID!) {
+        confirmCheckout(checkoutId: $checkoutId)
+      }''',
+      variables: {'checkoutId': checkoutId},
+    );
+    return data['confirmCheckout'] as String;
+  }
+
   Future<Map<String, dynamic>> _execute(
     String query, {
     required Map<String, Object?> variables,
@@ -122,50 +136,24 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
       throw const PaymentException('La sesión de usuario no está disponible');
     }
     try {
-      final request = await _httpClient
-          .postUrl(_graphQlUrl)
-          .timeout(const Duration(seconds: 6));
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-      request.headers.contentType = ContentType.json;
-      request.write(jsonEncode({'query': query, 'variables': variables}));
-      final response = await request.close().timeout(
-        const Duration(seconds: 10),
+      return await _client.execute(
+        document: query,
+        variables: variables,
+        accessToken: token,
       );
-      final text = await utf8.decoder.bind(response).join();
-      final decoded = text.isEmpty ? <String, dynamic>{} : jsonDecode(text);
-      if (decoded is! Map<String, dynamic>) {
-        throw const PaymentException('Respuesta de pagos inválida');
-      }
-      final errors = decoded['errors'];
-      if (response.statusCode < 200 ||
-          response.statusCode >= 300 ||
-          errors is List && errors.isNotEmpty) {
-        final firstError = errors is List && errors.isNotEmpty
-            ? errors.first
-            : null;
-        final message = firstError is Map<String, dynamic>
-            ? firstError['message']?.toString()
-            : decoded['message']?.toString();
-        throw PaymentException(
-          message ?? 'El BFF respondió ${response.statusCode}',
-        );
-      }
-      final data = decoded['data'];
-      if (data is! Map<String, dynamic>) {
-        throw const PaymentException('Respuesta de pagos inválida');
-      }
-      return data;
-    } on TimeoutException {
-      throw const PaymentException('El servicio tardó demasiado en responder');
-    } on SocketException {
-      throw const PaymentException('No se pudo conectar con el BFF');
-    } on FormatException {
-      throw const PaymentException(
-        'El servicio devolvió una respuesta inválida',
+    } on GraphQlException catch (error) {
+      final message = error.errors.isEmpty ? null : error.errors.first.message;
+      throw PaymentException(
+        message?.isNotEmpty == true ? message! : 'No se pudo procesar el pago',
+      );
+    } on ApiClientException catch (error) {
+      throw PaymentException(
+        error.statusCode == 401
+            ? 'La sesión de usuario expiró'
+            : 'No se pudo conectar con el BFF',
       );
     }
   }
 
-  void close() => _httpClient.close(force: true);
+  void close() => _client.close();
 }

@@ -19,8 +19,10 @@ class TrainerClientsModule {
   factory TrainerClientsModule.production({
     required String graphQlEndpoint,
     required ClientAccessTokenProvider accessTokenProvider,
+    GraphQlClient? graphQlClient,
   }) {
-    final client = HttpGraphQlClient(endpoint: graphQlEndpoint);
+    final client =
+        graphQlClient ?? HttpGraphQlClient(endpoint: graphQlEndpoint);
     final repository = TrainerClientRepositoryImpl(
       dataSource: TrainerClientsGraphQlDataSource(client),
       accessTokenProvider: accessTokenProvider,

@@ -1,4 +1,5 @@
 import 'package:gymsas_workouts/gymsas_workouts.dart';
+import 'package:gymsas_clients/gymsas_clients.dart' as clients;
 
 class RoutineDraft {
   const RoutineDraft({
@@ -6,6 +7,32 @@ class RoutineDraft {
     required this.durationWeeks,
     required this.days,
   });
+
+  factory RoutineDraft.fromWorkout(Workout workout) => RoutineDraft(
+    name: workout.name,
+    durationWeeks: workout.durationWeeks ?? minimumDurationWeeks,
+    days: [
+      for (final day in workout.days ?? const <WorkoutDayPlan>[])
+        RoutineDayDraft(
+          day: day.day,
+          exercises: [
+            for (final exercise in day.exercises)
+              RoutineExerciseDraft(
+                exerciseId: exercise.exerciseId,
+                name: exercise.name,
+                focus: '',
+                sets: exercise.sets,
+                reps: exercise.reps,
+                restSeconds: exercise.restSeconds,
+                notes: exercise.notes,
+                trainingMethodId: exercise.trainingMethodId,
+              ),
+          ],
+        ),
+      if (workout.days?.isNotEmpty != true)
+        const RoutineDayDraft(day: WorkoutDay.monday, exercises: []),
+    ],
+  );
 
   static const int minimumExercisesPerDay = 3;
   static const int minimumDurationWeeks = 4;
@@ -29,11 +56,13 @@ class RoutineDraft {
   AssignWorkoutCommand toCommand({
     required String userId,
     required DateTime startDate,
+    String? notes,
   }) => AssignWorkoutCommand(
     userId: userId,
     name: name.trim(),
     startDate: startDate,
     durationWeeks: durationWeeks,
+    notes: notes,
     days: days
         .map(
           (day) => WorkoutDayPlan(
@@ -47,6 +76,7 @@ class RoutineDraft {
                     reps: exercise.reps,
                     restSeconds: exercise.restSeconds,
                     notes: exercise.notes,
+                    trainingMethodId: exercise.trainingMethodId,
                   ),
                 )
                 .toList(growable: false),
@@ -55,6 +85,37 @@ class RoutineDraft {
         .toList(growable: false),
   );
 }
+
+Workout managedAssignedWorkout(clients.AssignedWorkout workout) => Workout(
+  routineId: workout.routineId,
+  callerId: workout.callerId,
+  userId: workout.userId,
+  name: workout.name,
+  status: workout.status,
+  startDate: workout.startDate,
+  durationWeeks: workout.durationWeeks,
+  version: workout.version,
+  notes: workout.notes,
+  days: [
+    for (final day in workout.days)
+      if (WorkoutDay.fromApiValue(day.day?.name) case final scheduled?)
+        WorkoutDayPlan(
+          day: scheduled,
+          exercises: [
+            for (final exercise in day.exercises)
+              WorkoutExercise(
+                exerciseId: exercise.exerciseId,
+                name: exercise.exerciseId,
+                sets: exercise.sets ?? 3,
+                reps: exercise.reps ?? 10,
+                restSeconds: exercise.restSeconds ?? 60,
+                notes: exercise.notes,
+                trainingMethodId: exercise.trainingMethodId,
+              ),
+          ],
+        ),
+  ],
+);
 
 class RoutineDayDraft {
   const RoutineDayDraft({required this.day, required this.exercises});
@@ -75,6 +136,7 @@ class RoutineExerciseDraft {
     required this.reps,
     required this.restSeconds,
     this.notes,
+    this.trainingMethodId,
   });
 
   final String exerciseId;
@@ -84,12 +146,15 @@ class RoutineExerciseDraft {
   final int reps;
   final int restSeconds;
   final String? notes;
+  final String? trainingMethodId;
 
   RoutineExerciseDraft copyWith({
     int? sets,
     int? reps,
     int? restSeconds,
     String? notes,
+    String? trainingMethodId,
+    bool clearTrainingMethod = false,
   }) => RoutineExerciseDraft(
     exerciseId: exerciseId,
     name: name,
@@ -98,6 +163,9 @@ class RoutineExerciseDraft {
     reps: reps ?? this.reps,
     restSeconds: restSeconds ?? this.restSeconds,
     notes: notes ?? this.notes,
+    trainingMethodId: clearTrainingMethod
+        ? null
+        : trainingMethodId ?? this.trainingMethodId,
   );
 }
 

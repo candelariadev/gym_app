@@ -5,6 +5,7 @@ class WorkoutExercise {
     this.reps,
     this.restSeconds,
     this.notes,
+    this.trainingMethodId,
   });
 
   final String exerciseId;
@@ -12,4 +13,5 @@ class WorkoutExercise {
   final int? reps;
   final int? restSeconds;
   final String? notes;
+  final String? trainingMethodId;
 }

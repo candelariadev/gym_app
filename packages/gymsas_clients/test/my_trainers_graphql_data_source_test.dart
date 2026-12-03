@@ -9,7 +9,6 @@ void main() {
       final client = _FakeGraphQlClient({
         'myTrainers': [
           {
-            'user': 'ana_trainer',
             'name': 'Ana Trainer',
             'email': 'ana@gymsas.test',
             'plan': 'FREE',
@@ -30,7 +29,8 @@ void main() {
       expect(client.document, contains('myTrainers'));
       expect(client.accessToken, 'access-token');
       expect(client.accessToken, isNotEmpty);
-      expect(trainer.user, 'ana_trainer');
+      expect(client.document, isNot(contains(RegExp(r'\buser\b'))));
+      expect(trainer.name, 'Ana Trainer');
       expect(trainer.email, 'ana@gymsas.test');
       expect(trainer.initials, 'AT');
       expect(trainer.plan, 'FREE');
@@ -45,7 +45,6 @@ void main() {
     final client = _FakeGraphQlClient({
       'myTrainers': [
         {
-          'user': 'sin_email',
           'name': 'Sin Email',
           'email': null,
           'plan': 'FREE',
