@@ -42,7 +42,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ? l.pushRegistered
           : l.pushWaiting;
       return Scaffold(
-        appBar: AppBar(title: Text(l.notificationsTitle)),
+        appBar: AppBar(title: Text(l.pushSettingsTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.medium),

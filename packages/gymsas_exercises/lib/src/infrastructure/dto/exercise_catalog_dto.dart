@@ -54,6 +54,7 @@ class ExerciseCatalogItemDto {
     this.mechanic,
     this.equipment,
     this.category,
+    this.youtubeUrl,
   });
 
   factory ExerciseCatalogItemDto.fromJson(Map<String, dynamic> json) {
@@ -71,6 +72,7 @@ class ExerciseCatalogItemDto {
       secondaryMuscles: _strings(json['secondaryMuscles']),
       instructions: LocalizedStringListDto.fromJson(_map(instructions)),
       category: _string(json['category']),
+      youtubeUrl: _string(json['youtubeUrl']),
       images: _strings(json['images']),
     );
   }
@@ -86,6 +88,7 @@ class ExerciseCatalogItemDto {
   final List<String> secondaryMuscles;
   final LocalizedStringListDto instructions;
   final String? category;
+  final String? youtubeUrl;
   final List<String> images;
 
   ExerciseCatalogItem toDomain() => ExerciseCatalogItem(
@@ -100,6 +103,7 @@ class ExerciseCatalogItemDto {
     secondaryMuscles: List.unmodifiable(secondaryMuscles),
     instructions: instructions.toDomain(),
     category: category,
+    youtubeUrl: youtubeUrl,
     images: List.unmodifiable(images),
   );
 }

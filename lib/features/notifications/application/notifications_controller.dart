@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
 
@@ -23,10 +24,11 @@ class NotificationsController extends ChangeNotifier
       registering = false;
   bool deviceRemovalPending = false;
   final Set<String> busy = <String>{};
-  PushRoutineReference? foregroundReference, _pendingOpen;
+  PushRoutineReference? _pendingOpen;
   StreamSubscription<void>? _changes;
   StreamSubscription<String>? _tokens;
-  StreamSubscription<PushRoutineReference>? _opens, _foreground;
+  StreamSubscription<PushRoutineReference>? _opens;
+  StreamSubscription<PushForegroundMessage>? _foreground;
   Timer? _timer;
   DateTime? _quotaAt;
   int _epoch = 0;
@@ -63,12 +65,23 @@ class NotificationsController extends ChangeNotifier
       _pendingOpen = r;
       _notify();
     });
-    _foreground = push?.foreground.listen((r) {
-      if (account()?.scope == _boundScope &&
+    _foreground = push?.foreground.listen((message) {
+      final scope = account()?.scope;
+      final canPresent =
+          scope != null &&
+          scope == _boundScope &&
           pushEnabled &&
-          permission == PushPermission.allowed) {
-        foregroundReference = r;
-        _notify();
+          permission == PushPermission.allowed;
+      if (kDebugMode) {
+        debugPrint(
+          '[gymsas.push] foreground_received id=${message.notificationId} '
+          'type=${message.type} present=$canPresent '
+          'bound=${scope != null && scope == _boundScope} '
+          'enabled=$pushEnabled permission=${permission.name}',
+        );
+      }
+      if (canPresent) {
+        unawaited(_presentForeground(message));
       }
     });
     unawaited(() async {
@@ -84,6 +97,14 @@ class NotificationsController extends ChangeNotifier
     }());
     _startTimer();
     unawaited(_tick());
+  }
+
+  Future<void> _presentForeground(PushForegroundMessage message) async {
+    try {
+      await push?.presentForeground(message);
+    } on Object {
+      if (kDebugMode) debugPrint('[gymsas.push] system_notification_failed');
+    }
   }
 
   void _startTimer() {
@@ -112,7 +133,6 @@ class NotificationsController extends ChangeNotifier
     registering = false;
     _boundToken = null;
     _boundScope = null;
-    foregroundReference = null;
     _quotaAt = null;
     _notify();
     unawaited(() async {
@@ -337,6 +357,7 @@ class NotificationsController extends ChangeNotifier
       if (!_current(a.scope, epoch)) return;
       if (token == null) {
         pushRegistered = false;
+        if (kDebugMode) debugPrint('[gymsas.push] device_token_unavailable');
         return;
       }
       if (_boundScope == a.scope && _boundToken == token) return;
@@ -348,15 +369,20 @@ class NotificationsController extends ChangeNotifier
       _boundToken = token;
       pushRegistered = true;
       pushError = null;
+      if (kDebugMode) debugPrint('[gymsas.push] device_registered');
     } on NotificationException catch (e) {
       if (_current(a.scope, epoch)) {
         pushError = e.code;
         pushRegistered = false;
+        if (kDebugMode) {
+          debugPrint('[gymsas.push] device_registration_failed code=${e.code.name}');
+        }
       }
     } on Object {
       if (_current(a.scope, epoch)) {
         pushError = NotificationErrorCode.unavailable;
         pushRegistered = false;
+        if (kDebugMode) debugPrint('[gymsas.push] device_registration_failed');
       }
     } finally {
       if (_current(a.scope, epoch)) {
@@ -376,7 +402,6 @@ class NotificationsController extends ChangeNotifier
     _cleaningUp = true;
     _epoch++;
     final epoch = _epoch;
-    foregroundReference = null;
     _pendingOpen = null;
     _boundScope = null;
     _boundToken = null;
@@ -418,17 +443,6 @@ class NotificationsController extends ChangeNotifier
     final ref = _pendingOpen;
     _pendingOpen = null;
     return isTrainer ? null : ref;
-  }
-
-  void openForeground() {
-    _pendingOpen = foregroundReference;
-    foregroundReference = null;
-    _notify();
-  }
-
-  void dismissForeground() {
-    foregroundReference = null;
-    _notify();
   }
 
   @override

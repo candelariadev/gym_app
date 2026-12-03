@@ -40,6 +40,14 @@ class SecureSessionRepository implements SessionRepository {
         source: claims.source,
         nickname: json['nickname'] as String?,
         firebaseUid: json['firebaseUid'] as String? ?? claims.firebaseUid,
+        firebaseEmail:
+            claims.authProvider == 'FIREBASE' &&
+                claims.firebaseUid != null &&
+                claims.firebaseUid == json['firebaseUid']
+            ? json['firebaseEmail'] as String?
+            : null,
+        authProvider: claims.authProvider,
+        accountType: json['accountType'] as String? ?? claims.accountType,
         plan: json['plan'] as String? ?? claims.plan,
       );
       // An expired access token cannot authorize the API, but the protected
@@ -68,6 +76,9 @@ class SecureSessionRepository implements SessionRepository {
         'source': session.source.backendValue,
         'nickname': session.nickname,
         'firebaseUid': session.firebaseUid,
+        if (session.firebaseEmail != null)
+          'firebaseEmail': session.firebaseEmail,
+        'accountType': session.accountType,
         'plan': session.plan,
       }),
     );

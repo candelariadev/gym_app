@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart' show Workout;
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -20,12 +21,14 @@ import '../../features/advised/presentation/pages/my_progress_page.dart';
 import '../../features/advised/presentation/pages/my_trainers_page.dart';
 import '../../features/advised/presentation/pages/my_trainer_detail_page.dart';
 import '../../features/dashboard/presentation/pages/trainer_dashboard_page.dart';
+import '../../features/workout/domain/workout_session_data.dart';
 import '../../features/workout/presentation/pages/workout_session_page.dart';
 import '../../features/workout/presentation/pages/workout_today_page.dart';
 import '../../features/payments/presentation/pages/plans_checkout_page.dart';
 import '../app_dependencies.dart';
 import '../../core/branding/tenant_branding_controller.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
+import '../../features/notifications/presentation/notification_inbox_page.dart';
 import '../../features/notifications/presentation/notification_routine_page.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
 
@@ -89,6 +92,7 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
 
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   GymRoutePath? _lastTracedRoute;
+  String? _lastSessionIdentity;
 
   @override
   GlobalKey<NavigatorState> get navigatorKey => _navigatorKey;
@@ -163,12 +167,12 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
           onCreateRoutine: () => _pushNamed(CoachCreateRoutinePage.routeName),
           onOpenExerciseCatalog: () =>
               _pushNamed(CoachExerciseLibraryPage.routeName),
-          onOpenNotifications: _dependencies.notificationsController == null
+          onOpenInbox: _dependencies.notificationsController == null
+              ? null
+              : () => _pushNamed(NotificationInboxPage.routeName),
+          onOpenPushPreferences: _dependencies.notificationsController == null
               ? null
               : () => _pushNamed(NotificationsPage.routeName),
-          onOpenPlans: session.canManageSubscription
-              ? () => _pushNamed(PlansCheckoutPage.routeName)
-              : null,
         ),
       ),
       GymRoutePath.advised => MaterialPage<void>(
@@ -183,11 +187,21 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
           onOpenTodayWorkout: () => _pushNamed(WorkoutTodayPage.routeName),
           onOpenMyProgress: () => _pushNamed(MyProgressPage.routeName),
           onOpenMyTrainer: () => _pushNamed(MyTrainersPage.routeName),
+          onCreateRoutine: session.isIndividualAccount
+              ? () => _pushNamed(CoachCreateRoutinePage.routeName)
+              : null,
           onOpenPlans: session.canManageSubscription
               ? () => _pushNamed(PlansCheckoutPage.routeName)
               : null,
           myWorkoutsController: _dependencies.myWorkoutsController,
-          onOpenNotifications: _dependencies.notificationsController == null
+          wallpaperAccess: _dependencies.workoutWallpaperAccess,
+          gymMembershipController: session.isIndividualAccount
+              ? null
+              : _dependencies.gymMembershipController,
+          onOpenInbox: _dependencies.notificationsController == null
+              ? null
+              : () => _pushNamed(NotificationInboxPage.routeName),
+          onOpenPushPreferences: _dependencies.notificationsController == null
               ? null
               : () => _pushNamed(NotificationsPage.routeName),
         ),
@@ -215,6 +229,25 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
   Route<dynamic>? _onGenerateFeatureRoute(RouteSettings settings) {
     final session = _dependencies.sessionController.session;
     final role = session?.role;
+    final notifications = _dependencies.notificationsController;
+    if (settings.name == NotificationInboxPage.routeName &&
+        session != null &&
+        notifications != null) {
+      return MaterialPageRoute<dynamic>(
+        settings: settings,
+        builder: (_) => NotificationInboxPage(
+          repository: notifications.repository,
+          onOpenRoutine:
+              role == UserRole.advised &&
+                  _dependencies.getConfirmedWorkout != null
+              ? (reference) => _pushNamed(
+                  NotificationRoutinePage.routeName,
+                  arguments: reference,
+                )
+              : null,
+        ),
+      );
+    }
     if (settings.name == NotificationsPage.routeName &&
         session != null &&
         _dependencies.notificationsController != null) {
@@ -242,23 +275,90 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       );
     }
     if (settings.name == PlansCheckoutPage.routeName) {
-      if (session?.canManageSubscription != true) return null;
+      if (session == null || !session.canManageSubscription) return null;
+      final initialEmail =
+          session.firebaseEmail ??
+          _dependencies.getFirebaseEmail?.call(session.firebaseUid!);
       return MaterialPageRoute<dynamic>(
         builder: (_) => PlansCheckoutPage(
           controller: _dependencies.createCheckoutController(),
+          initialEmail: initialEmail,
         ),
         settings: settings,
       );
     }
+    final workout = settings.arguments;
+    final management = _dependencies.manageWorkouts;
+    bool sameWorkoutAccount() {
+      final current = _dependencies.sessionController.session;
+      return current != null &&
+          current.ownerId == session?.ownerId &&
+          current.user == session?.user &&
+          current.role == session?.role &&
+          current.isIndividualAccount == session?.isIndividualAccount &&
+          current.canManageSubscription == session?.canManageSubscription;
+    }
+
+    Future<void> reloadPersonalRoutines() async {
+      if (sameWorkoutAccount()) {
+        await _dependencies.myWorkoutsController.refresh();
+      }
+    }
+
+    if (settings.name == CoachCreateRoutinePage.routeName &&
+        workout is Workout) {
+      if (session == null ||
+          management == null ||
+          workout.callerId != session.user ||
+          !(role == UserRole.trainer ||
+              (session.canManageSubscription &&
+                  workout.userId == session.user))) {
+        return null;
+      }
+      return MaterialPageRoute<bool>(
+        settings: settings,
+        builder: (_) => CoachCreateRoutinePage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
+          editing: workout,
+          manageWorkouts: management,
+          isCurrentAccount: sameWorkoutAccount,
+        ),
+      );
+    }
     final builder = switch ((role, settings.name)) {
       (UserRole.trainer, CoachClientProfilePage.routeName) =>
-        (_) => const CoachClientProfilePage(),
+        (_) => CoachClientProfilePage(
+          getTrainerClients: _dependencies.getTrainerClientsUseCase,
+          manageWorkouts: management,
+          trainerUserId: session?.user,
+        ),
       (UserRole.trainer, CoachClientsPage.routeName) => (_) => CoachClientsPage(
         getTrainerClients: _dependencies.getTrainerClientsUseCase,
       ),
       (UserRole.trainer, CoachCreateRoutinePage.routeName) =>
         (_) => CoachCreateRoutinePage(
           getExercisesUseCase: _dependencies.getExercisesUseCase,
+          selfAssignWorkout: session?.isIndividualAccount == true
+              ? _dependencies.assignWorkoutUseCase
+              : null,
+          selfUserId: session?.isIndividualAccount == true
+              ? session!.user
+              : null,
+          isCurrentAccount: session?.isIndividualAccount == true
+              ? sameWorkoutAccount
+              : null,
+          onSelfRoutineSaved: session?.isIndividualAccount == true
+              ? reloadPersonalRoutines
+              : null,
+        ),
+      (UserRole.advised, CoachCreateRoutinePage.routeName)
+          when session?.isIndividualAccount == true =>
+        (_) => CoachCreateRoutinePage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
+          selfAssignWorkout: _dependencies.assignWorkoutUseCase,
+          selfUserId: session!.user,
+          isCurrentAccount: sameWorkoutAccount,
+          onSelfRoutineSaved: reloadPersonalRoutines,
         ),
       (UserRole.trainer, CoachAssignRoutinePage.routeName) =>
         (_) => CoachAssignRoutinePage(
@@ -271,12 +371,28 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       (UserRole.trainer, CoachExerciseLibraryPage.routeName) =>
         (_) => CoachExerciseLibraryPage(
           getExercisesUseCase: _dependencies.getExercisesUseCase,
+          updateExerciseVideoUseCase: _dependencies.updateExerciseVideoUseCase,
+          selectionMode: settings.arguments == true,
+        ),
+      (UserRole.advised, CoachExerciseLibraryPage.routeName)
+          when session?.isIndividualAccount == true =>
+        (_) => CoachExerciseLibraryPage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
           selectionMode: settings.arguments == true,
         ),
       (UserRole.trainer, CoachRoutineDetailPage.routeName) =>
-        (_) => const CoachRoutineDetailPage(),
+        (_) => CoachRoutineDetailPage(
+          manageWorkouts: management,
+          trainerUserId: session?.user,
+        ),
       (UserRole.advised, WorkoutTodayPage.routeName) => (_) => WorkoutTodayPage(
         myWorkoutsController: _dependencies.myWorkoutsController,
+        manageWorkouts: session?.canManageSubscription == true
+            ? management
+            : null,
+        selfUserId: session?.canManageSubscription == true
+            ? session?.user
+            : null,
         store: _dependencies.workoutSessionStore,
       ),
       (UserRole.advised, MyProgressPage.routeName) => (_) => MyProgressPage(
@@ -285,7 +401,12 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       ),
       (UserRole.advised, WorkoutSessionPage.routeName) =>
         (_) => WorkoutSessionPage(
+          wallpaperAccess: _dependencies.workoutWallpaperAccess,
           store: _dependencies.workoutSessionStore,
+          finishOnOpen: switch (settings.arguments) {
+            WorkoutExerciseArgs(:final finishOnOpen) => finishOnOpen,
+            _ => false,
+          },
           onPauseSession: (id) async {
             try {
               await _dependencies.workoutSessionStore.flushPerformance();
@@ -320,11 +441,19 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
   }
 
   void _onSessionChanged() {
-    if (_dependencies.sessionController.session == null) {
+    final session = _dependencies.sessionController.session;
+    final nextIdentity = session == null
+        ? null
+        : '${session.ownerId}\u0000${session.user}\u0000${session.role.backendValue}\u0000${session.canManageSubscription}';
+    final identityChanged = nextIdentity != _lastSessionIdentity;
+    _lastSessionIdentity = nextIdentity;
+    if (session == null) {
       _dependencies.workoutSessionStore.reset();
       _dependencies.myWorkoutsController.clear();
     }
-    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (identityChanged) {
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
     notifyListeners();
     _onNotificationChanged();
   }

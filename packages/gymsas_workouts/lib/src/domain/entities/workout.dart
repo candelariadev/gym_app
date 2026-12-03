@@ -12,6 +12,8 @@ class Workout {
     this.isCurrentMonthPlan,
     this.notes,
     this.days,
+    this.callerId,
+    this.version,
   });
 
   final String routineId;
@@ -24,4 +26,6 @@ class Workout {
   final bool? isCurrentMonthPlan;
   final String? notes;
   final List<WorkoutDayPlan>? days;
+  final String? callerId;
+  final int? version;
 }

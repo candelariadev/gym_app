@@ -67,13 +67,22 @@ class HttpGraphQlClient implements GraphQlClient {
       try {
         body = _decodeBody(response.body);
       } on FormatException {
+        trace.record('graphql_invalid_response', {
+          'operation': operation,
+          'correlation_id':
+              response.headers['x-correlation-id'] ?? correlationId,
+          'status': response.statusCode,
+          'content_type': response.headers['content-type'] ?? 'unknown',
+          'body_bytes': response.bodyBytes.length,
+          'duration_ms': DateTime.now().difference(startedAt).inMilliseconds,
+        });
         if (response.statusCode < 200 || response.statusCode >= 300) {
           throw ApiClientException(
             ApiClientErrorCode.server,
             statusCode: response.statusCode,
           );
         }
-        rethrow;
+        throw const ApiClientException(ApiClientErrorCode.invalidResponse);
       }
       final responseCorrelationId =
           response.headers['x-correlation-id'] ?? correlationId;

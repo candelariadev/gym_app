@@ -6,6 +6,8 @@ import 'package:gym_app/features/coach/presentation/pages/coach_routine_detail_p
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_workouts/gymsas_workouts.dart'
+    show AssignWorkoutCommand, Workout, WorkoutManagementPort;
 
 void main() {
   testWidgets('muestra clientes y rutinas reales en español', (tester) async {
@@ -22,7 +24,10 @@ void main() {
           settings: settings,
           builder: (_) => settings.name == CoachRoutineDetailPage.routeName
               ? const CoachRoutineDetailPage()
-              : const CoachClientProfilePage(),
+              : CoachClientProfilePage(
+                  trainerUserId: 'trainer-1',
+                  manageWorkouts: _Management(),
+                ),
         ),
       ),
     );
@@ -38,6 +43,8 @@ void main() {
     expect(find.text('Upper body'), findsOneWidget);
     expect(find.text('Lunes · 1 ejercicio'), findsOneWidget);
     expect(find.text('Ver detalle'), findsOneWidget);
+    expect(find.byTooltip('Editar rutina'), findsOneWidget);
+    expect(find.byTooltip('Eliminar rutina'), findsOneWidget);
     expect(find.textContaining('bench-press'), findsNothing);
 
     await tester.ensureVisible(find.text('Ver detalle'));
@@ -92,4 +99,17 @@ class _Repository implements TrainerClientRepository {
       status: 'ACTIVE',
     ),
   ];
+}
+
+class _Management implements WorkoutManagementPort {
+  @override
+  Future<Workout> updateWorkout(
+    String routineId,
+    int? version,
+    AssignWorkoutCommand command,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteWorkout(String routineId, int? version) =>
+      throw UnimplementedError();
 }

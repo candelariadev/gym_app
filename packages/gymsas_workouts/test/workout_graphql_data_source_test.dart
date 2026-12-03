@@ -15,6 +15,7 @@ void main() {
         sets: 3,
         reps: 10,
         restSeconds: 60,
+        trainingMethodId: index == 0 ? 'drop_set' : null,
       ),
     );
 
@@ -44,6 +45,11 @@ void main() {
             as Map<String, dynamic>;
     expect(firstExercise['sets'], isA<int>());
     expect(firstExercise['restSeconds'], 60);
+    expect(firstExercise['trainingMethodId'], 'drop_set');
+    final remainingExercise =
+        ((days.first as Map<String, dynamic>)['exercises'] as List<dynamic>)[1]
+            as Map<String, dynamic>;
+    expect(remainingExercise, isNot(contains('trainingMethodId')));
   });
 }
 

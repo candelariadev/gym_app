@@ -80,6 +80,17 @@ class ExerciseCatalogController extends ChangeNotifier {
     await _load(reset: false);
   }
 
+  void replaceItem(ExerciseCatalogItem updated) {
+    final index = _items.indexWhere(
+      (item) => item.exerciseId == updated.exerciseId,
+    );
+    if (index < 0) return;
+    final next = [..._items];
+    next[index] = updated;
+    _items = next;
+    _notify();
+  }
+
   Future<void> _load({required bool reset}) async {
     final generation = reset ? ++_generation : _generation;
     if (reset) {

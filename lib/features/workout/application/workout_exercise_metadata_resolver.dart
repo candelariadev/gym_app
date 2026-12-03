@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 
 import '../domain/workout_exercise_metadata.dart';
@@ -20,17 +21,36 @@ class WorkoutExerciseMetadataResolver {
   }
 
   Future<Map<String, WorkoutExerciseMetadata>> resolve(
-    Set<String> exerciseIds,
-  ) async {
-    final ids = _normalizeIds(exerciseIds);
+    Set<String> exerciseIds, {
+    bool refresh = false,
+  }) async {
+    final idsByKey = _idsByNormalizedKey(exerciseIds);
+    final ids = idsByKey.keys.toSet();
     if (ids.isEmpty) {
       return const {};
     }
 
+    if (refresh) {
+      _generation++;
+      for (final id in ids) {
+        _cache.remove(id);
+      }
+    }
+    final generation = _generation;
+
     final missingIds = ids
         .where((id) => !_cache.containsKey(id))
         .toList(growable: false);
-    await Future.wait(missingIds.map(_loadMetadataById), eagerError: false);
+    await Future.wait(
+      missingIds.map(
+        (id) => _loadMetadataById(
+          cacheKey: id,
+          queryId: idsByKey[id]!,
+          generation: generation,
+        ),
+      ),
+      eagerError: false,
+    );
 
     final found = <String, WorkoutExerciseMetadata>{};
     for (final id in ids) {
@@ -42,35 +62,52 @@ class WorkoutExerciseMetadataResolver {
     return found;
   }
 
-  Set<String> _normalizeIds(Set<String> raw) => raw
-      .map((id) => id.trim().toLowerCase())
-      .where((id) => id.isNotEmpty)
-      .toSet();
+  Map<String, String> _idsByNormalizedKey(Set<String> raw) {
+    final result = <String, String>{};
+    for (final value in raw) {
+      final original = value.trim();
+      if (original.isEmpty) continue;
+      result.putIfAbsent(original.toLowerCase(), () => original);
+    }
+    return result;
+  }
 
-  Future<void> _loadMetadataById(String exerciseId) async {
-    final generation = _generation;
+  Future<void> _loadMetadataById({
+    required String cacheKey,
+    required String queryId,
+    required int generation,
+  }) async {
     try {
       final query = await _getExercisesUseCase(
-        ExerciseCatalogRequest(search: exerciseId, size: 10, page: 0),
+        ExerciseCatalogRequest(search: queryId, size: 10, page: 0),
       );
 
       final matches = query.items
           .where(
             (item) =>
-                (item.exerciseId.trim().toLowerCase() == exerciseId) ||
-                (item.id.trim().toLowerCase() == exerciseId),
+                (item.exerciseId.trim().toLowerCase() == cacheKey) ||
+                (item.id.trim().toLowerCase() == cacheKey),
           )
           .toList(growable: false);
-      if (matches.isEmpty) return;
+      if (matches.isEmpty) {
+        _debugMetadata(queryId, found: false, hasYoutubeUrl: false);
+        return;
+      }
       if (generation != _generation) return;
 
       final matched = matches.first;
+      _debugMetadata(
+        queryId,
+        found: true,
+        hasYoutubeUrl: matched.youtubeUrl?.trim().isNotEmpty == true,
+      );
 
-      _cache[exerciseId] = WorkoutExerciseMetadata(
-        exerciseId: exerciseId,
+      _cache[cacheKey] = WorkoutExerciseMetadata(
+        exerciseId: cacheKey,
         displayName: _localizedName(matched),
         notes: _firstNote(matched),
         imageUrl: _firstImage(matched),
+        youtubeUrl: matched.youtubeUrl,
         force: _normalizedMetadataField(matched.force),
         level: _normalizedMetadataField(matched.level),
         mechanic: _normalizedMetadataField(matched.mechanic),
@@ -80,10 +117,31 @@ class WorkoutExerciseMetadataResolver {
         secondaryMuscles: _nonEmptyValues(matched.secondaryMuscles),
         instructions: _instructions(matched),
       );
-    } on Object {
+    } on Object catch (error) {
+      _debugMetadataError(queryId, error);
       // Resolver intentionally fails open: if catalog fails, the workout flow should continue.
       return;
     }
+  }
+
+  void _debugMetadata(
+    String exerciseId, {
+    required bool found,
+    required bool hasYoutubeUrl,
+  }) {
+    if (!kDebugMode) return;
+    debugPrint(
+      '[gymsas.workout] exercise_metadata exerciseId=$exerciseId '
+      'found=$found hasYoutubeUrl=$hasYoutubeUrl',
+    );
+  }
+
+  void _debugMetadataError(String exerciseId, Object error) {
+    if (!kDebugMode) return;
+    debugPrint(
+      '[gymsas.workout] exercise_metadata_failed exerciseId=$exerciseId '
+      'errorType=${error.runtimeType}',
+    );
   }
 
   String? _localizedName(ExerciseCatalogItem item) {

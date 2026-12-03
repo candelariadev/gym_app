@@ -2,9 +2,14 @@ import 'package:gymsas_api_client/gymsas_api_client.dart';
 import '../../domain/entities/workout_progress.dart';
 import '../../domain/entities/session_performance.dart';
 import '../../domain/ports/workout_progress_repository.dart';
+import '../../domain/ports/workout_repository.dart';
+import '../../domain/entities/start_workout_session_command.dart';
 
 class GraphQlWorkoutProgressRepository
-    implements WorkoutProgressQueryPort, SessionPerformanceCommandPort {
+    implements
+        WorkoutProgressQueryPort,
+        SessionPerformanceCommandPort,
+        WorkoutCheckpointPort {
   const GraphQlWorkoutProgressRepository(this._client, this._token);
   final GraphQlClient _client;
   final String? Function() _token;
@@ -105,33 +110,76 @@ class GraphQlWorkoutProgressRepository
     ''',
       {
         'sessionId': performance.sessionId,
-        'input': {
-          'exercises': performance.exercises
-              .map(
-                (e) => {
-                  'exerciseId': e.exerciseId,
-                  'sets': e.sets
-                      .map(
-                        (s) => {
-                          'setNumber': s.setNumber,
-                          'weightKg': s.weightKg,
-                          'reps': s.reps,
-                          'restSeconds': s.restSeconds,
-                          'durationSeconds': s.durationSeconds,
-                          'completed': s.completed,
-                        },
-                      )
-                      .toList(),
-                },
-              )
-              .toList(),
-        },
+        'input': _performanceInput(performance),
       },
     );
     if (data['recordWorkoutPerformance'] != true) {
       throw const ProgressException(ProgressError.unavailable);
     }
   }
+
+  @override
+  Future<String> syncCheckpoint({
+    required String operationId,
+    required DateTime occurredAt,
+    required bool finish,
+    required SessionPerformance performance,
+    String? sessionId,
+    StartWorkoutSessionCommand? start,
+  }) async {
+    final data = await _execute(
+      r'''
+      mutation SyncWorkoutCheckpoint($input: WorkoutCheckpointInput!) {
+        syncWorkoutCheckpoint(input: $input) { id status }
+      }
+      ''',
+      {
+        'input': {
+          'sessionId': ?sessionId,
+          if (start != null)
+            'start': {
+              'routineId': start.routineId,
+              'scheduledDay': start.scheduledDay,
+              'clientRequestId': start.clientRequestId,
+              'startedAt': start.startedAt?.toUtc().toIso8601String(),
+            },
+          'operationId': operationId,
+          'occurredAt': occurredAt.toUtc().toIso8601String(),
+          'finish': finish,
+          'performance': _performanceInput(performance),
+        },
+      },
+    );
+    final result = data['syncWorkoutCheckpoint'];
+    if (result case {'id': final String id, 'status': final String status}) {
+      if (id.isNotEmpty && status == (finish ? 'COMPLETED' : 'PAUSED')) {
+        return id;
+      }
+    }
+    throw const ProgressException(ProgressError.unavailable);
+  }
+
+  Map<String, dynamic> _performanceInput(SessionPerformance performance) => {
+    'exercises': performance.exercises
+        .map(
+          (e) => {
+            'exerciseId': e.exerciseId,
+            'sets': e.sets
+                .map(
+                  (s) => {
+                    'setNumber': s.setNumber,
+                    'weightKg': s.weightKg,
+                    'reps': s.reps,
+                    'restSeconds': s.restSeconds,
+                    'durationSeconds': s.durationSeconds,
+                    'completed': s.completed,
+                  },
+                )
+                .toList(),
+          },
+        )
+        .toList(),
+  };
 
   static String _date(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

@@ -2,6 +2,7 @@ import 'package:gymsas_auth/gymsas_auth.dart';
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_dashboard/gymsas_dashboard.dart';
+import 'package:gymsas_membership/gymsas_membership.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 import 'package:gymsas_payments/gymsas_payments.dart';
 import 'package:gymsas_firebase_auth/gymsas_firebase_auth.dart';
@@ -13,6 +14,7 @@ import '../features/notifications/application/notifications_controller.dart';
 import 'dart:convert';
 import '../core/offline/offline_sync_controller.dart';
 import '../core/branding/tenant_branding_controller.dart';
+import '../core/connectivity/internet_availability_controller.dart';
 
 import '../core/config/app_config.dart';
 import '../features/workout/application/my_workouts_controller.dart';
@@ -20,6 +22,7 @@ import '../features/workout/application/workout_exercise_metadata_resolver.dart'
 import '../features/auth/presentation/controllers/session_controller.dart';
 import '../features/workout/application/workout_session_store.dart';
 import '../features/payments/application/checkout_controller.dart';
+import '../features/membership/application/gym_membership_controller.dart';
 import '../firebase_options.dart';
 
 class AppDependencies {
@@ -33,13 +36,21 @@ class AppDependencies {
     required this.getMyTrainersUseCase,
     required this.getTrainerDashboardUseCase,
     required this.getExercisesUseCase,
+    required this.updateExerciseVideoUseCase,
     required this.assignWorkoutUseCase,
     this.getWorkoutProgress,
+    this.manageWorkouts,
+    this.loadTrainingMethods,
+    this.saveTrainingMethod,
+    this.workoutWallpaperAccess,
     this.offlineSyncController,
     this.notificationsController,
     this.brandingController,
+    this.gymMembershipController,
+    this.internetAvailabilityController,
     this.getConfirmedWorkout,
     this.signInWithGoogleUseCase,
+    this.getFirebaseEmail,
     this.completeIndividualOnboardingUseCase,
     this.trace = const DeveloperApiTrace(),
     PaymentsModule? paymentsModule,
@@ -56,6 +67,8 @@ class AppDependencies {
   static Future<AppDependencies> production() async {
     final config = AppConfig.fromEnvironment();
     const trace = DeveloperApiTrace();
+    final internetAvailabilityController =
+        InternetAvailabilityController.production();
     final firebaseProvider = await FirebaseGoogleIdentityProvider.initialize(
       options: DefaultFirebaseOptions.currentPlatform,
     );
@@ -68,13 +81,31 @@ class AppDependencies {
     final sessionController = SessionController(
       sessionRepository: authModule.sessionRepository,
       logoutUseCase: authModule.logoutUseCase,
+      refreshSessionUseCase: authModule.refreshSessionUseCase,
+      recoverFederatedSession:
+          authModule.signInWithGoogleUseCase?.recoverLegacySession,
       trace: trace,
       beforeLogout: () async {
         await notificationsController?.beforeLogout();
       },
     );
+
+    GraphQlClient authenticatedClient({
+      Duration timeout = const Duration(seconds: 20),
+      Object? Function()? sessionScope,
+    }) => RefreshingGraphQlClient(
+      inner: HttpGraphQlClient(
+        endpoint: config.graphQlUrl,
+        trace: trace,
+        timeout: timeout,
+      ),
+      resolveAccessToken: sessionController.resolveAccessToken,
+      sessionScope: sessionScope,
+      trace: trace,
+    );
+
     final brandingController = TenantBrandingController(
-      client: HttpGraphQlClient(endpoint: config.graphQlUrl, trace: trace),
+      client: authenticatedClient(),
       session: () {
         final value = sessionController.session;
         return value == null
@@ -85,7 +116,7 @@ class AppDependencies {
     final localStore = SerializedOfflineDocumentStore(
       createProductionOfflineStorage(),
     );
-    OfflineIdentity? identity() {
+    OfflineIdentity? accountIdentity() {
       final session = sessionController.session;
       if (session == null) return null;
       return OfflineIdentity(
@@ -95,14 +126,19 @@ class AppDependencies {
       );
     }
 
-    OfflineWorkoutRepository? offlineWorkouts;
+    OfflineIdentity? workoutIdentity() {
+      final session = sessionController.session;
+      if (session?.canUsePersonalWorkouts != true) return null;
+      return accountIdentity();
+    }
+
     NotificationAccount? notificationAccount() {
       final session = sessionController.session;
       if (session == null) return null;
       return NotificationAccount(
         scope: jsonEncode([config.graphQlUrl, session.ownerId, session.user]),
         accessToken: session.accessToken,
-        canRequest: !session.isExpired,
+        canRequest: DateTime.now().isBefore(session.refreshTokenExpiresAt),
         isTrainer: session.role == UserRole.trainer,
       );
     }
@@ -112,6 +148,7 @@ class AppDependencies {
       store: localStore,
       account: notificationAccount,
       trace: trace,
+      graphQlClient: authenticatedClient(timeout: const Duration(seconds: 12)),
     );
     notificationsController = NotificationsController(
       repository: notificationsModule.repository,
@@ -122,32 +159,53 @@ class AppDependencies {
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
       queryClient: LocalFirstQueryClient(
-        remote: HttpGraphQlClient(endpoint: config.graphQlUrl),
+        remote: authenticatedClient(),
         store: localStore,
-        scope: () => identity()?.scope,
+        scope: () => accountIdentity()?.scope,
         canRequest: () =>
-            sessionController.session?.isExpired == false &&
-            offlineWorkouts?.state.phase != OfflineSyncPhase.offline,
+            sessionController.session != null &&
+            DateTime.now().isBefore(
+              sessionController.session!.refreshTokenExpiresAt,
+            ),
         cacheable: (document) => document.contains('query Exercises('),
       ),
     );
     final clientsModule = TrainerClientsModule.production(
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
+      graphQlClient: authenticatedClient(),
     );
     final dashboardModule = TrainerDashboardModule.production(
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
+      graphQlClient: authenticatedClient(),
     );
+    final membershipModule = GymMembershipModule.production(
+      graphQlEndpoint: config.graphQlUrl,
+      accessTokenProvider: () => sessionController.session?.accessToken,
+      graphQlClient: authenticatedClient(),
+    );
+    final membershipController = GymMembershipController(
+      membershipModule.getMyMembership,
+    );
+    var accountGeneration = 0;
     final workoutsModule = WorkoutsModule.production(
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
       trace: trace,
       localStore: localStore,
-      identityProvider: identity,
-      canSynchronize: () => sessionController.session?.isExpired == false,
+      identityProvider: workoutIdentity,
+      catalogIdentityProvider: accountIdentity,
+      canSynchronize: () {
+        final session = sessionController.session;
+        return session != null &&
+            session.canUsePersonalWorkouts &&
+            DateTime.now().isBefore(session.refreshTokenExpiresAt);
+      },
+      graphQlClient: authenticatedClient(
+        sessionScope: () => (accountIdentity()?.scope, accountGeneration),
+      ),
     );
-    offlineWorkouts = workoutsModule.offlineRepository;
     final workoutStore = WorkoutSessionStore(
       recordPerformance: workoutsModule.recordWorkoutPerformance,
     );
@@ -157,6 +215,8 @@ class AppDependencies {
       startWorkoutSession: workoutsModule.startWorkoutSession,
       pauseWorkoutSession: workoutsModule.pauseWorkoutSession,
       finishWorkoutSession: workoutsModule.finishWorkoutSession,
+      refreshSnapshots: () =>
+          workoutsModule.offlineRepository!.synchronize(refreshSnapshots: true),
       exerciseMetadataResolver: WorkoutExerciseMetadataResolver(
         getExercisesUseCase: exercisesModule.getExercisesUseCase,
         exerciseImageBaseUrl: config.graphQlUrl,
@@ -165,16 +225,28 @@ class AppDependencies {
     final sync = OfflineSyncController(
       workoutsModule.offlineRepository!,
       onDataChanged: () {
-        if (sessionController.session != null) myWorkouts.load();
+        if (sessionController.session?.canUsePersonalWorkouts == true) {
+          myWorkouts.load();
+        }
       },
     );
+    String? activeAccountScope;
     void onAccountChanged() {
+      final session = sessionController.session;
+      final nextScope = session == null
+          ? null
+          : jsonEncode([config.graphQlUrl, session.ownerId, session.user]);
+      if (nextScope == activeAccountScope) return;
+      activeAccountScope = nextScope;
+      accountGeneration++;
+      workoutsModule.trainingMethodsAccountChanged();
       workoutStore.reset();
       myWorkouts.clear();
       workoutsModule.offlineRepository!.accountChanged();
       notificationsModule.accountChanged();
       notificationsController!.accountChanged();
       brandingController.accountChanged();
+      membershipController.accountChanged();
     }
 
     sessionController.addListener(onAccountChanged);
@@ -186,15 +258,29 @@ class AppDependencies {
       offlineSyncController: sync,
       notificationsController: notificationsController,
       brandingController: brandingController,
+      gymMembershipController: membershipController,
+      internetAvailabilityController: internetAvailabilityController,
       getConfirmedWorkout: workoutsModule.getConfirmedWorkout,
+      paymentsModule: PaymentsModule.mercadoPago(
+        graphQlUrl: config.graphQlUrl,
+        publicKey: config.mercadoPagoPublicKey,
+        accessTokenProvider: () => sessionController.session?.accessToken,
+        graphQlClient: authenticatedClient(),
+      ),
       getWorkoutProgress: workoutsModule.getWorkoutProgress,
       getTrainerClientsUseCase: clientsModule.getTrainerClientsUseCase,
       getMyTrainersUseCase: clientsModule.getMyTrainersUseCase,
       getTrainerDashboardUseCase: dashboardModule.getTrainerDashboardUseCase,
       getExercisesUseCase: exercisesModule.getExercisesUseCase,
+      updateExerciseVideoUseCase: exercisesModule.updateExerciseVideoUseCase,
       assignWorkoutUseCase: workoutsModule.assignWorkout,
+      manageWorkouts: workoutsModule.manageWorkouts,
+      loadTrainingMethods: workoutsModule.loadTrainingMethods,
+      saveTrainingMethod: workoutsModule.saveTrainingMethod,
+      workoutWallpaperAccess: workoutsModule.wallpaperAccess,
       myWorkoutsController: myWorkouts,
       signInWithGoogleUseCase: authModule.signInWithGoogleUseCase,
+      getFirebaseEmail: firebaseProvider.emailForUser,
       completeIndividualOnboardingUseCase:
           authModule.completeIndividualOnboardingUseCase,
       trace: trace,
@@ -207,6 +293,7 @@ class AppDependencies {
         notificationsModule.dispose();
         authModule.dispose();
         brandingController.dispose();
+        membershipModule.dispose();
       },
     );
   }
@@ -220,13 +307,21 @@ class AppDependencies {
   final GetMyTrainersUseCase getMyTrainersUseCase;
   final GetTrainerDashboardUseCase getTrainerDashboardUseCase;
   final GetExercisesUseCase getExercisesUseCase;
+  final UpdateExerciseVideoUseCase updateExerciseVideoUseCase;
   final AssignWorkoutUseCase assignWorkoutUseCase;
   final GetWorkoutProgress? getWorkoutProgress;
+  final WorkoutManagementPort? manageWorkouts;
+  final LoadTrainingMethods? loadTrainingMethods;
+  final SaveTrainingMethod? saveTrainingMethod;
+  final WorkoutWallpaperAccess? workoutWallpaperAccess;
   final OfflineSyncController? offlineSyncController;
   final NotificationsController? notificationsController;
   final TenantBrandingController? brandingController;
+  final GymMembershipController? gymMembershipController;
+  final InternetAvailabilityController? internetAvailabilityController;
   final GetConfirmedWorkoutUseCase? getConfirmedWorkout;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;
+  final String? Function(String firebaseUid)? getFirebaseEmail;
   final CompleteIndividualOnboardingUseCase?
   completeIndividualOnboardingUseCase;
   final ApiTrace trace;
@@ -236,8 +331,10 @@ class AppDependencies {
 
   bool get isDisposed => _isDisposed;
 
-  CheckoutController createCheckoutController() =>
-      CheckoutController(payments: paymentsModule);
+  CheckoutController createCheckoutController() => CheckoutController(
+    payments: paymentsModule,
+    checkoutEnabled: config.mercadoPagoPublicKey.trim().isNotEmpty,
+  );
 
   void dispose() {
     if (_isDisposed) return;
@@ -247,6 +344,8 @@ class AppDependencies {
     sessionController.dispose();
     workoutSessionStore.dispose();
     myWorkoutsController.dispose();
+    gymMembershipController?.dispose();
+    internetAvailabilityController?.dispose();
     paymentsModule.dispose();
     _onDispose?.call();
   }

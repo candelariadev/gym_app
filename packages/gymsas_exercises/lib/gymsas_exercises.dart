@@ -1,6 +1,7 @@
 library;
 
 export 'src/application/get_exercises_use_case.dart';
+export 'src/application/update_exercise_video_use_case.dart';
 export 'src/domain/exercise_catalog_error.dart';
 export 'src/domain/entities/exercise_catalog_item.dart';
 export 'src/domain/entities/exercise_catalog_page.dart';

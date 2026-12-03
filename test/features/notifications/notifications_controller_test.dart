@@ -7,11 +7,12 @@ import '../../../packages/gymsas_notifications/test/support.dart';
 class FakePush implements PushDevice {
   final tokens = StreamController<String>.broadcast(),
       opens = StreamController<PushRoutineReference>.broadcast(),
-      messages = StreamController<PushRoutineReference>.broadcast();
+      messages = StreamController<PushForegroundMessage>.broadcast();
   PushPermission status = PushPermission.allowed;
   Completer<PushPermission>? permissionGate;
   int requests = 0, deletes = 0;
   String value = 'test-device-token';
+  final presented = <String>[];
   @override
   bool get supported => true;
   @override
@@ -19,7 +20,11 @@ class FakePush implements PushDevice {
   @override
   Stream<PushRoutineReference> get opened => opens.stream;
   @override
-  Stream<PushRoutineReference> get foreground => messages.stream;
+  Stream<PushForegroundMessage> get foreground => messages.stream;
+  @override
+  Future<void> presentForeground(PushForegroundMessage message) async {
+    presented.add(message.notificationId);
+  }
   @override
   Future<PushPermission> permission() async => status;
   @override
@@ -211,7 +216,7 @@ void main() {
       expect(h.remote.removals, 1);
     },
   );
-  test('los mensajes en primer plano se ocultan al cambiar cuenta', () async {
+  test('un aviso solo se publica para la cuenta que activó el dispositivo', () async {
     final h = Harness()..online(), push = FakePush();
     final c = NotificationsController(
       repository: h.repo,
@@ -226,14 +231,47 @@ void main() {
     c.start();
     await c.enablePush();
     push.messages.add(
-      const PushRoutineReference(routineId: 'r', notificationId: 'n'),
+      const PushForegroundMessage(
+        notificationId: 'n',
+        type: 'routine_ready',
+      ),
     );
-    await waitFor(() => c.foregroundReference != null);
+    await waitFor(() => push.presented.length == 1);
     h.account = session(scope: 'new/tenant/user');
     h.repo.accountChanged();
     c.accountChanged();
-    expect(c.foregroundReference, isNull);
     expect(c.entries, isEmpty);
     expect(c.quota, isNull);
+    push.messages.add(
+      const PushForegroundMessage(
+        notificationId: 'n-after-switch',
+        type: 'tenant_announcement',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(push.presented, ['n']);
+  });
+
+  test('publica dos avisos distintos en la bandeja del sistema', () async {
+    final h = Harness()..online(), push = FakePush();
+    final c = NotificationsController(
+      repository: h.repo,
+      account: () => h.account,
+      push: push,
+    );
+    addTearDown(() async {
+      c.dispose();
+      h.repo.dispose();
+      await push.close();
+    });
+    c.start();
+    await c.enablePush();
+    for (final id in ['primero', 'segundo']) {
+      push.messages.add(
+        PushForegroundMessage(notificationId: id, type: 'tenant_announcement'),
+      );
+    }
+    await waitFor(() => push.presented.length == 2);
+    expect(push.presented, ['primero', 'segundo']);
   });
 }

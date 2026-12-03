@@ -3,6 +3,7 @@ import '../../domain/entities/auth_credentials.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/ports/auth_repository.dart';
 import '../datasources/auth_graphql_data_source.dart';
+import '../dto/token_dto.dart';
 import '../mappers/auth_api_error_mapper.dart';
 import '../mappers/jwt_claims_mapper.dart';
 
@@ -26,24 +27,48 @@ class AuthRepositoryImpl implements AuthRepository {
         user: credentials.user,
         password: credentials.password,
       );
-      final claims = _claimsMapper.fromToken(token.token);
-      return AuthSession(
-        accessToken: token.token,
-        accessTokenExpiresAt: token.expiresAt,
-        refreshToken: token.refreshToken,
-        refreshTokenExpiresAt: token.refreshExpiresAt,
-        ownerId: claims.ownerId,
-        user: claims.user,
-        role: claims.role,
-        source: claims.source,
-        nickname: claims.nickname,
-        firebaseUid: claims.firebaseUid,
-        plan: claims.plan,
-      );
+      return _toSession(token);
     } on AuthException {
       rethrow;
     } on Object catch (error) {
       throw _errorMapper.from(error);
     }
+  }
+
+  @override
+  Future<AuthSession> refresh(String refreshToken) async {
+    try {
+      return _toSession(await _dataSource.refresh(refreshToken));
+    } on AuthException catch (error) {
+      if (error.code == AuthErrorCode.invalidCredentials) {
+        throw const AuthException(AuthErrorCode.invalidSession);
+      }
+      rethrow;
+    } on Object catch (error) {
+      final mapped = _errorMapper.from(error);
+      if (mapped.code == AuthErrorCode.invalidCredentials) {
+        throw const AuthException(AuthErrorCode.invalidSession);
+      }
+      throw mapped;
+    }
+  }
+
+  AuthSession _toSession(TokenDto token) {
+    final claims = _claimsMapper.fromToken(token.token);
+    return AuthSession(
+      accessToken: token.token,
+      accessTokenExpiresAt: token.expiresAt,
+      refreshToken: token.refreshToken,
+      refreshTokenExpiresAt: token.refreshExpiresAt,
+      ownerId: claims.ownerId,
+      user: claims.user,
+      role: claims.role,
+      source: claims.source,
+      nickname: claims.nickname,
+      firebaseUid: claims.firebaseUid,
+      authProvider: claims.authProvider,
+      accountType: claims.accountType,
+      plan: claims.plan,
+    );
   }
 }

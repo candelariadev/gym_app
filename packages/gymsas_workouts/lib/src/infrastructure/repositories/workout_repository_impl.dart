@@ -15,7 +15,10 @@ import '../datasources/workout_graphql_data_source.dart';
 import '../mappers/workout_error_mapper.dart';
 
 class WorkoutRepositoryImpl
-    implements WorkoutRepository, TimestampedWorkoutSessionPort {
+    implements
+        WorkoutRepository,
+        TimestampedWorkoutSessionPort,
+        WorkoutManagementPort {
   const WorkoutRepositoryImpl({
     required WorkoutGraphQlDataSource dataSource,
     required String? Function() accessTokenProvider,
@@ -32,6 +35,44 @@ class WorkoutRepositoryImpl
   final ApiTrace _trace;
 
   static const _defaultDayTime = 'MONDAY';
+
+  @override
+  Future<Workout> updateWorkout(
+    String routineId,
+    int? version,
+    AssignWorkoutCommand command,
+  ) async {
+    try {
+      final workout = _readWorkout(
+        await _dataSource.update(routineId, version, command, _requireToken()),
+      );
+      if (workout == null ||
+          workout.routineId != routineId ||
+          workout.userId != command.userId) {
+        throw const FormatException('updateWorkout');
+      }
+      return workout;
+    } on Object catch (error) {
+      throw _errorMapper.from(error);
+    }
+  }
+
+  @override
+  Future<void> deleteWorkout(String routineId, int? version) async {
+    try {
+      await _dataSource.delete(routineId, version, _requireToken());
+    } on Object catch (error) {
+      throw _errorMapper.from(error);
+    }
+  }
+
+  String _requireToken() {
+    final token = _accessTokenProvider();
+    if (token == null || token.isEmpty) {
+      throw const WorkoutException(WorkoutErrorCode.unauthorized);
+    }
+    return token;
+  }
 
   @override
   Future<Workout> assign(AssignWorkoutCommand command) async {
@@ -281,6 +322,8 @@ class WorkoutRepositoryImpl
     final isCurrentMonthPlan = _readBool(raw['isCurrentMonthPlan']);
     final days = _readWorkoutDays(raw['days']);
     return Workout(
+      callerId: raw['callerId'] as String?,
+      version: (raw['version'] as num?)?.toInt(),
       routineId: routineId,
       userId: userId,
       name: name,
@@ -332,6 +375,7 @@ class WorkoutRepositoryImpl
               reps: reps,
               restSeconds: restSeconds,
               notes: entry['notes'] is String ? entry['notes'] as String : null,
+              trainingMethodId: _readString(entry['trainingMethodId']),
             ),
           );
         }
@@ -384,6 +428,7 @@ class WorkoutRepositoryImpl
           plannedSets: _readInt(rawExercise['plannedSets']),
           plannedReps: _readInt(rawExercise['plannedReps']),
           plannedRestSeconds: _readInt(rawExercise['plannedRestSeconds']),
+          trainingMethodId: _readString(rawExercise['trainingMethodId']),
           sets: (rawExercise['sets'] as List? ?? const [])
               .map((raw) {
                 final set = raw as Map<String, dynamic>;

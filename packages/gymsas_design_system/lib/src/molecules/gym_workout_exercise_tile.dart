@@ -15,6 +15,7 @@ class GymWorkoutExerciseTile extends StatelessWidget {
     required this.restLabel,
     required this.restValue,
     this.notes,
+    this.method,
   });
 
   final int position;
@@ -26,6 +27,7 @@ class GymWorkoutExerciseTile extends StatelessWidget {
   final String restLabel;
   final String restValue;
   final String? notes;
+  final Widget? method;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +94,10 @@ class GymWorkoutExerciseTile extends StatelessWidget {
               ),
             ],
           ),
+          if (method case final label?) ...[
+            const SizedBox(height: AppSpacing.small),
+            label,
+          ],
           if (notes != null && notes!.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.small),
             Row(

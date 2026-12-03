@@ -32,7 +32,12 @@
   "notificationCancel": "Ahora no",
   "notificationReady": "Rutina confirmada en el servidor. No se ha solicitado una notificación.",
   "notificationQueued": "Decisión guardada en este dispositivo; esperando confirmación del servidor.",
-  "notificationPending": "Solicitud aceptada por GymSAS; envío pendiente.",
+  "notificationPending": "Solicitud aceptada por {brandName}; envío pendiente.",
+  "@notificationPending": {
+    "placeholders": {
+      "brandName": { "type": "String" }
+    }
+  },
   "notificationProcessing": "El servidor está procesando el envío.",
   "notificationAccepted": "Aceptada por el proveedor push. No confirma entrega ni lectura.",
   "notificationFailed": "El envío falló definitivamente. La rutina sigue disponible.",
@@ -47,6 +52,7 @@
   "notificationErrorForbidden": "No tienes acceso a esta solicitud o la suscripción no está activa.",
   "notificationErrorConflict": "El servidor no permite este reintento. Actualiza el estado y revisa la solicitud.",
   "notificationErrorStorage": "No se pudo guardar en el dispositivo. No se ha confirmado un nuevo envío.",
+  "notificationErrorContentBlocked": "No se envió la notificación porque contiene lenguaje ofensivo. Si reincides, tu suscripción será cancelada.",
   "notificationErrorGeneric": "No se pudo completar la operación de notificación. La rutina no se modifica.",
   "pushDeviceTitle": "Recibir notificaciones en este dispositivo",
   "pushEnable": "Activar notificaciones",
@@ -57,8 +63,6 @@
   "pushWaiting": "Permiso concedido. Registro pendiente; se reintentará al recuperar conexión.",
   "pushDenied": "Permiso denegado. Actívalo en los ajustes del dispositivo y vuelve a comprobar.",
   "pushUnsupported": "Las notificaciones push están disponibles en Android y iOS.",
-  "pushReceived": "Hay una actualización de una rutina. Abre para comprobar tu acceso.",
-  "pushOpenRoutine": "Abrir rutina",
   "pushVerifying": "Comprobando acceso a la rutina en el servidor…",
   "pushAccessUnavailable": "No se pudo comprobar tu acceso. Conéctate y vuelve a intentarlo. Tus rutinas descargadas siguen disponibles desde Inicio.",
   "routineAssignmentPartial": "Rutinas confirmadas: {count}. Puedes reintentar las asignaciones pendientes sin repetir las completadas.",
@@ -108,7 +112,7 @@
   "progressSaveError": "No se pudo guardar en este dispositivo. Reintenta antes de salir.",
   "progressSaving": "Guardando en este dispositivo…",
   "@@locale": "es",
-  "appTitle": "FitCoach",
+  "appTitle": "Gymzas",
   "loginSubtitle": "Ingresa con el usuario que te proporcionó tu gimnasio",
   "usernameLabel": "Usuario",
   "usernameHint": "tu_usuario",
@@ -165,12 +169,41 @@
   "advisedHeadline": "Tu entrenamiento y progreso, en un solo lugar.",
   "advisedWorkouts": "Entrenamientos",
   "advisedWeeklyStreak": "Racha semanal",
-  "advisedProgress": "Progreso",
+  "advisedProgress": "Series completadas",
+  "advisedProgressLatestSession": "Series completadas de la última sesión con registros",
+  "advisedProgressNoData": "Sin datos",
   "todayWorkoutAction": "Entrenamiento de hoy",
   "todayWorkoutActionDescription": "Consulta ejercicios, series y repeticiones",
+  "selfCreateRoutineAction": "Crear mi rutina",
+  "selfCreateRoutineActionDescription": "Diseña y guarda una rutina personal para entrenar por tu cuenta",
+  "selfRoutineSaved": "Tu rutina personal fue guardada correctamente.",
   "homeTabLabel": "Inicio",
   "calendarTabLabel": "Calendario",
+  "myGymTabLabel": "Mi gimnasio",
   "plansTabLabel": "Planes",
+  "myGymTitle": "Acerca de mi gimnasio",
+  "myGymDescription": "Consulta la identidad de tu gimnasio y la vigencia de tu mensualidad.",
+  "gymMembershipTenantLabel": "Gimnasio asociado a tu cuenta",
+  "gymMembershipTitle": "Vencimiento de mensualidad",
+  "gymMembershipDescription": "Esta fecha es administrada por tu gimnasio desde su panel.",
+  "gymMembershipLoading": "Consultando tu mensualidad…",
+  "gymMembershipLoadError": "No pudimos consultar la fecha de tu mensualidad.",
+  "gymMembershipRetry": "Reintentar",
+  "gymMembershipNotConfigured": "Sin fecha configurada",
+  "gymMembershipAskGym": "Solicita a tu gimnasio que configure tu vencimiento.",
+  "gymMembershipExpired": "La fecha registrada ya venció. Consulta a tu gimnasio.",
+  "gymMembershipActive": "Tu mensualidad está vigente hasta esta fecha.",
+  "gymMembershipReminderTitle": "Tu mensualidad está por vencer",
+  "gymMembershipReminderBody": "Tu mensualidad de {brandName} {days, plural, =0 {vence hoy} =1 {vence mañana} other {vence en {days} días}}, el {date}. Renueva con tu gimnasio para mantener tu acceso.",
+  "@gymMembershipReminderBody": {
+    "placeholders": {
+      "days": { "type": "int" },
+      "date": { "type": "String" },
+      "brandName": { "type": "String" }
+    }
+  },
+  "gymMembershipReminderDismiss": "Entendido",
+  "gymMembershipReminderViewGym": "Ver mi gimnasio",
   "completedWorkoutsStat": "{count, plural, =0 {0 rutinas completadas} =1 {1 rutina completada} other {{count} rutinas completadas}}",
   "myProgressAction": "Mi progreso",
   "myProgressActionDescription": "Revisa tus avances y registros",
@@ -207,7 +240,7 @@
   "currentRoutineTitle": "Rutina actual",
   "routineHistoryTitle": "Historial de rutinas",
   "routineHistorySubtitle": "Rutinas anteriores completadas",
-  "activeStatus": "Activa",
+  "activeStatus": "En curso",
   "startLabel": "Inicio",
   "daysPerWeekLabel": "Días/semana",
   "progressLabel": "Progreso",
@@ -245,10 +278,46 @@
   "minimumExercisesHint": "Mínimo {count} ejercicios para poder guardar la semana.",
   "addExerciseAction": "Agregar ejercicio",
   "searchExerciseAction": "Buscar ejercicio",
-  "emptyRoutineDay": "Todavía no hay ejercicios en este día. Usa «Buscar ejercicio» para agregar uno.",
+  "selectExercisesAction": "Seleccionar ejercicios",
+  "selectedExercisesCount": "{count, plural, =0 {Ningún ejercicio seleccionado} =1 {1 seleccionado} other {{count} seleccionados}}",
+  "@selectedExercisesCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "addSelectedExercises": "{count, plural, =0 {Agregar ejercicios} =1 {Agregar 1 ejercicio} other {Agregar {count} ejercicios}}",
+  "@addSelectedExercises": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "exercisesAddedToDay": "{count, plural, =1 {Se agregó 1 ejercicio al día.} other {Se agregaron {count} ejercicios al día.}}",
+  "@exercisesAddedToDay": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "selectedExercisesAlreadyAdded": "Los ejercicios seleccionados ya están incluidos en este día.",
+  "removeSelectionAction": "Quitar selección",
+  "emptyRoutineDay": "Todavía no hay ejercicios en este día. Usa «Seleccionar ejercicios» para agregar varios a la vez.",
   "exerciseLabel": "Ejercicio",
   "nameLabel": "Nombre",
   "setsLabel": "Series",
+  "trainingChooseMethod": "Elegir método de entrenamiento",
+  "trainingMethodHowTo": "Cómo hacerlo",
+  "trainingChangeMethod": "Cambiar método",
+  "trainingAddMethod": "Agregar método",
+  "trainingEditMethod": "Editar método",
+  "trainingCustomizeMethod": "Personalizar método",
+  "trainingCustomizeMethodHint": "Tu gimnasio usará esta adaptación en sus rutinas.",
+  "trainingMethodSpanish": "Español",
+  "trainingMethodEnglish": "Inglés",
+  "trainingMethodName": "Nombre",
+  "trainingMethodDescription": "Descripción",
+  "trainingMethodFieldRequired": "Completa este campo.",
+  "trainingMethodSaveAndUse": "Guardar y usar",
+  "trainingMethodSaving": "Guardando…",
+  "trainingMethodSaveFailed": "No se pudo guardar el método. Verifica tu conexión e inténtalo de nuevo.",
+  "trainingMethodEditConflict": "El método cambió. Vuelve al selector y abre la versión actualizada.",
+  "trainingSearchMethods": "Buscar métodos",
+  "trainingRemoveMethod": "Quitar método",
+  "trainingMethodUnavailable": "El método de entrenamiento no está disponible.",
+  "trainingRetryMethods": "Volver a intentar",
+  "trainingMethodsNoResults": "No hay métodos con ese nombre.",
   "repsLabel": "Reps",
   "weightLabel": "Peso",
   "restLabel": "Descanso",
@@ -267,6 +336,15 @@
   "restBetweenSets": "Descanso entre series",
   "restBlockedMessage": "Puedes continuar cuando quieras o saltar el descanso.",
   "skipRestLabel": "Saltar descanso",
+  "previousSetReps": "Anterior: {reps} reps",
+  "@previousSetReps": {
+    "placeholders": { "reps": { "type": "int" } }
+  },
+  "previousSetWeightAndReps": "Anterior: {weight} kg × {reps} reps",
+  "@previousSetWeightAndReps": {
+    "placeholders": { "weight": { "type": "String" }, "reps": { "type": "int" } }
+  },
+  "usePreviousSet": "Usar valores anteriores",
   "sessionDurationLabel": "Tiempo de sesión",
   "workoutCompleted": "Has completado la rutina de hoy",
   "workoutCompletedDescription": "Buen trabajo. Puedes volver al listado de ejercicios.",
@@ -281,10 +359,17 @@
   "exerciseSecondaryMusclesMetadata": "Secundarios: {value}",
   "pauseSessionAction": "Pausar sesión",
   "finishWorkoutAction": "Finalizar rutina",
-  "sessionActionsIncomplete": "{completed} de {total} ejercicios completados. Completa todos para finalizar.",
-  "sessionActionsReady": "Todos los ejercicios están completos. Ya puedes finalizar.",
+  "sessionActionsNoProgress": "Completa al menos una serie para poder finalizar.",
+  "sessionActionsIncomplete": "{completed} de {total} series realizadas. Puedes finalizar o continuar.",
+  "sessionActionsReady": "Todas las series están realizadas. Ya puedes finalizar.",
   "finishWorkoutConfirmationTitle": "¿Finalizar esta rutina?",
   "finishWorkoutConfirmationDescription": "La sesión se marcará como completada y ya no podrás registrar más series.",
+  "finishPartialWorkoutConfirmationTitle": "¿Finalizar la rutina incompleta?",
+  "finishPartialWorkoutConfirmationDescription": "Se guardarán {completed} de {total} series como realizadas. Las series pendientes ({remaining}) quedarán como no realizadas.",
+  "continueWorkoutAction": "Seguir entrenando",
+  "startWorkoutAction": "Iniciar entrenamiento",
+  "chooseWorkoutDay": "Elige el día que vas a entrenar.",
+  "finishPartialWorkoutAction": "Finalizar de todos modos",
   "nextLabel": "Siguiente:",
   "nextExerciseSummary": "{sets} series x {reps} reps",
   "selectedClientLabel": "Asesorado seleccionado: {name}",
@@ -301,6 +386,18 @@
   "exerciseDetailsTitle": "Detalle del ejercicio",
   "exerciseInstructionsTitle": "Instrucciones",
   "exerciseNoInstructions": "No hay instrucciones disponibles en este idioma.",
+  "exerciseVideoTitle": "Video de ejecución",
+  "exerciseVideoPlay": "Ver video de ejecución",
+  "exerciseVideoAssign": "Asignar video de YouTube",
+  "exerciseVideoEdit": "Editar video de YouTube",
+  "exerciseVideoUrlLabel": "Enlace de YouTube",
+  "exerciseVideoUrlHelp": "Puedes pegar un enlace de YouTube, Shorts o youtu.be. Déjalo vacío para eliminarlo.",
+  "exerciseVideoInvalid": "Ingresa un enlace HTTPS válido de YouTube.",
+  "exerciseVideoSave": "Guardar video",
+  "exerciseVideoSaved": "El video quedó asignado para este gimnasio.",
+  "exerciseVideoRemoved": "Se eliminó el video de este ejercicio.",
+  "exerciseVideoSaveError": "No fue posible guardar el video.",
+  "exerciseVideoOpenError": "No fue posible abrir el video.",
   "exerciseLevelLabel": "Nivel",
   "exerciseCategoryLabel": "Categoría",
   "exerciseMuscleLabel": "Músculo principal",
@@ -442,7 +539,7 @@
   "@restSecondsValue": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "inactiveStatus": "Inactivo",
+  "inactiveStatus": "Por iniciar",
   "assignedStatus": "Asignada",
   "pendingStatus": "Pendiente",
   "weekdayMonday": "Lunes",
@@ -459,5 +556,117 @@
   "clientErrorInvalidResponse": "El servicio de asesorados devolvió una respuesta inválida.",
   "clientErrorTimeout": "El servicio de asesorados tardó demasiado en responder.",
   "clientErrorNetwork": "No se pudo conectar con el servicio de asesorados.",
-  "clientErrorUnexpected": "Ocurrió un error inesperado al consultar asesorados."
+  "clientErrorUnexpected": "Ocurrió un error inesperado al consultar asesorados.",
+  "personalPlansTitle": "Planes personales",
+  "personalPlansCurrent": "Plan actual",
+  "personalPlansFree": "Gratis",
+  "personalPlansError": "No se pudieron cargar los planes.",
+  "personalPlansEmpty": "No hay planes disponibles por el momento.",
+  "personalPlansRetry": "Volver a intentar",
+  "personalPlansRefresh": "Consultar plan vigente",
+  "personalPlansPayerEmail": "Correo para el pago",
+  "personalPlansInvalidEmail": "Ingresa un correo válido.",
+  "personalPlansPaymentSubmitted": "Pago enviado. El plan se actualizará cuando Mercado Pago confirme el cobro.",
+  "personalPlansPaymentCancelled": "Cancelaste el pago.",
+  "personalPlansPaymentFailed": "No se pudo completar el pago. Vuelve a intentarlo.",
+  "personalPlansCheckoutUnavailable": "El pago no está disponible en este momento.",
+  "personalPlansOpeningCheckout": "Abriendo el pago…",
+  "personalPlansPay": "Pagar con Mercado Pago",
+  "personalPlansTaxIncluded": "Impuestos incluidos",
+  "personalPlansUnlimitedRoutines": "Rutinas personales ilimitadas",
+  "personalPlansUnlimitedHistory": "Historial de progreso ilimitado",
+  "personalPlansRoutines": "{count, plural, =1{1 rutina personal} other{{count} rutinas personales}}",
+  "@personalPlansRoutines": {"placeholders": {"count": {"type": "int"}}},
+  "personalPlansHistory": "{count, plural, =1{1 mes de historial} other{{count} meses de historial}}",
+  "@personalPlansHistory": {"placeholders": {"count": {"type": "int"}}},
+  "editRoutineAction": "Editar rutina",
+  "deleteRoutineAction": "Eliminar rutina",
+  "deleteRoutineDescription": "La rutina dejará de aparecer en la lista. Las sesiones registradas se conservarán.",
+  "routineChangesSaved": "Cambios guardados.",
+  "routineDeleted": "Rutina eliminada.",
+  "routineStartDateLabel": "Fecha de inicio",
+  "routineManagementError": "No se pudo actualizar la rutina. Intenta de nuevo.",
+  "settingsTabLabel": "Ajustes",
+  "pushSettingsTitle": "Notificaciones push",
+  "notificationInboxEmpty": "Todavía no tienes notificaciones.",
+  "notificationInboxUnavailable": "No se pudieron actualizar tus notificaciones.",
+  "notificationInboxRefresh": "Actualizar notificaciones",
+  "workoutWallpaperTitle": "Resumen del entrenamiento",
+  "workoutWallpaperCompleted": "Entrenamiento terminado",
+  "workoutWallpaperSetsLabel": "Series realizadas",
+  "workoutWallpaperReps": "Repeticiones",
+  "workoutWallpaperVolume": "Volumen",
+  "workoutWallpaperSets": "{count, plural, one{1 serie} other{{count} series}}",
+  "workoutWallpaperMoreExercises": "{count, plural, one{+1 ejercicio} other{+{count} ejercicios}}",
+  "workoutWallpaperHoursMinutes": "{hours} h {minutes} min",
+  "workoutWallpaperMinutes": "{minutes} min",
+  "workoutWallpaperSeconds": "{seconds} s",
+  "workoutWallpaperShare": "Compartir",
+  "workoutWallpaperDownload": "Descargar imagen",
+  "workoutWallpaperSaved": "Imagen guardada.",
+  "workoutWallpaperExportError": "No se pudo exportar la imagen. Intenta de nuevo.",
+  "@workoutWallpaperSets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@workoutWallpaperMoreExercises": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@workoutWallpaperHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@workoutWallpaperMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@workoutWallpaperSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "workoutHistoryCompleted": "Entrenamientos terminados",
+  "workoutHistoryMonthEmpty": "Aún no hay entrenamientos terminados en este mes.",
+  "workoutHistoryRoutineFallback": "Entrenamiento",
+  "workoutHistoryGenerateWallpaper": "Generar imagen del entrenamiento",
+  "workoutWallpaperQuotaRemaining": "{remaining} de {limit} generaciones disponibles este mes",
+  "workoutWallpaperQuotaExhausted": "Se agotaron las generaciones de este mes.",
+  "workoutWallpaperQuotaResets": "La cuota se reinicia el {date}.",
+  "workoutWallpaperQuotaUnavailable": "Conéctate a internet para comprobar la cuota de imágenes.",
+  "workoutWallpaperSyncRequired": "La imagen estará disponible cuando se sincronice el entrenamiento.",
+  "@workoutWallpaperQuotaRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@workoutWallpaperQuotaResets": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

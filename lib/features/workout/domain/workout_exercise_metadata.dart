@@ -4,6 +4,7 @@ class WorkoutExerciseMetadata {
     this.displayName,
     this.notes,
     this.imageUrl,
+    this.youtubeUrl,
     this.force,
     this.level,
     this.mechanic,
@@ -18,6 +19,7 @@ class WorkoutExerciseMetadata {
   final String? displayName;
   final String? notes;
   final String? imageUrl;
+  final String? youtubeUrl;
   final String? force;
   final String? level;
   final String? mechanic;

@@ -1,6 +1,7 @@
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import '../domain/notification_models.dart';
 import '../domain/notification_repository.dart';
+import 'notification_codec.dart';
 
 class GraphQlNotificationRemote implements NotificationRemote {
   GraphQlNotificationRemote(this.client);
@@ -19,6 +20,26 @@ class GraphQlNotificationRemote implements NotificationRemote {
       );
     } on Object catch (error) {
       throw mapNotificationError(error);
+    }
+  }
+
+  @override
+  Future<List<ReceivedNotification>> inbox(String accessToken) async {
+    final data = await _call(
+      'query MyNotifications { myNotifications { id type title body routineId createdAt } }',
+      const {},
+      accessToken,
+    );
+    try {
+      return (data['myNotifications'] as List)
+          .map(
+            (row) => NotificationCodec.readInboxItem(
+              Map<String, dynamic>.from(row as Map),
+            ),
+          )
+          .toList(growable: false);
+    } on Object {
+      throw const NotificationException(NotificationErrorCode.invalidResponse);
     }
   }
 
@@ -158,7 +179,11 @@ NotificationException mapNotificationError(Object e) {
   if (e is NotificationException) return e;
   int? status;
   if (e is GraphQlException && e.errors.isNotEmpty) {
-    final raw = e.errors.first.extensions['httpStatus'];
+    final extensions = e.errors.first.extensions;
+    if (extensions['code'] == 'NOTIFICATION_CONTENT_BLOCKED') {
+      return const NotificationException(NotificationErrorCode.contentBlocked);
+    }
+    final raw = extensions['httpStatus'];
     status = raw is num ? raw.toInt() : int.tryParse(raw?.toString() ?? '');
   }
   if (e is ApiClientException) {

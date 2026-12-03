@@ -1,4 +1,5 @@
 library;
+
 export 'src/organisms/gym_sync_status.dart';
 
 export 'src/molecules/gym_loading_status.dart';
@@ -33,3 +34,4 @@ export 'src/theme/app_spacing.dart';
 export 'src/theme/app_theme.dart';
 export 'src/molecules/gym_status_message.dart';
 export 'src/organisms/gym_action_status_card.dart';
+export 'src/organisms/gym_workout_wallpaper.dart';

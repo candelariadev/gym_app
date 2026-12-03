@@ -70,6 +70,7 @@ class TrainerClientDto {
       notes: _optionalString(json['notes']),
       status: _required(json, 'status'),
       createdAt: _date(json['createdAt']),
+      version: (json['version'] as num?)?.toInt(),
     );
   }
 
@@ -91,6 +92,7 @@ class TrainerClientDto {
     reps: (json['reps'] as num?)?.toInt(),
     restSeconds: (json['restSeconds'] as num?)?.toInt(),
     notes: _optionalString(json['notes']),
+    trainingMethodId: _optionalString(json['trainingMethodId']),
   );
 
   static String _required(Map<String, dynamic> json, String key) {

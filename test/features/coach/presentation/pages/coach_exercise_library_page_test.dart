@@ -33,9 +33,84 @@ void main() {
     expect(repository.lastRequest?.search, 'press');
     expect(repository.lastRequest?.page, 0);
   });
+
+  testWidgets('permite seleccionar varios ejercicios y devolverlos juntos', (
+    tester,
+  ) async {
+    final repository = _CatalogRepository();
+    List<ExerciseCatalogItem>? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                selected = await Navigator.of(context).push(
+                  MaterialPageRoute<List<ExerciseCatalogItem>>(
+                    builder: (_) => CoachExerciseLibraryPage(
+                      getExercisesUseCase: GetExercisesUseCase(repository),
+                      selectionMode: true,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Abrir catálogo'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir catálogo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exercise-selection-bench-press')));
+    await tester.tap(find.byKey(const Key('exercise-selection-squat')));
+    await tester.pump();
+
+    expect(find.text('2 seleccionados'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-exercise-selection')));
+    await tester.pumpAndSettle();
+
+    expect(selected?.map((item) => item.exerciseId), ['bench-press', 'squat']);
+  });
+
+  testWidgets('cierra el detalle antes de abrir el editor de video', (
+    tester,
+  ) async {
+    final repository = _CatalogRepository();
+    await tester.pumpWidget(
+      _host(const Locale('es'), repository, canManageVideos: true),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Press de banca').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Asignar video de YouTube'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Video de ejecución'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextFormField),
+      'https://youtu.be/abcdefghijk',
+    );
+    await tester.tap(find.text('Guardar video'));
+    await tester.pumpAndSettle();
+
+    expect(repository.updatedExerciseId, 'bench-press');
+    expect(repository.updatedYoutubeUrl, 'https://youtu.be/abcdefghijk');
+    expect(tester.takeException(), isNull);
+  });
 }
 
-Widget _host(Locale locale, ExerciseCatalogRepository repository) {
+Widget _host(
+  Locale locale,
+  ExerciseCatalogRepository repository, {
+  bool canManageVideos = false,
+}) {
   return MaterialApp(
     locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -43,13 +118,18 @@ Widget _host(Locale locale, ExerciseCatalogRepository repository) {
     theme: AppTheme.light(),
     home: CoachExerciseLibraryPage(
       getExercisesUseCase: GetExercisesUseCase(repository),
-      selectionMode: true,
+      updateExerciseVideoUseCase: canManageVideos
+          ? UpdateExerciseVideoUseCase(repository)
+          : null,
+      selectionMode: !canManageVideos,
     ),
   );
 }
 
 class _CatalogRepository implements ExerciseCatalogRepository {
   ExerciseCatalogRequest? lastRequest;
+  String? updatedExerciseId;
+  String? updatedYoutubeUrl;
 
   @override
   Future<ExerciseCatalogPage> getPage(ExerciseCatalogRequest request) async {
@@ -71,11 +151,51 @@ class _CatalogRepository implements ExerciseCatalogRepository {
           ),
           images: [],
         ),
+        ExerciseCatalogItem(
+          id: '2',
+          exerciseId: 'squat',
+          name: LocalizedValue(en: 'Squat', es: 'Sentadilla'),
+          level: 'beginner',
+          equipment: 'barbell',
+          category: 'strength',
+          primaryMuscles: ['quadriceps'],
+          secondaryMuscles: ['glutes'],
+          instructions: LocalizedStringList(
+            en: ['Bend your knees.'],
+            es: ['Flexiona las rodillas.'],
+          ),
+          images: [],
+        ),
       ],
       page: request.page,
       size: request.size,
-      total: 1,
+      total: 2,
       totalPages: 1,
+    );
+  }
+
+  @override
+  Future<ExerciseCatalogItem> updateVideo({
+    required String exerciseId,
+    required String? youtubeUrl,
+  }) async {
+    updatedExerciseId = exerciseId;
+    updatedYoutubeUrl = youtubeUrl;
+    return ExerciseCatalogItem(
+      id: '1',
+      exerciseId: exerciseId,
+      name: const LocalizedValue(en: 'Bench Press', es: 'Press de banca'),
+      level: 'intermediate',
+      equipment: 'barbell',
+      category: 'strength',
+      primaryMuscles: const ['chest'],
+      secondaryMuscles: const ['triceps'],
+      instructions: const LocalizedStringList(
+        en: ['Press the bar.'],
+        es: ['Empuja la barra.'],
+      ),
+      images: const [],
+      youtubeUrl: youtubeUrl,
     );
   }
 }

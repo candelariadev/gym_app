@@ -22,6 +22,11 @@ class FirebaseGoogleIdentityProvider implements ExternalIdentityProvider {
   final FirebaseAuth _firebaseAuth;
   final GoogleSignIn _googleSignIn;
 
+  String? emailForUser(String firebaseUid) {
+    final user = _firebaseAuth.currentUser;
+    return user?.uid == firebaseUid ? user?.email : null;
+  }
+
   @override
   Future<String> signInWithGoogle() async {
     final googleUser = await _googleSignIn.authenticate();
@@ -42,7 +47,9 @@ class FirebaseGoogleIdentityProvider implements ExternalIdentityProvider {
   @override
   Future<String> refreshIdToken() async {
     final token = await _firebaseAuth.currentUser?.getIdToken(true);
-    if (token == null || token.isEmpty) throw StateError('Firebase session is missing');
+    if (token == null || token.isEmpty) {
+      throw StateError('Firebase session is missing');
+    }
     return token;
   }
 

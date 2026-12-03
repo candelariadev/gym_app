@@ -138,6 +138,41 @@ class DurableNotificationsRepository implements NotificationsRepository {
   }
 
   @override
+  Future<List<ReceivedNotification>> cachedInbox() async {
+    final a = _session();
+    final section = await _read(a, _epoch);
+    try {
+      return (section['inbox'] as List? ?? const [])
+          .map(
+            (row) => NotificationCodec.readInboxItem(
+              Map<String, dynamic>.from(row as Map),
+            ),
+          )
+          .toList(growable: false);
+    } on Object {
+      throw const NotificationException(NotificationErrorCode.storage);
+    }
+  }
+
+  @override
+  Future<List<ReceivedNotification>> refreshInbox() async {
+    final a = _online(), epoch = _epoch;
+    final received = await remote.inbox(a.accessToken);
+    final distinct =
+        <String, ReceivedNotification>{
+          for (final item in received) item.id: item,
+        }.values.toList()..sort((a, b) {
+          final date = b.createdAt.compareTo(a.createdAt);
+          return date == 0 ? b.id.compareTo(a.id) : date;
+        });
+    final items = distinct.take(10).toList(growable: false);
+    await _write(a.scope, epoch, (section) {
+      section['inbox'] = items.map(NotificationCodec.writeInboxItem).toList();
+    });
+    return items;
+  }
+
+  @override
   Future<void> rememberConfirmed(ConfirmedRoutineTarget target) async {
     final a = _session(), epoch = _epoch;
     if (!a.isTrainer || !target.isValid) {

@@ -3,6 +3,8 @@ import 'notification_models.dart';
 abstract interface class NotificationsRepository {
   Stream<void> get changes;
   Future<List<RoutineNotification>> history();
+  Future<List<ReceivedNotification>> cachedInbox();
+  Future<List<ReceivedNotification>> refreshInbox();
   Future<void> rememberConfirmed(ConfirmedRoutineTarget target);
   Future<void> confirm(String targetKey, String language);
   Future<void> retry(String targetKey, {bool acknowledgeDuplicateRisk = false});
@@ -24,6 +26,7 @@ abstract interface class NotificationsRepository {
 }
 
 abstract interface class NotificationRemote {
+  Future<List<ReceivedNotification>> inbox(String accessToken);
   Future<RemoteNotification> notify(
     ConfirmedRoutineTarget target,
     String language,

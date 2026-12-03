@@ -10,6 +10,8 @@ class WorkoutGraphQlDataSource {
     query MyWorkouts($activeOnly: Boolean) {
       myWorkouts(activeOnly: $activeOnly) {
         routineId
+        callerId
+        version
         userId
         name
         status
@@ -26,6 +28,7 @@ class WorkoutGraphQlDataSource {
             reps
             restSeconds
             notes
+            trainingMethodId
           }
         }
       }
@@ -50,6 +53,7 @@ class WorkoutGraphQlDataSource {
           plannedSets
           plannedReps
           plannedRestSeconds
+          trainingMethodId
           sets { setNumber weightKg reps restSeconds durationSeconds completed }
         }
       }
@@ -74,6 +78,7 @@ class WorkoutGraphQlDataSource {
           plannedSets
           plannedReps
           plannedRestSeconds
+          trainingMethodId
           sets { setNumber weightKg reps restSeconds durationSeconds completed }
         }
       }
@@ -126,6 +131,47 @@ class WorkoutGraphQlDataSource {
   ''';
 
   final GraphQlClient _client;
+
+  Future<Map<String, dynamic>> update(
+    String routineId,
+    int? version,
+    AssignWorkoutCommand command,
+    String token,
+  ) async {
+    final data = await _client.execute(
+      document:
+          r'''mutation UpdateWorkout($id: ID!, $version: Int, $input: AssignWorkoutInput!) {
+        updateWorkout(routineId: $id, version: $version, input: $input) {
+          routineId callerId userId name status version startDate endDate durationWeeks notes
+          days { day exercises { exerciseId sets reps restSeconds notes trainingMethodId } }
+        }
+      }''',
+      accessToken: token,
+      variables: {
+        'id': routineId,
+        'version': version,
+        'input': _input(command),
+      },
+    );
+    final raw = data['updateWorkout'];
+    if (raw is! Map<String, dynamic>) {
+      throw const FormatException('updateWorkout');
+    }
+    return raw;
+  }
+
+  Future<void> delete(String routineId, int? version, String token) async {
+    final data = await _client.execute(
+      document: r'''mutation DeleteWorkout($id: ID!, $version: Int) {
+        deleteWorkout(routineId: $id, version: $version)
+      }''',
+      accessToken: token,
+      variables: {'id': routineId, 'version': version},
+    );
+    if (data['deleteWorkout'] != true) {
+      throw const FormatException('deleteWorkout');
+    }
+  }
 
   Future<Map<String, dynamic>> assign({
     required AssignWorkoutCommand command,
@@ -245,6 +291,8 @@ class WorkoutGraphQlDataSource {
                     'reps': exercise.reps,
                     'restSeconds': exercise.restSeconds,
                     'notes': exercise.notes,
+                    if (exercise.trainingMethodId != null)
+                      'trainingMethodId': exercise.trainingMethodId,
                   },
                 )
                 .toList(growable: false),

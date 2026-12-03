@@ -3,6 +3,8 @@ import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/connectivity/internet_availability_controller.dart';
+import '../../../../shared/presentation/widgets/exercise_youtube_player.dart';
 import '../controllers/exercise_catalog_controller.dart';
 import '../localization/exercise_catalog_localizations.dart';
 
@@ -10,12 +12,14 @@ class CoachExerciseLibraryPage extends StatefulWidget {
   const CoachExerciseLibraryPage({
     super.key,
     required this.getExercisesUseCase,
+    this.updateExerciseVideoUseCase,
     this.selectionMode = false,
   });
 
   static const routeName = '/coach/exercise-library';
 
   final GetExercisesUseCase getExercisesUseCase;
+  final UpdateExerciseVideoUseCase? updateExerciseVideoUseCase;
   final bool selectionMode;
 
   @override
@@ -26,6 +30,7 @@ class CoachExerciseLibraryPage extends StatefulWidget {
 class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
   late final ExerciseCatalogController _controller;
   final TextEditingController _searchController = TextEditingController();
+  final Map<String, ExerciseCatalogItem> _selectedExercises = {};
 
   @override
   void initState() {
@@ -47,6 +52,23 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.exerciseCatalogTitle)),
+      bottomNavigationBar: widget.selectionMode
+          ? SafeArea(
+              minimum: const EdgeInsets.all(AppSpacing.medium),
+              child: FilledButton.icon(
+                key: const Key('confirm-exercise-selection'),
+                onPressed: _selectedExercises.isEmpty
+                    ? null
+                    : () => Navigator.of(
+                        context,
+                      ).pop(_selectedExercises.values.toList(growable: false)),
+                icon: const Icon(Icons.playlist_add_check_rounded),
+                label: Text(
+                  l10n.addSelectedExercises(_selectedExercises.length),
+                ),
+              ),
+            )
+          : null,
       body: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) => Column(
@@ -100,6 +122,16 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
                     l10n.exerciseResultsCount(_controller.total),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  if (widget.selectionMode) ...[
+                    const SizedBox(width: AppSpacing.small),
+                    Text(
+                      l10n.selectedExercisesCount(_selectedExercises.length),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   if (_controller.hasActiveFilters)
                     TextButton(
@@ -154,13 +186,17 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
               return _PaginationFooter(controller: _controller);
             }
             final exercise = _controller.items[index];
+            final selected = _selectedExercises.containsKey(
+              exercise.exerciseId,
+            );
             return Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.small),
               child: _ExerciseCatalogCard(
                 exercise: exercise,
+                selected: selected,
                 onDetails: () => _showDetails(context, exercise),
-                onAdd: widget.selectionMode
-                    ? () => Navigator.of(context).pop(exercise)
+                onToggle: widget.selectionMode
+                    ? () => _toggleSelection(exercise)
                     : null,
               ),
             );
@@ -168,6 +204,16 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
         ),
       ),
     );
+  }
+
+  void _toggleSelection(ExerciseCatalogItem exercise) {
+    setState(() {
+      if (_selectedExercises.containsKey(exercise.exerciseId)) {
+        _selectedExercises.remove(exercise.exerciseId);
+      } else {
+        _selectedExercises[exercise.exerciseId] = exercise;
+      }
+    });
   }
 
   Future<void> _showFilters(BuildContext context) async {
@@ -286,7 +332,7 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
   Future<void> _showDetails(
     BuildContext context,
     ExerciseCatalogItem exercise,
-  ) {
+  ) async {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final instructions = exercise.instructions.resolve(language);
@@ -296,7 +342,7 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
       language: language,
       exercise: exercise,
     );
-    return showModalBottomSheet<ExerciseCatalogItem>(
+    final action = await showModalBottomSheet<_ExerciseDetailAction>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(
@@ -337,32 +383,192 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
               const SizedBox(height: AppSpacing.large),
               if (widget.selectionMode)
                 FilledButton.icon(
-                  onPressed: () => Navigator.of(context).pop(exercise),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.commonAdd),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pop(_ExerciseDetailAction.toggleSelection),
+                  icon: Icon(
+                    _selectedExercises.containsKey(exercise.exerciseId)
+                        ? Icons.remove_circle_outline_rounded
+                        : Icons.add_rounded,
+                  ),
+                  label: Text(
+                    _selectedExercises.containsKey(exercise.exerciseId)
+                        ? l10n.removeSelectionAction
+                        : l10n.commonAdd,
+                  ),
                 ),
+              if (exercise.youtubeUrl?.isNotEmpty == true &&
+                  InternetAvailabilityScope.isOnline(context)) ...[
+                const SizedBox(height: AppSpacing.small),
+                OutlinedButton.icon(
+                  onPressed: () => showExerciseYoutubePlayer(
+                    context,
+                    youtubeUrl: exercise.youtubeUrl!,
+                  ),
+                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  label: Text(l10n.exerciseVideoPlay),
+                ),
+              ],
+              if (widget.updateExerciseVideoUseCase != null) ...[
+                const SizedBox(height: AppSpacing.small),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pop(_ExerciseDetailAction.editVideo),
+                  icon: const Icon(Icons.video_settings_outlined),
+                  label: Text(
+                    exercise.youtubeUrl?.isNotEmpty == true
+                        ? l10n.exerciseVideoEdit
+                        : l10n.exerciseVideoAssign,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
-    ).then((selected) {
-      if (selected != null && mounted) {
-        Navigator.of(this.context).pop(selected);
+    );
+    if (!mounted || action == null) return;
+
+    switch (action) {
+      case _ExerciseDetailAction.toggleSelection:
+        _toggleSelection(exercise);
+      case _ExerciseDetailAction.editVideo:
+        // Let the modal route finish detaching its inherited dependencies
+        // before mounting a dialog on the page Navigator.
+        await WidgetsBinding.instance.endOfFrame;
+        if (mounted) await _editExerciseVideo(exercise);
+    }
+  }
+
+  Future<void> _editExerciseVideo(ExerciseCatalogItem exercise) async {
+    final updater = widget.updateExerciseVideoUseCase;
+    if (updater == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _ExerciseVideoEditorDialog(initialUrl: exercise.youtubeUrl ?? ''),
+    );
+    if (value == null || !mounted) return;
+    try {
+      final updated = await updater(
+        exerciseId: exercise.exerciseId,
+        youtubeUrl: value,
+      );
+      _controller.replaceItem(updated);
+      if (_selectedExercises.containsKey(updated.exerciseId)) {
+        setState(() => _selectedExercises[updated.exerciseId] = updated);
       }
-    });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            value.isEmpty ? l10n.exerciseVideoRemoved : l10n.exerciseVideoSaved,
+          ),
+        ),
+      );
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.exerciseVideoSaveError)));
+    }
+  }
+}
+
+enum _ExerciseDetailAction { toggleSelection, editVideo }
+
+class _ExerciseVideoEditorDialog extends StatefulWidget {
+  const _ExerciseVideoEditorDialog({required this.initialUrl});
+
+  final String initialUrl;
+
+  @override
+  State<_ExerciseVideoEditorDialog> createState() =>
+      _ExerciseVideoEditorDialogState();
+}
+
+class _ExerciseVideoEditorDialogState
+    extends State<_ExerciseVideoEditorDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialUrl);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.exerciseVideoTitle),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          keyboardType: TextInputType.url,
+          decoration: InputDecoration(
+            labelText: l10n.exerciseVideoUrlLabel,
+            hintText: 'https://www.youtube.com/watch?v=...',
+            helperText: l10n.exerciseVideoUrlHelp,
+          ),
+          validator: (raw) {
+            final normalized = raw?.trim() ?? '';
+            if (normalized.isEmpty) return null;
+            final uri = Uri.tryParse(normalized);
+            final host = uri?.host.toLowerCase();
+            if (uri?.scheme != 'https' ||
+                !const {
+                  'youtube.com',
+                  'www.youtube.com',
+                  'm.youtube.com',
+                  'youtu.be',
+                }.contains(host)) {
+              return l10n.exerciseVideoInvalid;
+            }
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() != true) return;
+            Navigator.of(context).pop(_controller.text.trim());
+          },
+          child: Text(l10n.exerciseVideoSave),
+        ),
+      ],
+    );
   }
 }
 
 class _ExerciseCatalogCard extends StatelessWidget {
   const _ExerciseCatalogCard({
     required this.exercise,
+    required this.selected,
     required this.onDetails,
-    this.onAdd,
+    this.onToggle,
   });
 
   final ExerciseCatalogItem exercise;
+  final bool selected;
   final VoidCallback onDetails;
-  final VoidCallback? onAdd;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -383,7 +589,9 @@ class _ExerciseCatalogCard extends StatelessWidget {
     final initial = name.isEmpty ? '?' : name.characters.first;
     return GymSurface(
       elevation: GymSurfaceElevation.none,
-      borderColor: Theme.of(context).colorScheme.outlineVariant,
+      borderColor: selected
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.outlineVariant,
       child: InkWell(
         onTap: onDetails,
         child: Column(
@@ -391,10 +599,7 @@ class _ExerciseCatalogCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                _ExerciseImageAvatar(
-                  imageUrl: imageUrl,
-                  fallback: initial,
-                ),
+                _ExerciseImageAvatar(imageUrl: imageUrl, fallback: initial),
                 const SizedBox(width: AppSpacing.small),
                 Expanded(
                   child: Text(
@@ -404,12 +609,19 @@ class _ExerciseCatalogCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onAdd != null)
+                if (onToggle != null)
                   IconButton(
-                    tooltip: l10n.commonAdd,
-                    onPressed: onAdd,
-                    icon: const Icon(Icons.add_circle_outline_rounded),
-                ),
+                    key: Key('exercise-selection-${exercise.exerciseId}'),
+                    tooltip: selected
+                        ? l10n.removeSelectionAction
+                        : l10n.commonAdd,
+                    onPressed: onToggle,
+                    icon: Icon(
+                      selected
+                          ? Icons.check_circle_rounded
+                          : Icons.add_circle_outline_rounded,
+                    ),
+                  ),
               ],
             ),
             if (metadata.isNotEmpty) ...[
@@ -434,10 +646,7 @@ class _ExerciseCatalogCard extends StatelessWidget {
 }
 
 class _ExerciseImageAvatar extends StatelessWidget {
-  const _ExerciseImageAvatar({
-    this.imageUrl,
-    required this.fallback,
-  });
+  const _ExerciseImageAvatar({this.imageUrl, required this.fallback});
 
   final String? imageUrl;
   final String fallback;
@@ -545,14 +754,8 @@ List<_Attribute> _buildExerciseMetadata({
     }
   }
 
-  addIfNotEmpty(
-    l10n.exerciseLevelLabel,
-    exercise.level,
-  );
-  addIfNotEmpty(
-    l10n.exerciseCategoryLabel,
-    exercise.category,
-  );
+  addIfNotEmpty(l10n.exerciseLevelLabel, exercise.level);
+  addIfNotEmpty(l10n.exerciseCategoryLabel, exercise.category);
 
   if (language == 'es') {
     addIfNotEmpty('Fuerza', exercise.force);

@@ -27,6 +27,8 @@ void main() {
     await tester.tap(find.text('Trainer Demo'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Trainer Demo'), findsNWidgets(2));
+    expect(find.text('Usuario'), findsNothing);
     expect(find.text('Entrenador de fuerza'), findsOneWidget);
     expect(find.text('NSCA'), findsOneWidget);
     expect(find.text('3 años'), findsOneWidget);
@@ -58,7 +60,6 @@ class _TrainerRepository implements AdvisedTrainerRepository {
   @override
   Future<List<AdvisedTrainer>> getTrainers() async => const [
     AdvisedTrainer(
-      user: 'trainerdemo_bd365a',
       name: 'Trainer Demo',
       email: '',
       plan: 'FREE',

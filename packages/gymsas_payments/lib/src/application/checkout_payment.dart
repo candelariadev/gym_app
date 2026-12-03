@@ -16,6 +16,12 @@ class CheckoutPayment {
       request,
       idempotencyKey: _newIdempotencyKey(),
     );
-    return _gateway.checkout(session);
+    final result = await _gateway.checkout(session);
+    return PaymentResult(
+      outcome: result.outcome,
+      providerStatus: result.providerStatus,
+      message: result.message,
+      checkoutId: session.id,
+    );
   }
 }
