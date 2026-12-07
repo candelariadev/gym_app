@@ -15,6 +15,8 @@ class AuthTokenClaims {
     this.authProvider,
     this.accountType,
     this.plan,
+    this.tenantAccessEndsAt,
+    this.mustChangePassword = false,
   });
 
   final String ownerId;
@@ -26,6 +28,8 @@ class AuthTokenClaims {
   final String? authProvider;
   final String? accountType;
   final String? plan;
+  final DateTime? tenantAccessEndsAt;
+  final bool mustChangePassword;
 }
 
 class JwtClaimsMapper {
@@ -49,6 +53,10 @@ class JwtClaimsMapper {
         authProvider: json['authProvider'] as String?,
         accountType: json['accountType'] as String?,
         plan: json['plan'] as String?,
+        tenantAccessEndsAt: DateTime.tryParse(
+          json['tenantAccessEndsAt'] as String? ?? '',
+        ),
+        mustChangePassword: json['tokenType'] == 'PASSWORD_CHANGE_TOKEN',
       );
     } on FormatException {
       throw const AuthException(AuthErrorCode.invalidSession);

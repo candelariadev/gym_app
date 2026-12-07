@@ -53,6 +53,36 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  Future<bool> completeRequiredPasswordChange(
+    String challengeToken,
+    String newPassword,
+  ) async {
+    try {
+      return await _dataSource.completeRequiredPasswordChange(
+        challengeToken,
+        newPassword,
+      );
+    } on Object catch (error) {
+      throw _errorMapper.from(error);
+    }
+  }
+
+  Future<bool> changeMyPassword(
+    String accessToken,
+    String currentPassword,
+    String newPassword,
+  ) async {
+    try {
+      return await _dataSource.changeMyPassword(
+        accessToken,
+        currentPassword,
+        newPassword,
+      );
+    } on Object catch (error) {
+      throw _errorMapper.from(error);
+    }
+  }
+
   AuthSession _toSession(TokenDto token) {
     final claims = _claimsMapper.fromToken(token.token);
     return AuthSession(
@@ -69,6 +99,8 @@ class AuthRepositoryImpl implements AuthRepository {
       authProvider: claims.authProvider,
       accountType: claims.accountType,
       plan: claims.plan,
+      tenantAccessEndsAt: claims.tenantAccessEndsAt,
+      mustChangePassword: claims.mustChangePassword,
     );
   }
 }

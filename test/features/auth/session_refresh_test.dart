@@ -34,6 +34,148 @@ void main() {
     expect(sessions.value?.accessToken, 'new-token');
   });
 
+  test(
+    'restaura la sesión local mientras las consultas esperan la renovación',
+    () async {
+      final current = _session('expired-token', expired: true);
+      final sessions = _MemorySessions(current);
+      final auth = _RefreshAuthRepository();
+      final controller = _controller(sessions, auth);
+      addTearDown(controller.dispose);
+
+      final ready = Completer<void>();
+      controller.addListener(() {
+        if (!controller.isRestoring && !ready.isCompleted) ready.complete();
+      });
+      final restoration = controller.restore();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ready.isCompleted, isTrue);
+      expect(controller.session, same(current));
+      expect(auth.refreshCalls, 1);
+      expect(auth.result.isCompleted, isFalse);
+
+      final request = controller.resolveAccessToken(false, null);
+      auth.result.complete(_session('fresh-token'));
+      expect(await request, 'fresh-token');
+      await restoration;
+      expect(auth.refreshCalls, 1);
+      expect(sessions.value?.accessToken, 'fresh-token');
+    },
+  );
+
+  test('un rechazo definitivo devuelve al inicio de sesión', () async {
+    final sessions = _MemorySessions(_session('expired-token', expired: true));
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth);
+    addTearDown(controller.dispose);
+
+    final restoration = controller.restore();
+    await Future<void>.delayed(Duration.zero);
+    auth.result.completeError(
+      const AuthException(AuthErrorCode.invalidSession),
+    );
+    await restoration;
+
+    expect(controller.session, isNull);
+    expect(sessions.value, isNull);
+  });
+
+  test('no restaura tokens si se cerró sesión durante la renovación', () async {
+    final sessions = _MemorySessions(_session('expired-token', expired: true));
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth);
+    addTearDown(controller.dispose);
+
+    final restoration = controller.restore();
+    await Future<void>.delayed(Duration.zero);
+    await controller.logout();
+    auth.result.complete(_session('fresh-token'));
+    await restoration;
+
+    expect(controller.session, isNull);
+    expect(sessions.value, isNull);
+  });
+
+  test('no abre el panel si vencieron ambos tokens', () async {
+    final sessions = _MemorySessions(
+      _session('expired-token', expired: true, refreshExpired: true),
+    );
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth);
+    addTearDown(controller.dispose);
+    controller.addListener(() {
+      if (!controller.isRestoring) expect(controller.session, isNull);
+    });
+
+    await controller.restore();
+
+    expect(auth.refreshCalls, 0);
+    expect(controller.isRestoring, isFalse);
+    expect(sessions.value, isNull);
+  });
+
+  test('bloquea un contrato vencido al restaurar la sesión local', () async {
+    final now = DateTime.now();
+    final sessions = _MemorySessions(
+      _session('access-token', tenantAccessEndsAt: now),
+    );
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth, now: () => now);
+    addTearDown(controller.dispose);
+
+    await controller.restore();
+
+    expect(controller.session, isNull);
+    expect(sessions.value, isNull);
+    expect(auth.refreshCalls, 0);
+  });
+
+  testWidgets('cierra la sesión justo al vencer, incluso sin consultas', (
+    tester,
+  ) async {
+    var now = DateTime.now();
+    final deadline = now.add(const Duration(seconds: 5));
+    final current = _session('access-token', tenantAccessEndsAt: deadline);
+    final sessions = _MemorySessions(current);
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth, now: () => now);
+    addTearDown(controller.dispose);
+    controller.authenticated(current);
+
+    now = deadline.subtract(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 4));
+    expect(controller.session, same(current));
+
+    now = deadline;
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(controller.session, isNull);
+    expect(sessions.value, isNull);
+    expect(auth.refreshCalls, 0);
+  });
+
+  test(
+    'cierra una sesión anterior si el Core reporta el contrato vencido',
+    () async {
+      final current = _session('access-token');
+      final sessions = _MemorySessions(current);
+      final auth = _RefreshAuthRepository();
+      final controller = _controller(sessions, auth);
+      addTearDown(controller.dispose);
+      controller.authenticated(current);
+
+      final refresh = controller.resolveAccessToken(true, current.accessToken);
+      auth.result.completeError(
+        const AuthException(AuthErrorCode.tenantAccessExpired),
+      );
+
+      expect(await refresh, isNull);
+      expect(controller.session, isNull);
+      expect(sessions.value, isNull);
+    },
+  );
+
   test('no vuelve a refrescar si otro request ya renovó el token', () async {
     final current = _session('old-token');
     final sessions = _MemorySessions(current);
@@ -55,11 +197,34 @@ void main() {
   });
 }
 
-AuthSession _session(String accessToken) => AuthSession(
+SessionController _controller(
+  _MemorySessions sessions,
+  _RefreshAuthRepository auth, {
+  DateTime Function()? now,
+}) => SessionController(
+  now: now,
+  sessionRepository: sessions,
+  logoutUseCase: LogoutUseCase(sessions),
+  refreshSessionUseCase: RefreshSessionUseCase(
+    authRepository: auth,
+    sessionRepository: sessions,
+  ),
+  trace: const NoopApiTrace(),
+);
+
+AuthSession _session(
+  String accessToken, {
+  bool expired = false,
+  bool refreshExpired = false,
+  DateTime? tenantAccessEndsAt,
+}) => AuthSession(
+  tenantAccessEndsAt: tenantAccessEndsAt,
   accessToken: accessToken,
-  accessTokenExpiresAt: DateTime.now().add(const Duration(hours: 1)),
+  accessTokenExpiresAt: DateTime.now().add(Duration(hours: expired ? -1 : 1)),
   refreshToken: 'refresh-token',
-  refreshTokenExpiresAt: DateTime.now().add(const Duration(days: 1)),
+  refreshTokenExpiresAt: DateTime.now().add(
+    Duration(days: refreshExpired ? -1 : 1),
+  ),
   ownerId: 'tenant-1',
   user: 'client-1',
   role: UserRole.advised,

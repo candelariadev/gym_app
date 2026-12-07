@@ -3,7 +3,7 @@ import '../../../workout/presentation/widgets/training_method_caption.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart'
-    show WorkoutManagementPort;
+    show WorkoutManagementPort, WorkoutSetTarget;
 
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/routine_builder_models.dart';
@@ -207,7 +207,12 @@ class _RoutineDay extends StatelessWidget {
               setsLabel: l10n.setsLabel,
               setsValue: entry.$2.sets?.toString() ?? l10n.metricUnavailable,
               repsLabel: l10n.repsLabel,
-              repsValue: entry.$2.reps?.toString() ?? l10n.metricUnavailable,
+              repsValue: entry.$2.seriesTargets.isEmpty
+                  ? entry.$2.reps?.toString() ?? l10n.metricUnavailable
+                  : WorkoutSetTarget.repetitionRange(
+                      entry.$2.seriesTargets,
+                      entry.$2.reps,
+                    ),
               restLabel: l10n.restLabel,
               restValue: entry.$2.restSeconds == null
                   ? l10n.metricUnavailable

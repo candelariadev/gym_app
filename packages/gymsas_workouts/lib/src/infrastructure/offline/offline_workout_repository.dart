@@ -364,6 +364,8 @@ class OfflineWorkoutRepository
                 plannedReps: e.reps,
                 plannedRestSeconds: e.restSeconds,
                 trainingMethodId: e.trainingMethodId,
+                seriesTargets: e.seriesTargets,
+                methodSettings: e.methodSettings,
               ),
             )
             .toList(),

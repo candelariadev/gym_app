@@ -150,10 +150,11 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
 
   Widget _buildContent(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (_controller.isLoading && _controller.items.isEmpty) {
+    final items = _controller.items;
+    if (_controller.isLoading && items.isEmpty) {
       return Center(child: GymLoadingStatus(label: l10n.loadingData));
     }
-    if (_controller.errorCode != null && _controller.items.isEmpty) {
+    if (_controller.errorCode != null && items.isEmpty) {
       return _CatalogMessage(
         icon: Icons.cloud_off_rounded,
         title: l10n.exerciseCatalogError(_controller.errorCode!),
@@ -161,7 +162,7 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
         onAction: _controller.retry,
       );
     }
-    if (_controller.items.isEmpty) {
+    if (items.isEmpty) {
       return _CatalogMessage(
         icon: Icons.search_off_rounded,
         title: l10n.exerciseEmptyTitle,
@@ -180,12 +181,12 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
         },
         child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          itemCount: _controller.items.length + 1,
+          itemCount: items.length + 1,
           itemBuilder: (context, index) {
-            if (index == _controller.items.length) {
+            if (index == items.length) {
               return _PaginationFooter(controller: _controller);
             }
-            final exercise = _controller.items[index];
+            final exercise = items[index];
             final selected = _selectedExercises.containsKey(
               exercise.exerciseId,
             );
@@ -663,6 +664,7 @@ class _ExerciseImageAvatar extends StatelessWidget {
         imageUrl!,
         width: 40,
         height: 40,
+        cacheWidth: (40 * MediaQuery.devicePixelRatioOf(context)).ceil(),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => CircleAvatar(child: Text(fallback)),
         loadingBuilder: (_, child, loadingProgress) {

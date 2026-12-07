@@ -1,3 +1,5 @@
+import '../workout_method_setting_codec.dart';
+import '../workout_set_target_codec.dart';
 import '../../domain/entities/workout.dart';
 import '../../domain/entities/workout_day.dart';
 import '../../domain/entities/workout_day_plan.dart';
@@ -35,6 +37,14 @@ abstract final class WorkoutLocalCodec {
                     'rest': e.restSeconds,
                     'notes': e.notes,
                     'method': e.trainingMethodId,
+                    if (e.methodSettings.isNotEmpty)
+                      'methodSettings': e.methodSettings
+                          .map(WorkoutMethodSettingCodec.write)
+                          .toList(),
+                    if (e.seriesTargets.isNotEmpty)
+                      'targets': e.seriesTargets
+                          .map(WorkoutSetTargetCodec.write)
+                          .toList(),
                   },
                 )
                 .toList(),
@@ -68,6 +78,8 @@ abstract final class WorkoutLocalCodec {
             restSeconds: e['rest'] as int,
             notes: e['notes'] as String?,
             trainingMethodId: e['method'] as String?,
+            seriesTargets: WorkoutSetTargetCodec.read(e['targets']),
+            methodSettings: WorkoutMethodSettingCodec.read(e['methodSettings']),
           );
         }).toList(),
       );
@@ -76,6 +88,7 @@ abstract final class WorkoutLocalCodec {
   static Map<String, dynamic> set(WorkoutSet s) => {
     'number': s.setNumber,
     'weight': s.weightKg,
+    if (s.chainWeightKg != null) 'chainWeight': s.chainWeightKg,
     'reps': s.reps,
     'rest': s.restSeconds,
     'duration': s.durationSeconds,
@@ -87,6 +100,7 @@ abstract final class WorkoutLocalCodec {
     return WorkoutSet(
       setNumber: s['number'] as int,
       weightKg: (s['weight'] as num?)?.toDouble(),
+      chainWeightKg: (s['chainWeight'] as num?)?.toDouble(),
       reps: reps,
       restSeconds: s['rest'] as int?,
       durationSeconds: duration,
@@ -114,6 +128,14 @@ abstract final class WorkoutLocalCodec {
             'reps': e.plannedReps,
             'rest': e.plannedRestSeconds,
             'method': e.trainingMethodId,
+            if (e.methodSettings.isNotEmpty)
+              'methodSettings': e.methodSettings
+                  .map(WorkoutMethodSettingCodec.write)
+                  .toList(),
+            if (e.seriesTargets.isNotEmpty)
+              'targets': e.seriesTargets
+                  .map(WorkoutSetTargetCodec.write)
+                  .toList(),
             'recorded': e.sets.map(set).toList(),
             'done': e.isCompleted,
           },
@@ -140,6 +162,8 @@ abstract final class WorkoutLocalCodec {
         plannedReps: e['reps'] as int?,
         plannedRestSeconds: e['rest'] as int?,
         trainingMethodId: e['method'] as String?,
+        seriesTargets: WorkoutSetTargetCodec.read(e['targets']),
+        methodSettings: WorkoutMethodSettingCodec.read(e['methodSettings']),
         sets: sets,
         isCompleted:
             e['done'] == true &&

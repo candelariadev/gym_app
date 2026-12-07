@@ -26,7 +26,7 @@ class ExerciseCatalogController extends ChangeNotifier {
   bool _isLoadingMore = false;
   bool _isDisposed = false;
 
-  List<ExerciseCatalogItem> get items => List.unmodifiable(_items);
+  List<ExerciseCatalogItem> get items => _items;
   ExerciseCatalogRequest get filters => _request;
   ExerciseCatalogErrorCode? get errorCode => _errorCode;
   int get total => _total;
@@ -87,7 +87,7 @@ class ExerciseCatalogController extends ChangeNotifier {
     if (index < 0) return;
     final next = [..._items];
     next[index] = updated;
-    _items = next;
+    _items = List.unmodifiable(next);
     _notify();
   }
 
@@ -110,10 +110,13 @@ class ExerciseCatalogController extends ChangeNotifier {
       final page = await _getExercises(target);
       if (_isDisposed || generation != _generation) return;
       if (reset) {
-        _items = page.items;
+        _items = List.unmodifiable(page.items);
       } else {
         final seen = _items.map((item) => item.id).toSet();
-        _items = [..._items, ...page.items.where((item) => seen.add(item.id))];
+        _items = List.unmodifiable([
+          ..._items,
+          ...page.items.where((item) => seen.add(item.id)),
+        ]);
       }
       _request = target.copyWith(page: page.page);
       _total = page.total;

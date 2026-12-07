@@ -15,7 +15,11 @@ class LoginUseCase {
 
   Future<AuthSession> call(AuthCredentials credentials) async {
     final session = await _authRepository.login(credentials);
-    await _sessionRepository.save(session);
+    if (session.mustChangePassword) {
+      await _sessionRepository.clear();
+    } else {
+      await _sessionRepository.save(session);
+    }
     return session;
   }
 }

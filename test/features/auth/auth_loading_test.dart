@@ -114,6 +114,59 @@ void main() {
     expect(find.text('Usuario o contraseña incorrectos'), findsOneWidget);
   });
 
+  testWidgets('pide cambiar la clave antes de abrir la sesión', (tester) async {
+    final harness = _Harness();
+    addTearDown(harness.dispose);
+    (String, String)? submission;
+    await tester.pumpWidget(
+      harness.app(
+        onPasswordChange: (token, password) async {
+          submission = (token, password);
+          return true;
+        },
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField).at(0), 'tester');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Temporary9!');
+    await tester.tap(find.text('Iniciar sesión'));
+    harness.password.result.complete(
+      AuthSession(
+        accessToken: 'fixture-challenge',
+        accessTokenExpiresAt: DateTime.utc(2030),
+        refreshToken: '',
+        refreshTokenExpiresAt: DateTime.utc(2030),
+        ownerId: 'gym',
+        user: 'tester',
+        role: UserRole.advised,
+        mustChangePassword: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Actualiza tu contraseña'), findsOneWidget);
+    expect(harness.sessions.saveCalls, 0);
+    expect(harness.authenticated, isNull);
+    await tester.enterText(find.byType(TextFormField).at(0), 'Updated9!');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Wrong9!');
+    await tester.tap(find.text('Guardar contraseña'));
+    await tester.pumpAndSettle();
+    expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+    expect(submission, isNull);
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'Updated9!');
+    await tester.tap(find.text('Guardar contraseña'));
+    await tester.pumpAndSettle();
+    expect(submission, ('fixture-challenge', 'Updated9!'));
+    expect(find.text('Iniciar sesión'), findsOneWidget);
+    expect(
+      find.text(
+        'Contraseña actualizada. Inicia sesión con tu nueva contraseña.',
+      ),
+      findsOneWidget,
+    );
+    expect(harness.authenticated, isNull);
+  });
+
   testWidgets('el loader de Google se localiza en ingles', (tester) async {
     final harness = _Harness();
     addTearDown(harness.dispose);
@@ -208,13 +261,17 @@ class _Harness {
   );
   AuthSession? authenticated;
 
-  Widget app({Locale locale = const Locale('es')}) => MaterialApp(
+  Widget app({
+    Locale locale = const Locale('es'),
+    Future<bool> Function(String, String)? onPasswordChange,
+  }) => MaterialApp(
     locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: LoginPage(
       controller: login,
       federatedController: federated,
+      completeRequiredPasswordChange: onPasswordChange,
       onAuthenticated: (session) => authenticated = session,
     ),
   );

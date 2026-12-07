@@ -102,6 +102,7 @@ class FederatedAuthRepositoryImpl implements FederatedAuthRepository {
         authProvider: claims.authProvider,
         accountType: claims.accountType,
         plan: claims.plan,
+        tenantAccessEndsAt: claims.tenantAccessEndsAt,
       );
     }
     return FederatedAuthFlow(

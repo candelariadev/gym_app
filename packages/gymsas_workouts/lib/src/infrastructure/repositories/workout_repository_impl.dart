@@ -1,3 +1,5 @@
+import '../workout_method_setting_codec.dart';
+import '../workout_set_target_codec.dart';
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import '../../domain/entities/session_performance.dart';
 
@@ -376,6 +378,10 @@ class WorkoutRepositoryImpl
               restSeconds: restSeconds,
               notes: entry['notes'] is String ? entry['notes'] as String : null,
               trainingMethodId: _readString(entry['trainingMethodId']),
+              seriesTargets: WorkoutSetTargetCodec.read(entry['seriesTargets']),
+              methodSettings: WorkoutMethodSettingCodec.read(
+                entry['methodSettings'],
+              ),
             ),
           );
         }
@@ -429,12 +435,19 @@ class WorkoutRepositoryImpl
           plannedReps: _readInt(rawExercise['plannedReps']),
           plannedRestSeconds: _readInt(rawExercise['plannedRestSeconds']),
           trainingMethodId: _readString(rawExercise['trainingMethodId']),
+          seriesTargets: WorkoutSetTargetCodec.read(
+            rawExercise['seriesTargets'],
+          ),
+          methodSettings: WorkoutMethodSettingCodec.read(
+            rawExercise['methodSettings'],
+          ),
           sets: (rawExercise['sets'] as List? ?? const [])
               .map((raw) {
                 final set = raw as Map<String, dynamic>;
                 return WorkoutSet(
                   setNumber: _readInt(set['setNumber']) ?? 0,
                   weightKg: (set['weightKg'] as num?)?.toDouble(),
+                  chainWeightKg: (set['chainWeightKg'] as num?)?.toDouble(),
                   reps: _readInt(set['reps']),
                   restSeconds: _readInt(set['restSeconds']),
                   durationSeconds: _readInt(set['durationSeconds']),

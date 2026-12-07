@@ -13,6 +13,7 @@ void main() {
           'user': 'coach_demo',
           'role': 'TRAINER',
           'source': 'MOBILE_APP',
+          'tenantAccessEndsAt': '2030-02-01T00:00:00-06:00',
         }),
       ),
     );
@@ -24,6 +25,7 @@ void main() {
     expect(claims.user, 'coach_demo');
     expect(claims.role, UserRole.trainer);
     expect(claims.source, UserSource.mobileApp);
+    expect(claims.tenantAccessEndsAt, DateTime.utc(2030, 2, 1, 6));
   });
 
   test('identifica una sesión emitida por Firebase y su plan actual', () {

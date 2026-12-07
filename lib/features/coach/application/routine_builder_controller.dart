@@ -96,6 +96,17 @@ class RoutineBuilderController extends ChangeNotifier {
       selectedDay.copyWith(
         exercises: selectedDay.exercises
             .where((exercise) => exercise.exerciseId != exerciseId)
+            .map(
+              (exercise) => exercise.copyWith(
+                methodSettings: exercise.methodSettings
+                    .where(
+                      (setting) =>
+                          !workoutMethodExerciseKeys.contains(setting.key) ||
+                          !setting.values.contains(exerciseId),
+                    )
+                    .toList(growable: false),
+              ),
+            )
             .toList(growable: false),
       ),
     );
@@ -120,6 +131,8 @@ class RoutineBuilderController extends ChangeNotifier {
     int? reps,
     int? restSeconds,
     String? notes,
+    List<WorkoutSetTarget>? seriesTargets,
+    List<WorkoutMethodSetting>? methodSettings,
   }) {
     final exercises = selectedDay.exercises
         .map(
@@ -129,6 +142,8 @@ class RoutineBuilderController extends ChangeNotifier {
                   reps: reps,
                   restSeconds: restSeconds,
                   notes: notes,
+                  seriesTargets: seriesTargets,
+                  methodSettings: methodSettings,
                 )
               : exercise,
         )
@@ -143,6 +158,9 @@ class RoutineBuilderController extends ChangeNotifier {
               ? exercise.copyWith(
                   trainingMethodId: methodId,
                   clearTrainingMethod: methodId == null,
+                  methodSettings: methodId == exercise.trainingMethodId
+                      ? null
+                      : const [],
                 )
               : exercise;
         })

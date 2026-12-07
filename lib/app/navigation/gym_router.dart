@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../features/auth/presentation/controllers/login_form_controller.dart';
 import '../../features/auth/presentation/controllers/federated_auth_controller.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/required_password_change_form.dart';
 import '../../features/auth/presentation/pages/individual_onboarding_page.dart';
 import '../../features/coach/presentation/pages/coach_assign_routine_page.dart';
 import '../../features/coach/presentation/pages/coach_client_profile_page.dart';
@@ -25,6 +26,8 @@ import '../../features/workout/domain/workout_session_data.dart';
 import '../../features/workout/presentation/pages/workout_session_page.dart';
 import '../../features/workout/presentation/pages/workout_today_page.dart';
 import '../../features/payments/presentation/pages/plans_checkout_page.dart';
+import '../../shared/infrastructure/privacy_notice_source.dart';
+import '../../shared/presentation/pages/privacy_notice_page.dart';
 import '../app_dependencies.dart';
 import '../../core/branding/tenant_branding_controller.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
@@ -73,13 +76,15 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         loginUseCase: dependencies.loginUseCase,
       ),
       _federatedController =
-          dependencies.signInWithGoogleUseCase == null ||
+          (dependencies.signInWithGoogleUseCase == null &&
+                  dependencies.signInWithEmailUseCase == null) ||
               dependencies.completeIndividualOnboardingUseCase == null
           ? null
           : FederatedAuthController(
-              dependencies.signInWithGoogleUseCase!,
+              dependencies.signInWithGoogleUseCase,
               dependencies.completeIndividualOnboardingUseCase!,
               dependencies.trace,
+              emailSignIn: dependencies.signInWithEmailUseCase,
             ) {
     _dependencies.sessionController.addListener(_onSessionChanged);
     _dependencies.notificationsController?.addListener(_onNotificationChanged);
@@ -142,6 +147,8 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         child: LoginPage(
           controller: _loginController,
           onAuthenticated: controller.authenticated,
+          completeRequiredPasswordChange:
+              _dependencies.completeRequiredPasswordChange,
           federatedController: _federatedController,
         ),
       ),
@@ -163,6 +170,7 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
               TenantBranding.defaults,
           getTrainerDashboard: _dependencies.getTrainerDashboardUseCase,
           onLogout: controller.logout,
+          onRequestAccountDeletion: _accountDeletionFor(session),
           onOpenClients: () => _pushNamed(CoachClientsPage.routeName),
           onCreateRoutine: () => _pushNamed(CoachCreateRoutinePage.routeName),
           onOpenExerciseCatalog: () =>
@@ -184,9 +192,16 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
               _dependencies.brandingController?.branding ??
               TenantBranding.defaults,
           onLogout: controller.logout,
+          onRequestAccountDeletion: _accountDeletionFor(session),
           onOpenTodayWorkout: () => _pushNamed(WorkoutTodayPage.routeName),
           onOpenMyProgress: () => _pushNamed(MyProgressPage.routeName),
           onOpenMyTrainer: () => _pushNamed(MyTrainersPage.routeName),
+          onOpenPasswordChange:
+              session.isIndividualAccount ||
+                  session.authProvider == 'FIREBASE' ||
+                  _dependencies.changeMyPassword == null
+              ? null
+              : () => _openPasswordChange(session),
           onCreateRoutine: session.isIndividualAccount
               ? () => _pushNamed(CoachCreateRoutinePage.routeName)
               : null,
@@ -272,6 +287,13 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
               session?.isExpired == false,
         ),
         settings: settings,
+      );
+    }
+    if (settings.name == PrivacyNoticePage.routeName) {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            const PrivacyNoticePage(loadPublished: loadPublishedPrivacyNotice),
       );
     }
     if (settings.name == PlansCheckoutPage.routeName) {
@@ -440,6 +462,77 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
     _navigatorKey.currentState?.pushNamed(routeName, arguments: arguments);
   }
 
+  Future<String> Function()? _accountDeletionFor(AuthSession session) {
+    final request = _dependencies.requestAccountDeletion;
+    if (request == null) return null;
+    final controller = _dependencies.sessionController;
+    bool isSameAccount() {
+      final current = controller.session;
+      return current?.ownerId == session.ownerId &&
+          current?.user == session.user &&
+          current?.source == session.source;
+    }
+
+    return () async {
+      if (!isSameAccount()) {
+        throw const AuthException(AuthErrorCode.invalidSession);
+      }
+      final token = await controller.resolveAccessToken(false, null);
+      if (token == null || !isSameAccount()) {
+        throw const AuthException(AuthErrorCode.invalidSession);
+      }
+      return request(token);
+    };
+  }
+
+  Future<void> _openPasswordChange(AuthSession session) async {
+    final navigator = _navigatorKey.currentState;
+    final changePassword = _dependencies.changeMyPassword;
+    final controller = _dependencies.sessionController;
+    if (navigator == null || changePassword == null) return;
+
+    bool isSameAccount() {
+      final current = controller.session;
+      return current?.ownerId == session.ownerId &&
+          current?.user == session.user &&
+          current?.source == session.source;
+    }
+
+    final notice = await navigator.push<String>(
+      MaterialPageRoute(
+        builder: (context) => RequiredPasswordChangeForm.own(
+          save: (currentPassword, newPassword) async {
+            if (!isSameAccount()) {
+              throw const AuthException(AuthErrorCode.invalidSession);
+            }
+            final token = await controller.resolveAccessToken(false, null);
+            if (!isSameAccount()) {
+              throw const AuthException(AuthErrorCode.invalidSession);
+            }
+            if (token == null) {
+              throw const AuthException(AuthErrorCode.network);
+            }
+            return changePassword(token, currentPassword, newPassword);
+          },
+          onDone: (notice) {
+            final route = ModalRoute.of<String>(context);
+            if (route == null || !route.isActive) return;
+            if (route.isCurrent) {
+              navigator.pop(notice);
+            } else {
+              navigator.removeRoute(route, notice);
+            }
+          },
+        ),
+      ),
+    );
+    if (notice == null || !navigator.mounted || !isSameAccount()) return;
+    ScaffoldMessenger.of(
+      navigator.context,
+    ).showSnackBar(SnackBar(content: Text(notice)));
+    await controller.logout();
+  }
+
   void _onSessionChanged() {
     final session = _dependencies.sessionController.session;
     final nextIdentity = session == null
@@ -464,8 +557,11 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
     if (reference == null) return;
     final session = _dependencies.sessionController.session;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (identical(session, _dependencies.sessionController.session) &&
-          session?.role == UserRole.advised) {
+      final current = _dependencies.sessionController.session;
+      if (session?.role == UserRole.advised &&
+          current?.role == UserRole.advised &&
+          current?.ownerId == session?.ownerId &&
+          current?.user == session?.user) {
         _pushNamed(NotificationRoutinePage.routeName, arguments: reference);
       }
     });

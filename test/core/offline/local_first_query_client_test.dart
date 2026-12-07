@@ -93,6 +93,83 @@ void main() {
   });
 
   test(
+    'reutiliza una página reciente y agrupa las recargas concurrentes',
+    () async {
+      final remote = _Client();
+      var now = DateTime.utc(2026);
+      final client = LocalFirstQueryClient(
+        remote: remote,
+        store: SerializedOfflineDocumentStore(_Storage()),
+        scope: () => 'tenant/user',
+        canRequest: () => true,
+        cacheable: (_) => true,
+        freshFor: const Duration(minutes: 1),
+        clock: () => now,
+      );
+      Future<Map<String, dynamic>> read() =>
+          client.execute(document: 'query Exercises { exercises }');
+      expect(await read(), {'exercises': 'remote-1'});
+      expect(await read(), {'exercises': 'remote-1'});
+      expect(remote.calls, 1);
+
+      now = now.add(const Duration(minutes: 1));
+      final gate = remote.gate = Completer<Map<String, dynamic>>();
+      final pending = Future.wait([read(), read(), read()]);
+      await Future<void>.delayed(Duration.zero);
+      expect(remote.calls, 2);
+      gate.complete({'exercises': 'remote-2'});
+      expect(await pending, List.filled(3, {'exercises': 'remote-2'}));
+    },
+  );
+
+  test('guardar un video invalida la página reciente de ejercicios', () async {
+    final remote = _Client();
+    final client = LocalFirstQueryClient(
+      remote: remote,
+      store: SerializedOfflineDocumentStore(_Storage()),
+      scope: () => 'tenant/user',
+      canRequest: () => true,
+      cacheable: (_) => true,
+      freshFor: const Duration(minutes: 1),
+      invalidatesCache: (document) => document.startsWith('mutation Video'),
+    );
+    const query = 'query Exercises { exercises }';
+    expect(await client.execute(document: query), {'exercises': 'remote-1'});
+    await client.execute(document: 'mutation Video { updateExerciseVideo }');
+    remote.response = {'exercises': 'new video'};
+    expect(await client.execute(document: query), {'exercises': 'new video'});
+    expect(remote.calls, 3);
+  });
+
+  test(
+    'una nueva sesión y los rechazos de permisos se evalúan aparte',
+    () async {
+      final remote = _Client();
+      var generation = 0;
+      final client = LocalFirstQueryClient(
+        remote: remote,
+        store: SerializedOfflineDocumentStore(_Storage()),
+        scope: () => 'tenant/user',
+        canRequest: () => true,
+        cacheable: (_) => true,
+        sessionGeneration: () => generation,
+        freshFor: const Duration(minutes: 1),
+      );
+      const query = 'query Exercises { exercises }';
+      await client.execute(document: query);
+      generation++;
+      remote.failure = const GraphQlException([
+        GraphQlError(message: 'Forbidden', extensions: {'httpStatus': 403}),
+      ]);
+      await expectLater(
+        client.execute(document: query),
+        throwsA(isA<GraphQlException>()),
+      );
+      expect(remote.calls, 2);
+    },
+  );
+
+  test(
     'mutaciones nunca se guardan como consultas aunque el callback las acepte',
     () async {
       final storage = _Storage();

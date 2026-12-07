@@ -8,6 +8,7 @@ class PlanOffer {
     required this.taxIncluded,
     this.isCurrent = false,
     this.maxWorkouts,
+    this.maxDaysPerWorkout,
     this.historyMonths,
   });
 
@@ -19,6 +20,7 @@ class PlanOffer {
   final bool taxIncluded;
   final bool isCurrent;
   final int? maxWorkouts;
+  final int? maxDaysPerWorkout;
   final int? historyMonths;
 
   bool get isPurchasable => !isCurrent && amountMinor > 0;
@@ -66,4 +68,14 @@ class PaymentResult {
   final String? providerStatus;
   final String? message;
   final String? checkoutId;
+}
+
+class MobileStoreCatalog {
+  const MobileStoreCatalog({
+    required this.accountToken,
+    required this.products,
+  });
+
+  final String accountToken;
+  final Map<String, String> products;
 }

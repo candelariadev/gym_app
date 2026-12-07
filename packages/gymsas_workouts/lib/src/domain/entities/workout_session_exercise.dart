@@ -1,3 +1,6 @@
+import 'workout_method_setting.dart';
+import 'workout_set_target.dart';
+
 import 'session_performance.dart';
 
 class WorkoutSessionExercise {
@@ -7,6 +10,8 @@ class WorkoutSessionExercise {
     this.plannedReps,
     this.plannedRestSeconds,
     this.trainingMethodId,
+    this.seriesTargets = const [],
+    this.methodSettings = const [],
     this.sets = const [],
     this.isCompleted = false,
   });
@@ -16,6 +21,8 @@ class WorkoutSessionExercise {
   final int? plannedReps;
   final int? plannedRestSeconds;
   final String? trainingMethodId;
+  final List<WorkoutSetTarget> seriesTargets;
+  final List<WorkoutMethodSetting> methodSettings;
   final List<WorkoutSet> sets;
   final bool isCompleted;
 }

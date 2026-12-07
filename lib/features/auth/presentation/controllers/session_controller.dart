@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
@@ -10,12 +12,14 @@ class SessionController extends ChangeNotifier {
     ApiTrace trace = const DeveloperApiTrace(),
     Future<void> Function()? beforeLogout,
     Future<AuthSession?> Function(AuthSession)? recoverFederatedSession,
+    DateTime Function()? now,
   }) : _sessionRepository = sessionRepository,
        _logoutUseCase = logoutUseCase,
        _refreshSessionUseCase = refreshSessionUseCase,
        _trace = trace,
        _beforeLogout = beforeLogout,
-       _recoverFederatedSession = recoverFederatedSession;
+       _recoverFederatedSession = recoverFederatedSession,
+       _now = now ?? DateTime.now;
 
   final SessionRepository _sessionRepository;
   final LogoutUseCase _logoutUseCase;
@@ -23,12 +27,14 @@ class SessionController extends ChangeNotifier {
   final ApiTrace _trace;
   final Future<void> Function()? _beforeLogout;
   final Future<AuthSession?> Function(AuthSession)? _recoverFederatedSession;
+  final DateTime Function() _now;
 
   AuthSession? _session;
   bool _isRestoring = true;
   bool _isDisposed = false;
   bool _isLoggingOut = false;
-  Future<AuthSession?>? _refreshInFlight;
+  Timer? _tenantExpiryTimer;
+  ({AuthSession session, Future<AuthSession?> result})? _refreshInFlight;
 
   static const _refreshSkew = Duration(seconds: 30);
 
@@ -36,23 +42,42 @@ class SessionController extends ChangeNotifier {
   bool get isRestoring => _isRestoring;
 
   Future<void> restore() async {
+    final elapsed = Stopwatch()..start();
     try {
-      _session = await _sessionRepository.read();
-      if (_session != null) {
-        await _restoreFederatedIdentity(_session!);
-        await resolveAccessToken(false, null);
+      final stored = await _sessionRepository.read();
+      if (_isDisposed || stored == null) return;
+      _session = stored;
+      if (stored.hasExpiredTenantAccess(_now())) {
+        await _invalidateSession('tenant_access_expired');
+        return;
       }
-      _trace.record('session_restore_completed', {
-        'has_session': _session != null,
-        'role': _session?.role.backendValue,
-      });
+      await _restoreFederatedIdentity(stored);
+      checkTenantAccess();
+      final current = _session;
+      final token = resolveAccessToken(false, null);
+      // A local session can open the cached dashboard while API callers
+      // wait for the shared refresh. An expired refresh stays on the guard.
+      if (current != null && _now().isBefore(current.refreshTokenExpiresAt)) {
+        _finishRestore(elapsed);
+      }
+      await token;
     } on Object {
       _session = null;
       _trace.record('session_restore_failed', const {});
     } finally {
-      _isRestoring = false;
-      _notifyListeners();
+      _finishRestore(elapsed);
     }
+  }
+
+  void _finishRestore(Stopwatch elapsed) {
+    if (!_isRestoring) return;
+    _isRestoring = false;
+    _trace.record('session_restore_completed', {
+      'has_session': _session != null,
+      'role': _session?.role.backendValue,
+      'elapsed_ms': elapsed.elapsedMilliseconds,
+    });
+    _notifyListeners();
   }
 
   Future<void> _restoreFederatedIdentity(AuthSession current) async {
@@ -70,6 +95,8 @@ class SessionController extends ChangeNotifier {
 
   void authenticated(AuthSession session) {
     _session = session;
+    checkTenantAccess();
+    if (_session == null) return;
     _trace.record('session_authenticated', {
       'role': session.role.backendValue,
       'destination': session.role == UserRole.trainer ? '/trainer' : '/advised',
@@ -82,7 +109,12 @@ class SessionController extends ChangeNotifier {
     String? rejectedToken,
   ) async {
     final current = _session;
-    if (current == null || _isLoggingOut) return null;
+    if (current == null || _isLoggingOut || _isDisposed) return null;
+    final now = _now();
+    if (current.hasExpiredTenantAccess(now)) {
+      await _invalidateSession('tenant_access_expired');
+      return null;
+    }
 
     if (forceRefresh &&
         rejectedToken != null &&
@@ -90,36 +122,43 @@ class SessionController extends ChangeNotifier {
       return current.accessToken;
     }
 
-    final refreshAt = DateTime.now().add(_refreshSkew);
+    final refreshAt = now.add(_refreshSkew);
     if (!forceRefresh && refreshAt.isBefore(current.accessTokenExpiresAt)) {
       return current.accessToken;
     }
-    if (!DateTime.now().isBefore(current.refreshTokenExpiresAt)) {
+    if (!now.isBefore(current.refreshTokenExpiresAt)) {
       await _invalidateSession('refresh_token_expired');
       return null;
     }
 
     final activeRefresh = _refreshInFlight;
-    if (activeRefresh != null) {
-      return (await activeRefresh)?.accessToken;
+    if (activeRefresh != null && identical(activeRefresh.session, current)) {
+      return (await activeRefresh.result)?.accessToken;
     }
 
-    final nextRefresh = _refresh(current);
+    final nextRefresh = (session: current, result: _refresh(current));
     _refreshInFlight = nextRefresh;
     try {
-      return (await nextRefresh)?.accessToken;
+      return (await nextRefresh.result)?.accessToken;
     } finally {
-      if (identical(_refreshInFlight, nextRefresh)) {
+      if (identical(_refreshInFlight?.result, nextRefresh.result)) {
         _refreshInFlight = null;
       }
     }
   }
 
   Future<AuthSession?> _refresh(AuthSession current) async {
+    bool isCurrent() =>
+        !_isDisposed && !_isLoggingOut && identical(_session, current);
     try {
-      final refreshed = await _refreshSessionUseCase(current);
-      if (!identical(_session, current)) return _session;
+      final refreshed = await _refreshSessionUseCase(
+        current,
+        canPersist: isCurrent,
+      );
+      if (!isCurrent()) return null;
       _session = refreshed;
+      checkTenantAccess();
+      if (_session == null) return null;
       _trace.record('session_refresh_completed', {
         'role': refreshed.role.backendValue,
       });
@@ -127,9 +166,13 @@ class SessionController extends ChangeNotifier {
       return refreshed;
     } on AuthException catch (error) {
       _trace.record('session_refresh_failed', {'code': error.code.name});
-      if (error.code == AuthErrorCode.invalidSession ||
-          error.code == AuthErrorCode.invalidCredentials) {
-        await _invalidateSession('refresh_rejected');
+      if (isCurrent()) {
+        if (error.code == AuthErrorCode.tenantAccessExpired) {
+          await _invalidateSession('tenant_access_expired');
+        } else if (error.code == AuthErrorCode.invalidSession ||
+            error.code == AuthErrorCode.invalidCredentials) {
+          await _invalidateSession('refresh_rejected');
+        }
       }
       return null;
     } on Object {
@@ -138,16 +181,40 @@ class SessionController extends ChangeNotifier {
     }
   }
 
+  void checkTenantAccess() {
+    _tenantExpiryTimer?.cancel();
+    final deadline = _session?.tenantAccessEndsAt;
+    if (deadline == null || _isLoggingOut || _isDisposed) return;
+    final remaining = deadline.difference(_now());
+    if (remaining <= Duration.zero) {
+      unawaited(_invalidateSession('tenant_access_expired'));
+      return;
+    }
+    const maxDelay = Duration(days: 1);
+    _tenantExpiryTimer = Timer(
+      remaining > maxDelay ? maxDelay : remaining,
+      checkTenantAccess,
+    );
+  }
+
   Future<void> _invalidateSession(String reason) async {
-    await _sessionRepository.clear();
+    _tenantExpiryTimer?.cancel();
     _session = null;
     _trace.record('session_invalidated', {'reason': reason});
-    _notifyListeners();
+    try {
+      final clear = _sessionRepository.clear();
+      _notifyListeners();
+      await clear;
+    } on Object {
+      _trace.record('session_clear_failed', const {});
+      _notifyListeners();
+    }
   }
 
   Future<void> logout() async {
     final previous = _session;
     _isLoggingOut = true;
+    _tenantExpiryTimer?.cancel();
     try {
       try {
         await _beforeLogout?.call();
@@ -177,6 +244,7 @@ class SessionController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _tenantExpiryTimer?.cancel();
     super.dispose();
   }
 }

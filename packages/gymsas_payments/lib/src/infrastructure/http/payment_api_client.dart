@@ -44,6 +44,7 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
             isCurrent
             limits {
               maxWorkouts
+              maxDaysPerWorkout
               historyMonths
             }
             price {
@@ -78,6 +79,7 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
             taxIncluded: price['taxIncluded'] as bool? ?? false,
             isCurrent: json['isCurrent'] as bool? ?? false,
             maxWorkouts: limits?['maxWorkouts'] as int?,
+            maxDaysPerWorkout: limits?['maxDaysPerWorkout'] as int?,
             historyMonths: limits?['historyMonths'] as int?,
           );
         })
@@ -125,6 +127,36 @@ class PaymentApiClient implements CheckoutSessionRepository, PlanCatalog {
       variables: {'checkoutId': checkoutId},
     );
     return data['confirmCheckout'] as String;
+  }
+
+  Future<MobileStoreCatalog> mobileStoreCatalog(String store) async {
+    final data = await _execute(
+      r'''query MobileStoreCatalog($store: String!) {
+        mobileStoreCatalog(store: $store) { accountToken individualProductId premiumProductId }
+      }''',
+      variables: {'store': store},
+    );
+    final catalog = data['mobileStoreCatalog'] as Map<String, dynamic>;
+    return MobileStoreCatalog(
+      accountToken: catalog['accountToken'] as String,
+      products: {
+        'individual': catalog['individualProductId'] as String,
+        'premium': catalog['premiumProductId'] as String,
+      },
+    );
+  }
+
+  Future<bool> confirmMobileStorePurchase(
+    String store,
+    String reference,
+  ) async {
+    final data = await _execute(
+      r'''mutation ConfirmMobileStorePurchase($store: String!, $reference: String!) {
+        confirmMobileStorePurchase(store: $store, reference: $reference)
+      }''',
+      variables: {'store': store, 'reference': reference},
+    );
+    return data['confirmMobileStorePurchase'] as bool;
   }
 
   Future<Map<String, dynamic>> _execute(

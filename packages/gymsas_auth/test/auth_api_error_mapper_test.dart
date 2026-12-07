@@ -19,6 +19,19 @@ void main() {
     expect(result.code, AuthErrorCode.invalidCredentials);
   });
 
+  test('distingue el vencimiento del gimnasio de otras denegaciones', () {
+    final result = mapper.from(
+      const GraphQlException([
+        GraphQlError(
+          message: 'Contrato vencido',
+          extensions: {'httpStatus': 403, 'code': 'TENANT_ACCESS_EXPIRED'},
+        ),
+      ]),
+    );
+
+    expect(result.code, AuthErrorCode.tenantAccessExpired);
+  });
+
   test('clasifica indisponibilidad por status estable', () {
     final result = mapper.from(
       const GraphQlException([

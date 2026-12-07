@@ -4,10 +4,23 @@ import 'package:flutter/services.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
 
 class FirebasePushDevice implements PushDevice {
-  FirebasePushDevice({FirebaseMessaging? messaging}) : _provided = messaging;
+  FirebasePushDevice({
+    FirebaseMessaging? messaging,
+    Future<void> Function()? initialize,
+  }) : _provided = messaging,
+       _initialize = initialize;
+
   final FirebaseMessaging? _provided;
-  static const _androidNotifications = MethodChannel('gymsas/push_notifications');
-  FirebaseMessaging get _messaging => _provided ?? FirebaseMessaging.instance;
+  final Future<void> Function()? _initialize;
+  static const _androidNotifications = MethodChannel(
+    'gymsas/push_notifications',
+  );
+
+  Future<FirebaseMessaging> _messaging() async {
+    await _initialize?.call();
+    return _provided ?? FirebaseMessaging.instance;
+  }
+
   @override
   bool get supported =>
       !kIsWeb &&
@@ -16,8 +29,10 @@ class FirebasePushDevice implements PushDevice {
         TargetPlatform.iOS,
       }.contains(defaultTargetPlatform);
   @override
-  Stream<String> get tokenChanges =>
-      supported ? _messaging.onTokenRefresh : const Stream.empty();
+  Stream<String> get tokenChanges async* {
+    if (supported) yield* (await _messaging()).onTokenRefresh;
+  }
+
   @override
   Stream<PushRoutineReference> get opened => supported
       ? FirebaseMessaging.onMessageOpenedApp
@@ -62,7 +77,9 @@ class FirebasePushDevice implements PushDevice {
       'messageId': ?message.platformMessageId,
     });
     if (kDebugMode) {
-      debugPrint('[gymsas.push] system_notification id=${message.notificationId} posted=$posted');
+      debugPrint(
+        '[gymsas.push] system_notification id=${message.notificationId} posted=$posted',
+      );
     }
   }
 
@@ -76,7 +93,9 @@ class FirebasePushDevice implements PushDevice {
         !safe.hasMatch(id)) {
       return null;
     }
-    final routineReference = type == 'routine_ready' ? reference(message) : null;
+    final routineReference = type == 'routine_ready'
+        ? reference(message)
+        : null;
     if (type == 'routine_ready' && routineReference == null) return null;
     String? safeCopy(String? value, int maxLength) {
       final copy = value?.trim();
@@ -100,23 +119,27 @@ class FirebasePushDevice implements PushDevice {
     _ => PushPermission.notDetermined,
   };
   @override
-  Future<PushPermission> permission() async => supported
-      ? _permission(
-          (await _messaging.getNotificationSettings()).authorizationStatus,
-        )
-      : PushPermission.unsupported;
+  Future<PushPermission> permission() async {
+    if (!supported) return PushPermission.unsupported;
+    final messaging = await _messaging();
+    return _permission(
+      (await messaging.getNotificationSettings()).authorizationStatus,
+    );
+  }
+
   @override
   Future<PushPermission> requestPermission() async {
     if (!supported) return PushPermission.unsupported;
+    final messaging = await _messaging();
     final value = _permission(
-      (await _messaging.requestPermission(
+      (await messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
       )).authorizationStatus,
     );
     if (value == PushPermission.allowed) {
-      await _messaging.setAutoInitEnabled(true);
+      await messaging.setAutoInitEnabled(true);
     }
     return value;
   }
@@ -126,41 +149,43 @@ class FirebasePushDevice implements PushDevice {
     if (!supported || await permission() != PushPermission.allowed) return null;
     // La app sólo solicita token con opt-in durable de la cuenta activa.
     // Logout deshabilita auto-init; una sesión posterior debe restaurarlo.
-    await _messaging.setAutoInitEnabled(true);
+    final messaging = await _messaging();
+    await messaging.setAutoInitEnabled(true);
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      if (await _messaging.getAPNSToken() == null) return null;
-      await _messaging.setForegroundNotificationPresentationOptions(
+      if (await messaging.getAPNSToken() == null) return null;
+      await messaging.setForegroundNotificationPresentationOptions(
         alert: true,
         badge: true,
         sound: true,
       );
     }
-    return _messaging.getToken();
+    return messaging.getToken();
   }
 
   @override
   Future<void> deleteToken() async {
     if (!supported) return;
+    final messaging = await _messaging();
     try {
       if (defaultTargetPlatform == TargetPlatform.android) {
         await _androidNotifications.invokeMethod<void>('clear');
       } else {
-        await _messaging.setForegroundNotificationPresentationOptions(
+        await messaging.setForegroundNotificationPresentationOptions(
           alert: false,
           badge: false,
           sound: false,
         );
       }
     } finally {
-      await _messaging.setAutoInitEnabled(false);
-      await _messaging.deleteToken();
+      await messaging.setAutoInitEnabled(false);
+      await messaging.deleteToken();
     }
   }
 
   @override
   Future<PushRoutineReference?> initialMessage() async {
     if (!supported) return null;
-    final message = await _messaging.getInitialMessage();
+    final message = await (await _messaging()).getInitialMessage();
     return message == null ? null : reference(message);
   }
 }

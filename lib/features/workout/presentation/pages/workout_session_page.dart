@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../widgets/training_method_caption.dart';
+import '../widgets/method_prescription_summary.dart';
 
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart'
-    show WorkoutSet, WorkoutWallpaperAccess;
+    show WorkoutSet, WorkoutSetTarget, WorkoutWallpaperAccess;
 import 'package:intl/intl.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/presentation/widgets/exercise_youtube_player.dart';
@@ -239,8 +240,24 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                             order: exercise.order,
                             totalExercises: session.totalExercises,
                             exercise: exercise,
+                            exerciseNames: {
+                              for (final item in session.exercises)
+                                ?item.exerciseId: item.name,
+                            },
                             seriesCompleted: seriesCompleted,
                             seriesWeights: store.weightsFor(exerciseIndex),
+                            chainWeights: store.chainWeightsFor(exerciseIndex),
+                            onChainWeightChanged: (index, raw) =>
+                                store.setSeriesChainWeight(
+                                  exerciseIndex,
+                                  index,
+                                  raw,
+                                ),
+                            onUseTarget: (index, target) => store.useSetTarget(
+                              exerciseIndex,
+                              index,
+                              target,
+                            ),
                             seriesRepetitions: store.repetitionsFor(
                               exerciseIndex,
                             ),
@@ -476,8 +493,12 @@ class _WorkoutExerciseCard extends StatelessWidget {
     required this.order,
     required this.totalExercises,
     required this.exercise,
+    required this.exerciseNames,
     required this.seriesCompleted,
     required this.seriesWeights,
+    required this.chainWeights,
+    required this.onChainWeightChanged,
+    required this.onUseTarget,
     required this.seriesRepetitions,
     required this.onUsePrevious,
     required this.onSeriesTap,
@@ -495,8 +516,12 @@ class _WorkoutExerciseCard extends StatelessWidget {
   final int order;
   final int totalExercises;
   final WorkoutExercise exercise;
+  final Map<String, String> exerciseNames;
   final List<bool> seriesCompleted;
   final List<double?> seriesWeights;
+  final List<double?> chainWeights;
+  final void Function(int seriesIndex, String value) onChainWeightChanged;
+  final void Function(int seriesIndex, WorkoutSetTarget target) onUseTarget;
   final List<int?> seriesRepetitions;
   final ValueChanged<int> onUsePrevious;
   final ValueChanged<int> onSeriesTap;
@@ -539,6 +564,14 @@ class _WorkoutExerciseCard extends StatelessWidget {
               child: TrainingMethodCaption(methodId: methodId),
             ),
           ],
+          if (exercise.methodSettings.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.small),
+            MethodPrescriptionSummary(
+              methodId: exercise.trainingMethodId,
+              settings: exercise.methodSettings,
+              exerciseNames: exerciseNames,
+            ),
+          ],
           if (exercise.focus != null && exercise.focus!.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.small),
             Text(
@@ -567,37 +600,63 @@ class _WorkoutExerciseCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.large),
-          ...List.generate(
-            seriesCompleted.length,
-            (index) => Padding(
-              padding: EdgeInsets.only(
-                bottom: index == seriesCompleted.length - 1
-                    ? 0
-                    : AppSpacing.small,
-              ),
-              child: _SeriesTile(
-                label: l10n.setLabel(index + 1),
-                isCompleted: seriesCompleted[index],
-                isLocked: false,
-                weight: index < seriesWeights.length
-                    ? seriesWeights[index]
-                    : null,
-                repetitions: index < seriesRepetitions.length
-                    ? seriesRepetitions[index]
-                    : null,
-                previousSet: exercise.previousSets[index + 1],
-                onUsePrevious: () => onUsePrevious(index),
-                onTap: () => onSeriesTap(index),
-                onWeightChanged: (value) => onWeightChanged(index, value),
-                onRepetitionsChanged: (value) =>
-                    onRepetitionsChanged(index, value),
-                completionLabel: completionLabel,
-                completedLabel: completedLabel,
-                weightLabel: weightLabel,
-                repetitionsLabel: repetitionsLabel,
-              ),
-            ),
-          ),
+          ...List.generate(seriesCompleted.length, (index) {
+            final targets = exercise.seriesTargets;
+            final target = index < targets.length ? targets[index] : null;
+            final wave = target?.waveNumber;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (wave != null &&
+                    (index == 0 || targets[index - 1].waveNumber != wave))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xSmall),
+                    child: Text(
+                      l10n.seriesWaveLabel(wave),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == seriesCompleted.length - 1
+                        ? 0
+                        : AppSpacing.small,
+                  ),
+                  child: _SeriesTile(
+                    label: l10n.setLabel(index + 1),
+                    isCompleted: seriesCompleted[index],
+                    isLocked: false,
+                    weight: index < seriesWeights.length
+                        ? seriesWeights[index]
+                        : null,
+                    repetitions: index < seriesRepetitions.length
+                        ? seriesRepetitions[index]
+                        : null,
+                    previousSet: exercise.previousSets[index + 1],
+                    target: target,
+                    showChains: exercise.usesChains,
+                    chainWeight: index < chainWeights.length
+                        ? chainWeights[index]
+                        : null,
+                    onUseTarget: target == null
+                        ? null
+                        : () => onUseTarget(index, target),
+                    onChainWeightChanged: (value) =>
+                        onChainWeightChanged(index, value),
+                    onUsePrevious: () => onUsePrevious(index),
+                    onTap: () => onSeriesTap(index),
+                    onWeightChanged: (value) => onWeightChanged(index, value),
+                    onRepetitionsChanged: (value) =>
+                        onRepetitionsChanged(index, value),
+                    completionLabel: completionLabel,
+                    completedLabel: completedLabel,
+                    weightLabel: weightLabel,
+                    repetitionsLabel: repetitionsLabel,
+                  ),
+                ),
+              ],
+            );
+          }),
           const SizedBox(height: AppSpacing.large),
           SizedBox(
             width: double.infinity,
@@ -819,6 +878,11 @@ class _SeriesTile extends StatefulWidget {
     required this.weight,
     required this.repetitions,
     required this.previousSet,
+    required this.target,
+    required this.showChains,
+    required this.chainWeight,
+    required this.onUseTarget,
+    required this.onChainWeightChanged,
     required this.onUsePrevious,
     required this.onTap,
     required this.onWeightChanged,
@@ -835,6 +899,11 @@ class _SeriesTile extends StatefulWidget {
   final double? weight;
   final int? repetitions;
   final WorkoutSet? previousSet;
+  final WorkoutSetTarget? target;
+  final bool showChains;
+  final double? chainWeight;
+  final VoidCallback? onUseTarget;
+  final ValueChanged<String> onChainWeightChanged;
   final VoidCallback onUsePrevious;
   final VoidCallback onTap;
   final ValueChanged<String> onWeightChanged;
@@ -850,6 +919,15 @@ class _SeriesTile extends StatefulWidget {
 
 class _SeriesTileState extends State<_SeriesTile> {
   late final TextEditingController _weightController;
+  late final TextEditingController _chainWeightController;
+
+  bool get _invalidChainWeight {
+    final raw = _chainWeightController.text.trim();
+    final value = double.tryParse(raw.replaceAll(',', '.'));
+    return raw.isNotEmpty &&
+        (value == null || !value.isFinite || value < 0 || value > 10000);
+  }
+
   late final TextEditingController _repetitionsController;
 
   @override
@@ -857,6 +935,11 @@ class _SeriesTileState extends State<_SeriesTile> {
     super.initState();
     _weightController = TextEditingController(
       text: widget.weight == null ? '' : _formatWeight(widget.weight!),
+    );
+    _chainWeightController = TextEditingController(
+      text: widget.chainWeight == null
+          ? ''
+          : _formatWeight(widget.chainWeight!),
     );
     _repetitionsController = TextEditingController(
       text: widget.repetitions == null ? '' : widget.repetitions.toString(),
@@ -866,6 +949,7 @@ class _SeriesTileState extends State<_SeriesTile> {
   @override
   void dispose() {
     _weightController.dispose();
+    _chainWeightController.dispose();
     _repetitionsController.dispose();
     super.dispose();
   }
@@ -878,6 +962,18 @@ class _SeriesTileState extends State<_SeriesTile> {
     final previous = widget.previousSet;
     final previousWeight = previous?.weightKg;
     final previousReps = previous?.reps;
+    final previousChains = previous?.chainWeightKg;
+    final numberFormat = NumberFormat.decimalPattern(l10n.localeName);
+    final target = widget.target;
+    final targetLabel = target == null
+        ? null
+        : [
+            l10n.seriesTargetReps(target.reps),
+            if (target.weightKg case final weight?)
+              l10n.seriesTargetLoad(numberFormat.format(weight)),
+            if (target.chainWeightKg case final chains?)
+              l10n.seriesTargetChainLoad(numberFormat.format(chains)),
+          ].join(' · ');
 
     return Material(
       color: widget.isCompleted
@@ -903,6 +999,31 @@ class _SeriesTileState extends State<_SeriesTile> {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            if (targetLabel != null) ...[
+              const SizedBox(height: AppSpacing.xSmall),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.small,
+                children: [
+                  Text(targetLabel, style: theme.textTheme.bodySmall),
+                  if (!widget.isCompleted && !widget.isLocked)
+                    TextButton(
+                      onPressed: () {
+                        widget.onUseTarget?.call();
+                        if (target!.weightKg case final weight?) {
+                          _weightController.text = _formatWeight(weight);
+                        }
+                        if (target.chainWeightKg case final chains?) {
+                          _chainWeightController.text = _formatWeight(chains);
+                        }
+                        _repetitionsController.text = target.reps.toString();
+                        setState(() {});
+                      },
+                      child: Text(l10n.seriesTargetUse),
+                    ),
+                ],
+              ),
+            ],
             if (previousReps != null) ...[
               const SizedBox(height: AppSpacing.xSmall),
               Wrap(
@@ -922,6 +1043,13 @@ class _SeriesTileState extends State<_SeriesTile> {
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (widget.showChains && previousChains != null)
+                    Text(
+                      l10n.seriesTargetChainLoad(
+                        numberFormat.format(previousChains),
+                      ),
+                      style: theme.textTheme.bodySmall,
+                    ),
                   if (!widget.isCompleted && !widget.isLocked)
                     TextButton(
                       onPressed: () {
@@ -930,6 +1058,10 @@ class _SeriesTileState extends State<_SeriesTile> {
                             ? ''
                             : _formatWeight(previousWeight);
                         _repetitionsController.text = previousReps.toString();
+                        _chainWeightController.text = previousChains == null
+                            ? ''
+                            : _formatWeight(previousChains);
+                        setState(() {});
                       },
                       child: Text(l10n.usePreviousSet),
                     ),
@@ -942,7 +1074,9 @@ class _SeriesTileState extends State<_SeriesTile> {
                 Expanded(
                   child: _SeriesMetricField(
                     enabled: !widget.isLocked,
-                    label: widget.weightLabel,
+                    label: widget.showChains
+                        ? l10n.seriesBaseWeightLabel
+                        : widget.weightLabel,
                     hint: 'kg',
                     controller: _weightController,
                     keyboardType: const TextInputType.numberWithOptions(
@@ -964,12 +1098,33 @@ class _SeriesTileState extends State<_SeriesTile> {
                 ),
               ],
             ),
+            if (widget.showChains) ...[
+              const SizedBox(height: AppSpacing.small),
+              _SeriesMetricField(
+                enabled: !widget.isLocked,
+                label: l10n.seriesChainWeightLabel,
+                hint: 'kg',
+                errorText: _invalidChainWeight
+                    ? l10n.seriesTargetInvalidLoad
+                    : null,
+                controller: _chainWeightController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                onChanged: (raw) {
+                  widget.onChainWeightChanged(raw);
+                  setState(() {});
+                },
+              ),
+            ],
             const SizedBox(height: 10),
             GymCompletionToggle(
               isCompleted: widget.isCompleted,
               label: widget.completionLabel,
               completedLabel: widget.completedLabel,
-              onPressed: widget.isLocked ? null : widget.onTap,
+              onPressed: widget.isLocked || _invalidChainWeight
+                  ? null
+                  : widget.onTap,
             ),
           ],
         ),
@@ -986,6 +1141,7 @@ class _SeriesMetricField extends StatelessWidget {
     required this.controller,
     required this.keyboardType,
     required this.onChanged,
+    this.errorText,
   });
 
   final bool enabled;
@@ -994,6 +1150,7 @@ class _SeriesMetricField extends StatelessWidget {
   final TextEditingController controller;
   final TextInputType keyboardType;
   final ValueChanged<String> onChanged;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -1009,6 +1166,7 @@ class _SeriesMetricField extends StatelessWidget {
         labelText: label,
         labelStyle: Theme.of(context).textTheme.bodySmall,
         hintText: hint,
+        errorText: errorText,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 10,
           vertical: 10,

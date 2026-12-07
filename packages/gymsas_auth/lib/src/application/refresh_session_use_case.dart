@@ -25,7 +25,10 @@ class RefreshSessionUseCase {
   final List<Duration> _retryDelays;
   final RefreshDelay _delay;
 
-  Future<AuthSession> call(AuthSession current) async {
+  Future<AuthSession> call(
+    AuthSession current, {
+    bool Function()? canPersist,
+  }) async {
     final refreshed = await _refreshWithBackoff(current.refreshToken);
     if (refreshed.ownerId != current.ownerId ||
         refreshed.user != current.user) {
@@ -51,8 +54,10 @@ class RefreshSessionUseCase {
       authProvider: refreshed.authProvider,
       accountType: refreshed.accountType ?? current.accountType,
       plan: refreshed.plan ?? current.plan,
+      tenantAccessEndsAt:
+          refreshed.tenantAccessEndsAt ?? current.tenantAccessEndsAt,
     );
-    await _sessionRepository.save(merged);
+    if (canPersist?.call() != false) await _sessionRepository.save(merged);
     return merged;
   }
 

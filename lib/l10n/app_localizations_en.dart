@@ -9,6 +9,100 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get accountUsername => 'GymSAS username';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyOpenError => 'The privacy policy could not be opened.';
+
+  @override
+  String get accountDeletionTitle => 'Delete my account';
+
+  @override
+  String get accountDeletionExplanation =>
+      'Request deletion of your Gymzas account and data. It may take up to 30 days. If you have a subscription, cancel it in the store where you purchased it.';
+
+  @override
+  String get accountDeletionConfirm => 'Request deletion';
+
+  @override
+  String accountDeletionSent(String reference) {
+    return 'Request received. Reference: $reference.';
+  }
+
+  @override
+  String get accountDeletionError =>
+      'Your request could not be received. Try again.';
+
+  @override
+  String get requiredPasswordTitle => 'Update your password';
+
+  @override
+  String get requiredPasswordIntro =>
+      'Choose a new password to continue to Gymzas.';
+
+  @override
+  String get requiredPasswordNew => 'New password';
+
+  @override
+  String get requiredPasswordConfirm => 'Confirm your password';
+
+  @override
+  String get requiredPasswordSave => 'Save password';
+
+  @override
+  String get requiredPasswordBack => 'Back to sign in';
+
+  @override
+  String get requiredPasswordPolicy =>
+      'Use at least 8 characters, a number and a symbol. The limit is 72 bytes.';
+
+  @override
+  String get requiredPasswordMismatch => 'The passwords do not match.';
+
+  @override
+  String get requiredPasswordSaved =>
+      'Password updated. Sign in with your new password.';
+
+  @override
+  String get requiredPasswordExpired =>
+      'Your temporary access expired. Sign in again.';
+
+  @override
+  String get requiredPasswordInvalid =>
+      'Choose a different password that meets the requirements.';
+
+  @override
+  String get requiredPasswordSaveError =>
+      'We could not save your password. Try again.';
+
+  @override
+  String get ownPasswordTitle => 'Change my password';
+
+  @override
+  String get ownPasswordIntro =>
+      'After saving, sign in with your new password.';
+
+  @override
+  String get ownPasswordCurrent => 'Current password';
+
+  @override
+  String get ownPasswordInvalid =>
+      'Check your current password and choose a different new password.';
+
+  @override
+  String get ownPasswordSessionExpired =>
+      'Your session expired. Sign in again to change your password.';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
   String get routineAssignmentInvalid =>
       'Check the routine days, exercises and values.';
 
@@ -267,6 +361,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineSignIn => 'Sign in';
 
   @override
+  String get emailAccountOpen => 'Continue with email';
+
+  @override
+  String get emailAccountCreate => 'Create an individual account';
+
+  @override
+  String get emailAccountHaveAccount => 'I already have an account';
+
+  @override
+  String get emailAccountAddress => 'Email address';
+
+  @override
+  String get emailAccountInvalidAddress => 'Enter a valid email address.';
+
+  @override
+  String get emailAccountPasswordHint => 'Use at least 8 characters.';
+
+  @override
+  String get emailAccountWeakPassword =>
+      'Choose a stronger password and try again.';
+
+  @override
+  String get emailAccountAlreadyInUse =>
+      'An account already uses this email. Sign in with your original method.';
+
+  @override
+  String get emailAccountVerify =>
+      'Open the verification link in your email, then return here to continue.';
+
+  @override
+  String get emailAccountVerifyContinue => 'I verified my email';
+
+  @override
+  String get emailAccountResendVerification => 'Resend verification';
+
+  @override
+  String get emailAccountVerificationSent =>
+      'If your email still needs verification, you will receive another link.';
+
+  @override
+  String get emailAccountForgotPassword => 'Forgot password';
+
+  @override
+  String get emailAccountResetSent =>
+      'If an account exists, you will receive a password reset link.';
+
+  @override
+  String get emailAccountDeletePending => 'Delete my pending registration';
+
+  @override
+  String get emailAccountDeletePendingConfirm =>
+      'Your unverified registration will be deleted. You can sign up again later.';
+
+  @override
+  String get emailAccountPendingDeleted =>
+      'Your pending registration was deleted.';
+
+  @override
+  String get emailAccountCompleteProfile => 'Complete your individual account';
+
+  @override
+  String get onboardingBackupPasswordLabel => 'GymSAS backup password';
+
+  @override
+  String get onboardingBackupPasswordHelp =>
+      'Use this for GymSAS username sign-in and the account deletion portal. Choose a password different from your email sign-in password.';
+
+  @override
   String get loginGoogleButton => 'Continue with Google';
 
   @override
@@ -384,7 +546,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Gymzas';
 
   @override
-  String get loginSubtitle => 'Sign in with the username provided by your gym';
+  String get loginSubtitle => 'Sign in with your gym credentials.';
+
+  @override
+  String get loginSubtitleWithGoogle =>
+      'Sign in with your gym credentials or with Google.';
+
+  @override
+  String get loginSubtitleWithEmail =>
+      'Sign in with your gym credentials or with your email.';
 
   @override
   String get usernameLabel => 'Username';
@@ -444,6 +614,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorInvalidSession => 'The server returned an invalid session';
+
+  @override
+  String get errorTenantAccessExpired =>
+      'Your gym’s subscription has expired. Contact your gym.';
 
   @override
   String get errorIncompleteSession =>
@@ -1735,6 +1909,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personalPlansOpeningCheckout => 'Opening checkout…';
 
   @override
+  String get personalPlansRestore => 'Restore purchases';
+
+  @override
+  String get personalPlansSubscribe => 'Subscribe';
+
+  @override
+  String personalPlansMonthlyPrice(String price) {
+    return '$price per month';
+  }
+
+  @override
+  String get personalPlansAppleTerms => 'App Store terms of use';
+
+  @override
+  String get personalPlansStoreSubmitted =>
+      'Check your current plan to see if your purchase was confirmed.';
+
+  @override
   String get personalPlansPay => 'Pay with Mercado Pago';
 
   @override
@@ -1742,6 +1934,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get personalPlansUnlimitedRoutines => 'Unlimited personal routines';
+
+  @override
+  String personalPlansWeeklyDays(int count) {
+    return 'Up to $count training days per week per routine';
+  }
 
   @override
   String get personalPlansUnlimitedHistory => 'Unlimited progress history';
@@ -1906,4 +2103,380 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get workoutWallpaperSyncRequired =>
       'The image will become available when the workout has synced.';
+
+  @override
+  String get seriesTargetsTitle => 'Configure sets';
+
+  @override
+  String get seriesTargetsChainsHelp =>
+      'Enter the base load and total chain weight separately.';
+
+  @override
+  String get seriesTargetsWavesHelp =>
+      'Set the load and reps for each set. Use Add wave to start the next group.';
+
+  @override
+  String get seriesBaseWeightLabel => 'Base load';
+
+  @override
+  String get seriesChainWeightLabel => 'Chain weight';
+
+  @override
+  String get seriesTargetInvalidLoad => 'Enter 0 to 10,000 kg.';
+
+  @override
+  String get seriesTargetInvalidReps => 'Enter 1 to 1,000.';
+
+  @override
+  String get seriesTargetAddSet => 'Add set';
+
+  @override
+  String get seriesTargetAddWave => 'Add wave';
+
+  @override
+  String get seriesTargetRemoveSet => 'Remove last set';
+
+  @override
+  String get seriesTargetApply => 'Apply sets';
+
+  @override
+  String get seriesTargetUseUniform => 'Use uniform sets';
+
+  @override
+  String get seriesTargetUse => 'Use target';
+
+  @override
+  String seriesWaveLabel(int number) {
+    return 'Wave $number';
+  }
+
+  @override
+  String seriesTargetsConfigured(int number) {
+    return 'Edit $number sets';
+  }
+
+  @override
+  String seriesTargetReps(int number) {
+    return 'Target: $number reps';
+  }
+
+  @override
+  String seriesTargetLoad(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String seriesTargetChainLoad(String weight) {
+    return '$weight kg of chains';
+  }
+
+  @override
+  String get seriesFormulaTitle => 'Automatic calculation';
+
+  @override
+  String get seriesFormulaHelp =>
+      'Enter the parameters to calculate the plan. You can adjust the generated values before saving.';
+
+  @override
+  String get seriesFormulaInputInvalid =>
+      'Enter a valid value for this parameter.';
+
+  @override
+  String get seriesFormulaInvalidResult =>
+      'Adjust the parameters. Use up to 100 sets, loads from 0 to 10,000 kg and 1 to 1,000 reps.';
+
+  @override
+  String get seriesFormulaLoadStep => 'Weight change per set';
+
+  @override
+  String get seriesFormulaWaveStep => 'Weight change between waves';
+
+  @override
+  String get seriesFormulaChains => 'Chain weight per set';
+
+  @override
+  String get seriesFormulaDrop => 'Weight reduction per drop';
+
+  @override
+  String get seriesFormulaFirstReps => 'Starting reps';
+
+  @override
+  String get seriesFormulaRepStep => 'Rep change per set';
+
+  @override
+  String get seriesFormulaRepDecrease => 'Reps to subtract';
+
+  @override
+  String get seriesFormulaWaveSize => 'Sets per wave';
+
+  @override
+  String get seriesFormulaWaves => 'Number of waves';
+
+  @override
+  String get seriesFormulaBlocks => 'Number of blocks';
+
+  @override
+  String get seriesFormulaBlockSize => 'Reps per block';
+
+  @override
+  String get seriesFormulaDropBlockReps => 'Reps per drop';
+
+  @override
+  String get seriesAscendingTitle => 'Configure ascending load';
+
+  @override
+  String get seriesWavesTitle => 'Configure waves';
+
+  @override
+  String get seriesChainsTitle => 'Configure chain loading';
+
+  @override
+  String get seriesLadderTitle => 'Configure ladder';
+
+  @override
+  String get seriesPyramidTitle => 'Configure fixed-load pyramid';
+
+  @override
+  String seriesTargetCount(int count) {
+    return '$count prescribed sets';
+  }
+
+  @override
+  String get seriesAscendingHint =>
+      'Enter the starting weight and increment. Planned loads update as you type, and you can adjust each set.';
+
+  @override
+  String get seriesAscendingManualHint =>
+      'Enter a load for each set. Each weight must be higher than the previous one.';
+
+  @override
+  String get seriesAscendingInitial => 'Starting weight';
+
+  @override
+  String get seriesAscendingIncrement => 'Increase per set';
+
+  @override
+  String get seriesPrescribedLoad => 'Prescribed load';
+
+  @override
+  String get seriesAscendingLoadRequired => 'Enter a load.';
+
+  @override
+  String get seriesAscendingOrderError => 'Use more than the previous set.';
+
+  @override
+  String get seriesAscendingIncrementError =>
+      'Enter an increase greater than 0.';
+
+  @override
+  String get seriesAscendingOverflowError => 'The last set exceeds 10,000 kg.';
+
+  @override
+  String get seriesLadderHint =>
+      'Use one load and prescribe the steps in reps.';
+
+  @override
+  String get seriesPyramidHint =>
+      'Keep one load and prescribe the reps for each set in the pyramid.';
+
+  @override
+  String get methodSettingsConfigure => 'Configure prescription';
+
+  @override
+  String methodSettingsTitle(String method) {
+    return '$method prescription';
+  }
+
+  @override
+  String get methodSettingsApplied => 'Method prescription';
+
+  @override
+  String get methodSettingMinutesUnit => 'min';
+
+  @override
+  String get methodSettingSecondsUnit => 's';
+
+  @override
+  String get methodSettingListHelp => 'Separate values with semicolons.';
+
+  @override
+  String get methodSettingLineHelp => 'Enter one step per line.';
+
+  @override
+  String get methodSettingExerciseRequired =>
+      'Choose a different exercise from this day.';
+
+  @override
+  String methodSettingNumberRange(int min, int max) {
+    return 'Range from $min to $max';
+  }
+
+  @override
+  String get methodSettingInvalidText =>
+      'Use up to 20 steps of 180 characters each.';
+
+  @override
+  String get methodSettingSingleText => 'Use up to 180 characters.';
+
+  @override
+  String get methodSettingListLimit => 'Use up to 20 values.';
+
+  @override
+  String get methodSettingPairs => 'Provide the load and reps for each drop.';
+
+  @override
+  String get methodSettingZones => 'Provide the reps for each zone.';
+
+  @override
+  String get methodSettingHundred =>
+      'If you split the set, the blocks must add up to 100 reps.';
+
+  @override
+  String get methodSettingReferenceSet => 'Reference set number';
+
+  @override
+  String get methodSettingBlockReps => 'Reps in each block';
+
+  @override
+  String get methodSettingIntraRest => 'Rest between blocks';
+
+  @override
+  String get methodSettingPrimerReps => 'Primer reps';
+
+  @override
+  String get methodSettingPrimerWeight => 'Primer load';
+
+  @override
+  String get methodSettingTransitionRest => 'Rest before the main block';
+
+  @override
+  String get methodSettingAssistedReps => 'Assisted reps';
+
+  @override
+  String get methodSettingAssistanceCue => 'Spotter instructions';
+
+  @override
+  String get methodSettingLoweringSeconds => 'Lowering phase';
+
+  @override
+  String get methodSettingLiftingSeconds => 'Lifting phase';
+
+  @override
+  String get methodSettingBottomPause => 'Pause at the bottom';
+
+  @override
+  String get methodSettingTopPause => 'Pause at the top';
+
+  @override
+  String get methodSettingHoldSeconds => 'Hold duration';
+
+  @override
+  String get methodSettingHoldPosition => 'Hold position';
+
+  @override
+  String get methodSettingPartialReps => 'Partial reps';
+
+  @override
+  String get methodSettingMovementRange => 'Range of motion';
+
+  @override
+  String get methodSettingDropWeight => 'Drop load';
+
+  @override
+  String get methodSettingDropReps => 'Reps in the drop';
+
+  @override
+  String get methodSettingDropLoads => 'Drop loads in order';
+
+  @override
+  String get methodSettingDropBlocks => 'Reps for each drop';
+
+  @override
+  String get methodSettingZoneOrder => 'Zones in order';
+
+  @override
+  String get methodSettingNextExercise => 'Second exercise';
+
+  @override
+  String get methodSettingThirdExercise => 'Third exercise';
+
+  @override
+  String get methodSettingRounds => 'Rounds';
+
+  @override
+  String get methodSettingAlternateRest => 'Rest between exercises';
+
+  @override
+  String get methodSettingEasierVariation => 'Variation to finish with';
+
+  @override
+  String get methodSettingVariationReps => 'Reps in the variation';
+
+  @override
+  String get methodSettingBandSetup => 'Band and anchoring point';
+
+  @override
+  String get methodSettingChainSetup => 'Chain setup';
+
+  @override
+  String get methodSettingPumpTarget => 'Target pump (1 to 10)';
+
+  @override
+  String get methodSettingStopCue => 'Stopping criterion';
+
+  @override
+  String get methodSettingMinimumReps => 'Minimum reps to continue';
+
+  @override
+  String get methodSettingRir => 'Reps in reserve (RIR)';
+
+  @override
+  String get methodSettingSupervisedProtocol =>
+      'Protocol from the supervising professional';
+
+  @override
+  String get methodSettingWorkSeconds => 'Work interval';
+
+  @override
+  String get methodSettingTotalSeconds => 'Total time available';
+
+  @override
+  String get methodSettingTotalMinutes => 'Number of minutes';
+
+  @override
+  String get methodSettingPhaseOrder => 'Phases in order';
+
+  @override
+  String get methodSettingLengthenedExercise =>
+      'Exercise in lengthened position';
+
+  @override
+  String get methodSettingShortenedExercise => 'Exercise in shortened position';
+
+  @override
+  String get methodSettingAccumulatedReps => 'Target accumulated reps';
+
+  @override
+  String get methodSettingLowerStop => 'Lower stop';
+
+  @override
+  String get methodSettingUpperStop => 'Upper stop';
+
+  @override
+  String get seriesPumpTitle => 'Configure muscle pump';
+
+  @override
+  String get seriesPumpHint =>
+      'Set the target pump level, when to stop, and the load for each set.';
+
+  @override
+  String seriesPumpGoalValue(String level) {
+    return 'Target pump $level/10';
+  }
+
+  @override
+  String get seriesPumpScaleHint => '1 is mild and 10 is very intense.';
+
+  @override
+  String get seriesPumpInvalid => 'Choose a level from 1 to 10.';
 }

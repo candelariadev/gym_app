@@ -20,7 +20,11 @@ class AuthApiErrorMapper {
 
   AuthErrorCode _fromGraphQl(GraphQlException error) {
     if (error.errors.isEmpty) return AuthErrorCode.server;
-    final rawStatus = error.errors.first.extensions['httpStatus'];
+    final extensions = error.errors.first.extensions;
+    if (extensions['code'] == 'TENANT_ACCESS_EXPIRED') {
+      return AuthErrorCode.tenantAccessExpired;
+    }
+    final rawStatus = extensions['httpStatus'];
     final status = rawStatus is num
         ? rawStatus.toInt()
         : int.tryParse(rawStatus?.toString() ?? '');

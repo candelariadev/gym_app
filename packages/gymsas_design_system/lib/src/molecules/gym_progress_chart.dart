@@ -69,9 +69,22 @@ class GymProgressChart extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(points.first.label, style: theme.textTheme.labelSmall),
-                if (points.length > 1)
-                  Text(points.last.label, style: theme.textTheme.labelSmall),
+                Flexible(
+                  child: Text(
+                    points.first.label,
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+                if (points.length > 1) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      points.last.label,
+                      style: theme.textTheme.labelSmall,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
               ],
             ),
           ],

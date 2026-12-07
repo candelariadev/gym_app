@@ -14,12 +14,16 @@ extension AuthLocalizations on AppLocalizations {
     return switch (code) {
       AuthErrorCode.configurationMissing => errorConfigMissing,
       AuthErrorCode.invalidCredentials => errorInvalidCredentials,
+      AuthErrorCode.emailAlreadyInUse => emailAccountAlreadyInUse,
+      AuthErrorCode.emailVerificationRequired => emailAccountVerify,
+      AuthErrorCode.weakPassword => emailAccountWeakPassword,
       AuthErrorCode.authUnavailable => errorAuthUnavailable,
       AuthErrorCode.server => errorServer,
       AuthErrorCode.invalidResponse => errorInvalidResponse,
       AuthErrorCode.timeout => errorTimeout,
       AuthErrorCode.network => errorNetwork,
       AuthErrorCode.invalidSession => errorInvalidSession,
+      AuthErrorCode.tenantAccessExpired => errorTenantAccessExpired,
       AuthErrorCode.incompleteSession => errorIncompleteSession,
       AuthErrorCode.unexpected => errorUnexpected,
     };

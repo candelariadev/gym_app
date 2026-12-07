@@ -5,6 +5,7 @@ import 'application/login_use_case.dart';
 import 'application/logout_use_case.dart';
 import 'application/refresh_session_use_case.dart';
 import 'application/sign_in_with_google_use_case.dart';
+import 'application/sign_in_with_email_use_case.dart';
 import 'application/complete_individual_onboarding_use_case.dart';
 import 'domain/ports/external_identity_provider.dart';
 import 'domain/ports/session_repository.dart';
@@ -19,10 +20,14 @@ import 'infrastructure/repositories/secure_session_repository.dart';
 class AuthModule {
   AuthModule._({
     required this.loginUseCase,
+    required this.completeRequiredPasswordChange,
+    required this.changeMyPassword,
+    required this.requestAccountDeletion,
     required this.logoutUseCase,
     required this.refreshSessionUseCase,
     required this.sessionRepository,
     this.signInWithGoogleUseCase,
+    this.signInWithEmailUseCase,
     this.completeIndividualOnboardingUseCase,
     required GraphQlClient graphQlClient,
   }) : _graphQlClient = graphQlClient;
@@ -30,6 +35,7 @@ class AuthModule {
   factory AuthModule.production({
     required String graphQlEndpoint,
     ExternalIdentityProvider? externalIdentityProvider,
+    EmailPasswordIdentityProvider? emailIdentityProvider,
     ApiTrace trace = const DeveloperApiTrace(),
   }) {
     final graphQlClient = HttpGraphQlClient(
@@ -40,8 +46,9 @@ class AuthModule {
       aOptions: AndroidOptions(encryptedSharedPreferences: true),
     );
     const sessionRepository = SecureSessionRepository(storage);
+    final dataSource = AuthGraphQlDataSource(graphQlClient);
     final authRepository = AuthRepositoryImpl(
-      dataSource: AuthGraphQlDataSource(graphQlClient),
+      dataSource: dataSource,
       claimsMapper: const JwtClaimsMapper(),
       errorMapper: const AuthApiErrorMapper(),
     );
@@ -51,12 +58,19 @@ class AuthModule {
       const AuthApiErrorMapper(),
     );
 
+    final ExternalIdentitySession? firebaseSession =
+        emailIdentityProvider ?? externalIdentityProvider;
+
     return AuthModule._(
       loginUseCase: LoginUseCase(
         authRepository: authRepository,
         sessionRepository: sessionRepository,
       ),
-      logoutUseCase: LogoutUseCase(sessionRepository, externalIdentityProvider),
+      completeRequiredPasswordChange:
+          authRepository.completeRequiredPasswordChange,
+      changeMyPassword: authRepository.changeMyPassword,
+      requestAccountDeletion: dataSource.requestAccountDeletion,
+      logoutUseCase: LogoutUseCase(sessionRepository, firebaseSession),
       refreshSessionUseCase: RefreshSessionUseCase(
         authRepository: authRepository,
         sessionRepository: sessionRepository,
@@ -68,10 +82,17 @@ class AuthModule {
               federatedRepository,
               sessionRepository,
             ),
-      completeIndividualOnboardingUseCase: externalIdentityProvider == null
+      signInWithEmailUseCase: emailIdentityProvider == null
+          ? null
+          : SignInWithEmailUseCase(
+              emailIdentityProvider,
+              federatedRepository,
+              sessionRepository,
+            ),
+      completeIndividualOnboardingUseCase: firebaseSession == null
           ? null
           : CompleteIndividualOnboardingUseCase(
-              externalIdentityProvider,
+              firebaseSession,
               federatedRepository,
               sessionRepository,
             ),
@@ -81,10 +102,14 @@ class AuthModule {
   }
 
   final LoginUseCase loginUseCase;
+  final Future<bool> Function(String, String) completeRequiredPasswordChange;
+  final Future<bool> Function(String, String, String) changeMyPassword;
+  final Future<String> Function(String) requestAccountDeletion;
   final LogoutUseCase logoutUseCase;
   final RefreshSessionUseCase refreshSessionUseCase;
   final SessionRepository sessionRepository;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;
+  final SignInWithEmailUseCase? signInWithEmailUseCase;
   final CompleteIndividualOnboardingUseCase?
   completeIndividualOnboardingUseCase;
   final GraphQlClient _graphQlClient;

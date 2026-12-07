@@ -20,6 +20,7 @@ class TrainerDashboardPage extends StatefulWidget {
     required this.onOpenExerciseCatalog,
     this.onOpenInbox,
     this.onOpenPushPreferences,
+    this.onRequestAccountDeletion,
   });
 
   final AuthSession session;
@@ -31,6 +32,7 @@ class TrainerDashboardPage extends StatefulWidget {
   final VoidCallback onOpenExerciseCatalog;
   final VoidCallback? onOpenInbox;
   final VoidCallback? onOpenPushPreferences;
+  final Future<String> Function()? onRequestAccountDeletion;
 
   @override
   State<TrainerDashboardPage> createState() => _TrainerDashboardPageState();
@@ -123,6 +125,8 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
         children: [
           home,
           SettingsPage(
+            username: widget.session.user,
+            onRequestAccountDeletion: widget.onRequestAccountDeletion,
             onLogout: widget.onLogout,
             onOpenPushPreferences: widget.onOpenPushPreferences,
           ),

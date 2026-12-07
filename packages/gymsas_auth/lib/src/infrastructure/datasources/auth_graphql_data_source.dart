@@ -28,6 +28,18 @@ class AuthGraphQlDataSource {
 
   final GraphQlClient _client;
 
+  Future<String> requestAccountDeletion(String accessToken) async {
+    final data = await _client.execute(
+      document: 'mutation { requestAccountDeletion }',
+      accessToken: accessToken,
+    );
+    final reference = data['requestAccountDeletion'];
+    if (reference is! String || reference.isEmpty) {
+      throw StateError('Missing account deletion reference');
+    }
+    return reference;
+  }
+
   Future<TokenDto> login({
     required String user,
     required String password,
@@ -39,6 +51,39 @@ class AuthGraphQlDataSource {
       },
     );
     return TokenDto.fromJson(data['login'] as Map<String, dynamic>);
+  }
+
+  Future<bool> completeRequiredPasswordChange(
+    String challengeToken,
+    String newPassword,
+  ) async {
+    final data = await _client.execute(
+      document:
+          r'''mutation CompleteRequiredPasswordChange($challengeToken: String!, $newPassword: String!) {
+        completeRequiredPasswordChange(challengeToken: $challengeToken, newPassword: $newPassword)
+      }''',
+      variables: {'challengeToken': challengeToken, 'newPassword': newPassword},
+    );
+    return data['completeRequiredPasswordChange'] == true;
+  }
+
+  Future<bool> changeMyPassword(
+    String accessToken,
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final data = await _client.execute(
+      document:
+          r'''mutation ChangeMyPassword($currentPassword: String!, $newPassword: String!) {
+        changeMyPassword(currentPassword: $currentPassword, newPassword: $newPassword)
+      }''',
+      variables: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+      accessToken: accessToken,
+    );
+    return data['changeMyPassword'] == true;
   }
 
   Future<TokenDto> refresh(String refreshToken) async {

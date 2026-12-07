@@ -30,6 +30,8 @@ class AdvisedDashboardPage extends StatefulWidget {
     this.onOpenPlans,
     this.onOpenInbox,
     this.onOpenPushPreferences,
+    this.onOpenPasswordChange,
+    this.onRequestAccountDeletion,
     this.gymMembershipController,
   });
 
@@ -45,6 +47,8 @@ class AdvisedDashboardPage extends StatefulWidget {
   final VoidCallback? onOpenPlans;
   final VoidCallback? onOpenInbox;
   final VoidCallback? onOpenPushPreferences;
+  final VoidCallback? onOpenPasswordChange;
+  final Future<String> Function()? onRequestAccountDeletion;
   final GymMembershipController? gymMembershipController;
 
   @override
@@ -207,8 +211,11 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
           controller: widget.gymMembershipController!,
         ),
       SettingsPage(
+        username: widget.session.user,
+        onRequestAccountDeletion: widget.onRequestAccountDeletion,
         onLogout: widget.onLogout,
         onOpenPushPreferences: widget.onOpenPushPreferences,
+        onOpenPasswordChange: widget.onOpenPasswordChange,
       ),
     ];
     final planIndex = pages.length;

@@ -141,23 +141,37 @@ class RoleDashboardTemplate extends StatelessWidget {
                       dashboardNotice,
                       const SizedBox(height: AppSpacing.large),
                     ],
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final maxColumns = constraints.maxWidth >= 700 ? 3 : 2;
-                        final columns = metrics.length < maxColumns
-                            ? metrics.length
-                            : maxColumns;
-                        return GridView.count(
-                          crossAxisCount: columns,
-                          crossAxisSpacing: AppSpacing.medium,
-                          mainAxisSpacing: AppSpacing.medium,
-                          childAspectRatio: columns == 3 ? 1.3 : 1.05,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          children: metrics,
-                        );
-                      },
-                    ),
+                    if (metrics.isNotEmpty)
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          const gap = AppSpacing.medium;
+                          final maxColumns = constraints.maxWidth >= 700
+                              ? 3
+                              : 2;
+                          final columns = metrics.length < maxColumns
+                              ? metrics.length
+                              : maxColumns;
+                          final width =
+                              (constraints.maxWidth - gap * (columns - 1)) /
+                              columns;
+                          return Wrap(
+                            spacing: gap,
+                            runSpacing: gap,
+                            children: [
+                              for (final metric in metrics)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minWidth: width,
+                                    maxWidth: width,
+                                    minHeight:
+                                        width / (columns == 3 ? 1.3 : 1.05),
+                                  ),
+                                  child: metric,
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                     const SizedBox(height: AppSpacing.large),
                     Text(
                       quickActionsTitle,

@@ -10,6 +10,9 @@ dependencies:
   gymsas_api_client:
     path: ../gymsas_api_client
 
+  gymsas_workouts:
+    path: ../gymsas_workouts
+
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.26.3

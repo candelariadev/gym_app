@@ -1,3 +1,6 @@
+import 'workout_method_setting.dart';
+import 'workout_set_target.dart';
+
 class WorkoutExercise {
   const WorkoutExercise({
     required this.exerciseId,
@@ -7,6 +10,8 @@ class WorkoutExercise {
     required this.restSeconds,
     this.notes,
     this.trainingMethodId,
+    this.seriesTargets = const [],
+    this.methodSettings = const [],
   });
 
   final String exerciseId;
@@ -16,6 +21,8 @@ class WorkoutExercise {
   final int restSeconds;
   final String? notes;
   final String? trainingMethodId;
+  final List<WorkoutSetTarget> seriesTargets;
+  final List<WorkoutMethodSetting> methodSettings;
 
   WorkoutExercise copyWith({
     int? sets,
@@ -30,5 +37,7 @@ class WorkoutExercise {
     restSeconds: restSeconds ?? this.restSeconds,
     notes: notes ?? this.notes,
     trainingMethodId: trainingMethodId,
+    seriesTargets: seriesTargets,
+    methodSettings: methodSettings,
   );
 }

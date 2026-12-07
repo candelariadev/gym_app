@@ -1,4 +1,38 @@
 {
+  "accountUsername": "GymSAS username",
+  "privacyPolicy": "Privacy policy",
+  "privacyOpenError": "The privacy policy could not be opened.",
+  "accountDeletionTitle": "Delete my account",
+  "accountDeletionExplanation": "Request deletion of your Gymzas account and data. It may take up to 30 days. If you have a subscription, cancel it in the store where you purchased it.",
+  "accountDeletionConfirm": "Request deletion",
+  "accountDeletionSent": "Request received. Reference: {reference}.",
+  "accountDeletionError": "Your request could not be received. Try again.",
+  "@accountDeletionSent": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredPasswordTitle": "Update your password",
+  "requiredPasswordIntro": "Choose a new password to continue to Gymzas.",
+  "requiredPasswordNew": "New password",
+  "requiredPasswordConfirm": "Confirm your password",
+  "requiredPasswordSave": "Save password",
+  "requiredPasswordBack": "Back to sign in",
+  "requiredPasswordPolicy": "Use at least 8 characters, a number and a symbol. The limit is 72 bytes.",
+  "requiredPasswordMismatch": "The passwords do not match.",
+  "requiredPasswordSaved": "Password updated. Sign in with your new password.",
+  "requiredPasswordExpired": "Your temporary access expired. Sign in again.",
+  "requiredPasswordInvalid": "Choose a different password that meets the requirements.",
+  "requiredPasswordSaveError": "We could not save your password. Try again.",
+  "ownPasswordTitle": "Change my password",
+  "ownPasswordIntro": "After saving, sign in with your new password.",
+  "ownPasswordCurrent": "Current password",
+  "ownPasswordInvalid": "Check your current password and choose a different new password.",
+  "ownPasswordSessionExpired": "Your session expired. Sign in again to change your password.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
   "routineAssignmentInvalid": "Check the routine days, exercises and values.",
   "routineAssignmentAuth": "Your session expired. Sign in again.",
   "routineAssignmentForbidden": "You do not have permission to assign this routine.",
@@ -76,6 +110,26 @@
   "offlineStorageError": "Could not save on this device. Keep the app open and retry.",
   "offlineRetry": "Retry",
   "offlineSignIn": "Sign in",
+  "emailAccountOpen": "Continue with email",
+  "emailAccountCreate": "Create an individual account",
+  "emailAccountHaveAccount": "I already have an account",
+  "emailAccountAddress": "Email address",
+  "emailAccountInvalidAddress": "Enter a valid email address.",
+  "emailAccountPasswordHint": "Use at least 8 characters.",
+  "emailAccountWeakPassword": "Choose a stronger password and try again.",
+  "emailAccountAlreadyInUse": "An account already uses this email. Sign in with your original method.",
+  "emailAccountVerify": "Open the verification link in your email, then return here to continue.",
+  "emailAccountVerifyContinue": "I verified my email",
+  "emailAccountResendVerification": "Resend verification",
+  "emailAccountVerificationSent": "If your email still needs verification, you will receive another link.",
+  "emailAccountForgotPassword": "Forgot password",
+  "emailAccountResetSent": "If an account exists, you will receive a password reset link.",
+  "emailAccountDeletePending": "Delete my pending registration",
+  "emailAccountDeletePendingConfirm": "Your unverified registration will be deleted. You can sign up again later.",
+  "emailAccountPendingDeleted": "Your pending registration was deleted.",
+  "emailAccountCompleteProfile": "Complete your individual account",
+  "onboardingBackupPasswordLabel": "GymSAS backup password",
+  "onboardingBackupPasswordHelp": "Use this for GymSAS username sign-in and the account deletion portal. Choose a password different from your email sign-in password.",
   "loginGoogleButton": "Continue with Google",
   "loginLoading": "Signing in…",
   "loginGoogleLoading": "Connecting to Google…",
@@ -113,7 +167,9 @@
   "progressSaving": "Saving on this device…",
   "@@locale": "en",
   "appTitle": "Gymzas",
-  "loginSubtitle": "Sign in with the username provided by your gym",
+  "loginSubtitle": "Sign in with your gym credentials.",
+  "loginSubtitleWithGoogle": "Sign in with your gym credentials or with Google.",
+  "loginSubtitleWithEmail": "Sign in with your gym credentials or with your email.",
   "usernameLabel": "Username",
   "usernameHint": "your_username",
   "passwordLabel": "Password",
@@ -132,6 +188,7 @@
   "errorTimeout": "The server took too long to respond",
   "errorNetwork": "Could not connect to the server. Check your connection.",
   "errorInvalidSession": "The server returned an invalid session",
+  "errorTenantAccessExpired": "Your gym’s subscription has expired. Contact your gym.",
   "errorIncompleteSession": "The server returned an incomplete session",
   "errorUnexpected": "An unexpected error occurred",
   "logoutTooltip": "Sign out",
@@ -501,9 +558,17 @@
   "personalPlansPaymentFailed": "Couldn't complete the payment. Try again.",
   "personalPlansCheckoutUnavailable": "Payment is currently unavailable.",
   "personalPlansOpeningCheckout": "Opening checkout…",
+  "personalPlansRestore": "Restore purchases",
+  "personalPlansSubscribe": "Subscribe",
+  "personalPlansMonthlyPrice": "{price} per month",
+  "personalPlansAppleTerms": "App Store terms of use",
+  "personalPlansStoreSubmitted": "Check your current plan to see if your purchase was confirmed.",
+  "@personalPlansMonthlyPrice": {"placeholders": {"price": {"type": "String"}}},
   "personalPlansPay": "Pay with Mercado Pago",
   "personalPlansTaxIncluded": "Tax included",
   "personalPlansUnlimitedRoutines": "Unlimited personal routines",
+  "personalPlansWeeklyDays": "Up to {count} training days per week per routine",
+  "@personalPlansWeeklyDays": {"placeholders": {"count": {"type": "int"}}},
   "personalPlansUnlimitedHistory": "Unlimited progress history",
   "personalPlansRoutines": "{count, plural, =1{1 personal routine} other{{count} personal routines}}",
   "personalPlansHistory": "{count, plural, =1{1 month of history} other{{count} months of history}}",
@@ -607,6 +672,186 @@
   "@workoutWallpaperQuotaResets": {
     "placeholders": {
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesTargetsTitle": "Configure sets",
+  "seriesTargetsChainsHelp": "Enter the base load and total chain weight separately.",
+  "seriesTargetsWavesHelp": "Set the load and reps for each set. Use Add wave to start the next group.",
+  "seriesBaseWeightLabel": "Base load",
+  "seriesChainWeightLabel": "Chain weight",
+  "seriesTargetInvalidLoad": "Enter 0 to 10,000 kg.",
+  "seriesTargetInvalidReps": "Enter 1 to 1,000.",
+  "seriesTargetAddSet": "Add set",
+  "seriesTargetAddWave": "Add wave",
+  "seriesTargetRemoveSet": "Remove last set",
+  "seriesTargetApply": "Apply sets",
+  "seriesTargetUseUniform": "Use uniform sets",
+  "seriesTargetUse": "Use target",
+  "seriesWaveLabel": "Wave {number}",
+  "seriesTargetsConfigured": "Edit {number} sets",
+  "seriesTargetReps": "Target: {number} reps",
+  "seriesTargetLoad": "{weight} kg",
+  "seriesTargetChainLoad": "{weight} kg of chains",
+  "@seriesWaveLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@seriesTargetsConfigured": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@seriesTargetReps": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@seriesTargetLoad": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "@seriesTargetChainLoad": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesFormulaTitle": "Automatic calculation",
+  "seriesFormulaHelp": "Enter the parameters to calculate the plan. You can adjust the generated values before saving.",
+  "seriesFormulaInputInvalid": "Enter a valid value for this parameter.",
+  "seriesFormulaInvalidResult": "Adjust the parameters. Use up to 100 sets, loads from 0 to 10,000 kg and 1 to 1,000 reps.",
+  "seriesFormulaLoadStep": "Weight change per set",
+  "seriesFormulaWaveStep": "Weight change between waves",
+  "seriesFormulaChains": "Chain weight per set",
+  "seriesFormulaDrop": "Weight reduction per drop",
+  "seriesFormulaFirstReps": "Starting reps",
+  "seriesFormulaRepStep": "Rep change per set",
+  "seriesFormulaRepDecrease": "Reps to subtract",
+  "seriesFormulaWaveSize": "Sets per wave",
+  "seriesFormulaWaves": "Number of waves",
+  "seriesFormulaBlocks": "Number of blocks",
+  "seriesFormulaBlockSize": "Reps per block",
+  "seriesFormulaDropBlockReps": "Reps per drop",
+  "seriesAscendingTitle": "Configure ascending load",
+  "seriesWavesTitle": "Configure waves",
+  "seriesChainsTitle": "Configure chain loading",
+  "seriesLadderTitle": "Configure ladder",
+  "seriesPyramidTitle": "Configure fixed-load pyramid",
+  "seriesTargetCount": "{count} prescribed sets",
+  "seriesAscendingHint": "Enter the starting weight and increment. Planned loads update as you type, and you can adjust each set.",
+  "seriesAscendingManualHint": "Enter a load for each set. Each weight must be higher than the previous one.",
+  "seriesAscendingInitial": "Starting weight",
+  "seriesAscendingIncrement": "Increase per set",
+  "seriesPrescribedLoad": "Prescribed load",
+  "seriesAscendingLoadRequired": "Enter a load.",
+  "seriesAscendingOrderError": "Use more than the previous set.",
+  "seriesAscendingIncrementError": "Enter an increase greater than 0.",
+  "seriesAscendingOverflowError": "The last set exceeds 10,000 kg.",
+  "seriesLadderHint": "Use one load and prescribe the steps in reps.",
+  "seriesPyramidHint": "Keep one load and prescribe the reps for each set in the pyramid.",
+  "@seriesTargetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "methodSettingsConfigure": "Configure prescription",
+  "methodSettingsTitle": "{method} prescription",
+  "methodSettingsApplied": "Method prescription",
+  "methodSettingMinutesUnit": "min",
+  "methodSettingSecondsUnit": "s",
+  "methodSettingListHelp": "Separate values with semicolons.",
+  "methodSettingLineHelp": "Enter one step per line.",
+  "methodSettingExerciseRequired": "Choose a different exercise from this day.",
+  "methodSettingNumberRange": "Range from {min} to {max}",
+  "methodSettingInvalidText": "Use up to 20 steps of 180 characters each.",
+  "methodSettingSingleText": "Use up to 180 characters.",
+  "methodSettingListLimit": "Use up to 20 values.",
+  "methodSettingPairs": "Provide the load and reps for each drop.",
+  "methodSettingZones": "Provide the reps for each zone.",
+  "methodSettingHundred": "If you split the set, the blocks must add up to 100 reps.",
+  "methodSettingReferenceSet": "Reference set number",
+  "methodSettingBlockReps": "Reps in each block",
+  "methodSettingIntraRest": "Rest between blocks",
+  "methodSettingPrimerReps": "Primer reps",
+  "methodSettingPrimerWeight": "Primer load",
+  "methodSettingTransitionRest": "Rest before the main block",
+  "methodSettingAssistedReps": "Assisted reps",
+  "methodSettingAssistanceCue": "Spotter instructions",
+  "methodSettingLoweringSeconds": "Lowering phase",
+  "methodSettingLiftingSeconds": "Lifting phase",
+  "methodSettingBottomPause": "Pause at the bottom",
+  "methodSettingTopPause": "Pause at the top",
+  "methodSettingHoldSeconds": "Hold duration",
+  "methodSettingHoldPosition": "Hold position",
+  "methodSettingPartialReps": "Partial reps",
+  "methodSettingMovementRange": "Range of motion",
+  "methodSettingDropWeight": "Drop load",
+  "methodSettingDropReps": "Reps in the drop",
+  "methodSettingDropLoads": "Drop loads in order",
+  "methodSettingDropBlocks": "Reps for each drop",
+  "methodSettingZoneOrder": "Zones in order",
+  "methodSettingNextExercise": "Second exercise",
+  "methodSettingThirdExercise": "Third exercise",
+  "methodSettingRounds": "Rounds",
+  "methodSettingAlternateRest": "Rest between exercises",
+  "methodSettingEasierVariation": "Variation to finish with",
+  "methodSettingVariationReps": "Reps in the variation",
+  "methodSettingBandSetup": "Band and anchoring point",
+  "methodSettingChainSetup": "Chain setup",
+  "methodSettingPumpTarget": "Target pump (1 to 10)",
+  "methodSettingStopCue": "Stopping criterion",
+  "methodSettingMinimumReps": "Minimum reps to continue",
+  "methodSettingRir": "Reps in reserve (RIR)",
+  "methodSettingSupervisedProtocol": "Protocol from the supervising professional",
+  "methodSettingWorkSeconds": "Work interval",
+  "methodSettingTotalSeconds": "Total time available",
+  "methodSettingTotalMinutes": "Number of minutes",
+  "methodSettingPhaseOrder": "Phases in order",
+  "methodSettingLengthenedExercise": "Exercise in lengthened position",
+  "methodSettingShortenedExercise": "Exercise in shortened position",
+  "methodSettingAccumulatedReps": "Target accumulated reps",
+  "methodSettingLowerStop": "Lower stop",
+  "methodSettingUpperStop": "Upper stop",
+  "@methodSettingsTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@methodSettingNumberRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "seriesPumpTitle": "Configure muscle pump",
+  "seriesPumpHint": "Set the target pump level, when to stop, and the load for each set.",
+  "seriesPumpGoalValue": "Target pump {level}/10",
+  "seriesPumpScaleHint": "1 is mild and 10 is very intense.",
+  "seriesPumpInvalid": "Choose a level from 1 to 10.",
+  "@seriesPumpGoalValue": {
+    "placeholders": {
+      "level": {
         "type": "String"
       }
     }

@@ -11,6 +11,74 @@ import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
 void main() {
+  testWidgets('progress fits a small phone with larger text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.6)),
+          child: child!,
+        ),
+        home: MyProgressPage(getProgress: GetWorkoutProgress(_QueryPort())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.date_range_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byType(DateRangePickerDialog), findsOneWidget);
+  });
+
+  testWidgets('the progress summary grows past the original metric height', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(375, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: RoleDashboardTemplate(
+          appTitle: 'Gymzas',
+          logoutTooltip: 'Salir',
+          greeting: 'Hola',
+          roleLabel: 'Cliente',
+          headline: 'Tus entrenamientos',
+          quickActionsTitle: 'Acciones',
+          metrics: const [
+            MetricCard(
+              label: 'Series completadas de la última sesión',
+              value: 'Sin datos',
+              icon: Icons.trending_up_rounded,
+              color: Colors.green,
+            ),
+            MetricCard(
+              label: 'Entrenamientos',
+              value: '0',
+              icon: Icons.calendar_today,
+              color: Colors.blue,
+            ),
+          ],
+          content: const [],
+          onLogout: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Series completadas de la última sesión'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'set completion includes skipped exercises and counts each set once',
     () {

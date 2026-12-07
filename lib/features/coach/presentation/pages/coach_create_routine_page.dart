@@ -7,6 +7,8 @@ import 'package:gymsas_workouts/gymsas_workouts.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/routine_builder_controller.dart';
 import '../../domain/routine_builder_models.dart';
+import '../../../workout/presentation/training_method_fields.dart';
+import '../widgets/series_targets_editor.dart';
 import '../widgets/training_method_picker.dart';
 import 'coach_assign_routine_page.dart';
 import 'coach_exercise_library_page.dart';
@@ -255,241 +257,264 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final selectedDay = _controller.selectedDay;
-        return Scaffold(
-          backgroundColor: const Color(0xFFF7F7FB),
-          appBar: AppBar(
-            title: Text(
-              widget.editing != null
-                  ? l10n.editRoutineAction
-                  : widget.isSelfService
-                  ? l10n.selfCreateRoutineAction
-                  : l10n.trainerCreateWorkoutAction,
-            ),
-            actions: [
-              TextButton.icon(
-                onPressed: _savingSelf ? null : _continueToAssignment,
-                icon: _savingSelf
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(
-                        widget.isSelfService || widget.editing != null
-                            ? Icons.save_rounded
-                            : Icons.arrow_forward_rounded,
-                      ),
-                label: Text(l10n.saveRoutineAction),
-              ),
-            ],
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7FB),
+      appBar: AppBar(
+        title: Text(
+          widget.editing != null
+              ? l10n.editRoutineAction
+              : widget.isSelfService
+              ? l10n.selfCreateRoutineAction
+              : l10n.trainerCreateWorkoutAction,
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: _savingSelf ? null : _continueToAssignment,
+            icon: _savingSelf
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    widget.isSelfService || widget.editing != null
+                        ? Icons.save_rounded
+                        : Icons.arrow_forward_rounded,
+                  ),
+            label: Text(l10n.saveRoutineAction),
           ),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.medium),
-              children: [
-                if (widget.editing != null)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.routineStartDateLabel),
-                    subtitle: Text(
-                      _startDate == null
-                          ? l10n.valueNotAvailable
-                          : MaterialLocalizations.of(
-                              context,
-                            ).formatCompactDate(_startDate!),
-                    ),
-                    trailing: const Icon(Icons.edit_calendar_outlined),
-                    onTap: _savingSelf ? null : _chooseStartDate,
-                  ),
-                GymSurface(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      GymLabeledField(
-                        label: l10n.routineNameLabel,
-                        child: TextField(
-                          controller: _nameController,
-                          maxLength: 120,
-                          onChanged: _controller.updateRoutineName,
-                          decoration: InputDecoration(
-                            hintText: l10n.newRoutineHint,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.medium),
-                      GymLabeledField(
-                        label: l10n.durationWeeksLabel,
-                        child: TextField(
-                          controller: _durationController,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
+        ],
+      ),
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: _controller,
+          child: _buildRoutineFields(l10n),
+          builder: (context, fields) {
+            final day = _controller.selectedDay;
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(AppSpacing.medium),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (widget.editing != null)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(l10n.routineStartDateLabel),
+                                subtitle: Text(
+                                  _startDate == null
+                                      ? l10n.valueNotAvailable
+                                      : MaterialLocalizations.of(
+                                          context,
+                                        ).formatCompactDate(_startDate!),
+                                ),
+                                trailing: const Icon(
+                                  Icons.edit_calendar_outlined,
+                                ),
+                                onTap: _savingSelf ? null : _chooseStartDate,
+                              ),
+                            fields!,
+                            const SizedBox(height: AppSpacing.medium),
+                            _buildDaySelector(context),
+                            const SizedBox(height: AppSpacing.medium),
                           ],
-                          onChanged: _controller.updateDurationWeeks,
-                          decoration: const InputDecoration(helperText: '4–52'),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.medium),
-                GymSurface(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Días de entrenamiento',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                      GymSurface.sliver(
+                        child: SliverMainAxisGroup(
+                          key: ValueKey(day.day),
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: _buildDayHeader(context, day),
                             ),
-                          ),
-                          PopupMenuButton<WorkoutDay>(
-                            enabled: _controller.availableDays.isNotEmpty,
-                            tooltip: 'Agregar día',
-                            onSelected: _controller.addDay,
-                            itemBuilder: (_) => _controller.availableDays
-                                .map(
-                                  (day) => PopupMenuItem(
-                                    value: day,
-                                    child: Text(_dayLabel(day)),
-                                  ),
-                                )
-                                .toList(growable: false),
-                            child: const Chip(
-                              avatar: Icon(Icons.add_rounded, size: 18),
-                              label: Text('Agregar día'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.small),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _controller.draft.days
-                            .asMap()
-                            .entries
-                            .map((entry) {
-                              return ChoiceChip(
-                                label: Text(_dayLabel(entry.value.day)),
-                                selected:
-                                    entry.key == _controller.selectedDayIndex,
-                                onSelected: (_) =>
-                                    _controller.selectDay(entry.key),
-                              );
-                            })
-                            .toList(growable: false),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.medium),
-                GymSurface(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _dayLabel(selectedDay.day),
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Text(
-                                  l10n.minimumExercisesHint(
-                                    RoutineDraft.minimumExercisesPerDay,
-                                  ),
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_controller.draft.days.length > 1)
-                            IconButton(
-                              tooltip: 'Quitar día',
-                              onPressed: _controller.removeSelectedDay,
-                              icon: const Icon(Icons.delete_outline_rounded),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.medium),
-                      ElevatedButton.icon(
-                        onPressed: _selectExercises,
-                        icon: const Icon(Icons.search_rounded),
-                        label: Text(l10n.selectExercisesAction),
-                      ),
-                      const SizedBox(height: AppSpacing.medium),
-                      if (selectedDay.exercises.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(AppSpacing.large),
-                          child: Text(
-                            l10n.emptyRoutineDay,
-                            textAlign: TextAlign.center,
-                          ),
-                        )
-                      else
-                        ...selectedDay.exercises.asMap().entries.map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSpacing.medium,
-                            ),
-                            child: _ExercisePrescriptionCard(
-                              key: ValueKey(entry.value.exerciseId),
-                              exercise: entry.value,
-                              index: entry.key,
-                              total: selectedDay.exercises.length,
-                              onMoveUp: () => _controller.moveExercise(
-                                entry.key,
-                                entry.key - 1,
-                              ),
-                              onMoveDown: () => _controller.moveExercise(
-                                entry.key,
-                                entry.key + 1,
-                              ),
-                              onDelete: () => _controller.deleteExercise(
-                                entry.value.exerciseId,
-                              ),
-                              onMethodChanged: (id) =>
-                                  _controller.setTrainingMethod(
-                                    entry.value.exerciseId,
-                                    id,
-                                  ),
-                              onChanged:
-                                  ({
-                                    int? sets,
-                                    int? reps,
-                                    int? restSeconds,
-                                    String? notes,
-                                  }) {
-                                    _controller.updateExercise(
-                                      entry.value.exerciseId,
-                                      sets: sets,
-                                      reps: reps,
-                                      restSeconds: restSeconds,
-                                      notes: notes,
-                                    );
-                                  },
-                            ),
-                          ),
+                            if (day.exercises.isNotEmpty)
+                              _buildExerciseList(day),
+                          ],
                         ),
+                      ),
                     ],
                   ),
                 ),
               ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoutineFields(AppLocalizations l10n) => GymSurface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GymLabeledField(
+          label: l10n.routineNameLabel,
+          child: TextField(
+            controller: _nameController,
+            maxLength: 120,
+            onChanged: _controller.updateRoutineName,
+            decoration: InputDecoration(hintText: l10n.newRoutineHint),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.medium),
+        GymLabeledField(
+          label: l10n.durationWeeksLabel,
+          child: TextField(
+            controller: _durationController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: _controller.updateDurationWeeks,
+            decoration: const InputDecoration(helperText: '4–52'),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildDaySelector(BuildContext context) {
+    final theme = Theme.of(context);
+    final availableDays = _controller.availableDays;
+    return GymSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Días de entrenamiento',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              PopupMenuButton<WorkoutDay>(
+                enabled: availableDays.isNotEmpty,
+                tooltip: 'Agregar día',
+                onSelected: _controller.addDay,
+                itemBuilder: (_) => [
+                  for (final day in availableDays)
+                    PopupMenuItem(value: day, child: Text(_dayLabel(day))),
+                ],
+                child: const Chip(
+                  avatar: Icon(Icons.add_rounded, size: 18),
+                  label: Text('Agregar día'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.small),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in _controller.draft.days.asMap().entries)
+                ChoiceChip(
+                  label: Text(_dayLabel(entry.value.day)),
+                  selected: entry.key == _controller.selectedDayIndex,
+                  onSelected: (_) => _controller.selectDay(entry.key),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDayHeader(BuildContext context, RoutineDayDraft day) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _dayLabel(day.day),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    l10n.minimumExercisesHint(
+                      RoutineDraft.minimumExercisesPerDay,
+                    ),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
+            if (_controller.draft.days.length > 1)
+              IconButton(
+                tooltip: 'Quitar día',
+                onPressed: _controller.removeSelectedDay,
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.medium),
+        ElevatedButton.icon(
+          onPressed: _selectExercises,
+          icon: const Icon(Icons.search_rounded),
+          label: Text(l10n.selectExercisesAction),
+        ),
+        const SizedBox(height: AppSpacing.medium),
+        if (day.exercises.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.large),
+            child: Text(l10n.emptyRoutineDay, textAlign: TextAlign.center),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildExerciseList(RoutineDayDraft day) {
+    final exercises = day.exercises;
+    final exerciseIndices = {
+      for (final entry in exercises.asMap().entries)
+        entry.value.exerciseId: entry.key,
+    };
+    return SliverList.builder(
+      itemCount: exercises.length,
+      findChildIndexCallback: (key) =>
+          key is ValueKey<String> ? exerciseIndices[key.value] : null,
+      itemBuilder: (context, index) {
+        final exercise = exercises[index];
+        return Padding(
+          key: ValueKey(exercise.exerciseId),
+          padding: const EdgeInsets.only(bottom: AppSpacing.medium),
+          child: _ExercisePrescriptionCard(
+            exercise: exercise,
+            exercisesInDay: exercises,
+            index: index,
+            total: exercises.length,
+            onMoveUp: () => _controller.moveExercise(index, index - 1),
+            onMoveDown: () => _controller.moveExercise(index, index + 1),
+            onDelete: () => _controller.deleteExercise(exercise.exerciseId),
+            onMethodChanged: (id) =>
+                _controller.setTrainingMethod(exercise.exerciseId, id),
+            onPrescriptionChanged: (prescription) => _controller.updateExercise(
+              exercise.exerciseId,
+              reps: prescription.targets.firstOrNull?.reps,
+              seriesTargets: prescription.targets,
+              methodSettings: prescription.settings,
+            ),
+            onChanged: ({sets, reps, restSeconds, notes}) {
+              _controller.updateExercise(
+                exercise.exerciseId,
+                sets: sets,
+                reps: reps,
+                restSeconds: restSeconds,
+                notes: notes,
+              );
+            },
           ),
         );
       },
@@ -499,7 +524,6 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
 
 class _ExercisePrescriptionCard extends StatefulWidget {
   const _ExercisePrescriptionCard({
-    super.key,
     required this.exercise,
     required this.index,
     required this.total,
@@ -507,6 +531,8 @@ class _ExercisePrescriptionCard extends StatefulWidget {
     required this.onMoveDown,
     required this.onDelete,
     required this.onMethodChanged,
+    required this.onPrescriptionChanged,
+    required this.exercisesInDay,
     required this.onChanged,
   });
 
@@ -517,6 +543,8 @@ class _ExercisePrescriptionCard extends StatefulWidget {
   final VoidCallback onMoveDown;
   final VoidCallback onDelete;
   final ValueChanged<String?> onMethodChanged;
+  final ValueChanged<ExercisePrescription> onPrescriptionChanged;
+  final List<RoutineExerciseDraft> exercisesInDay;
   final void Function({int? sets, int? reps, int? restSeconds, String? notes})
   onChanged;
 
@@ -538,6 +566,42 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
     _reps = TextEditingController(text: '${widget.exercise.reps}');
     _rest = TextEditingController(text: '${widget.exercise.restSeconds}');
     _notes = TextEditingController(text: widget.exercise.notes ?? '');
+  }
+
+  @override
+  void didUpdateWidget(covariant _ExercisePrescriptionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exercise.seriesTargets != widget.exercise.seriesTargets) {
+      _sets.text = '${widget.exercise.sets}';
+      _reps.text = '${widget.exercise.reps}';
+    }
+  }
+
+  Future<void> _editSeriesTargets(
+    SeriesTargetMode mode,
+    List<WorkoutMethodField> fields,
+    String? methodName,
+    TrainingLoadFormula? loadFormula,
+  ) async {
+    final result = await showModalBottomSheet<ExercisePrescription>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => SeriesTargetsEditor(
+        exercise: widget.exercise,
+        mode: mode,
+        fields: fields,
+        methodName: methodName,
+        loadFormula: loadFormula,
+        exerciseOptions: {
+          for (final exercise in widget.exercisesInDay)
+            if (exercise.exerciseId != widget.exercise.exerciseId)
+              exercise.exerciseId: exercise.name,
+        },
+      ),
+    );
+    if (mounted && result != null) widget.onPrescriptionChanged(result);
   }
 
   @override
@@ -599,24 +663,26 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
           const SizedBox(height: AppSpacing.small),
           Row(
             children: [
-              Expanded(
-                child: _numberField(
-                  _sets,
-                  l10n.setsLabel,
-                  100,
-                  (value) => widget.onChanged(sets: value),
+              if (widget.exercise.seriesTargets.isEmpty) ...[
+                Expanded(
+                  child: _numberField(
+                    _sets,
+                    l10n.setsLabel,
+                    100,
+                    (value) => widget.onChanged(sets: value),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.small),
-              Expanded(
-                child: _numberField(
-                  _reps,
-                  l10n.repsLabel,
-                  1000,
-                  (value) => widget.onChanged(reps: value),
+                const SizedBox(width: AppSpacing.small),
+                Expanded(
+                  child: _numberField(
+                    _reps,
+                    l10n.repsLabel,
+                    1000,
+                    (value) => widget.onChanged(reps: value),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.small),
+                const SizedBox(width: AppSpacing.small),
+              ],
               Expanded(
                 child: _numberField(
                   _rest,
@@ -631,16 +697,95 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
           TrainingMethodPicker(
             methodId: widget.exercise.trainingMethodId,
             onChanged: widget.onMethodChanged,
+            seriesConfiguration: _buildSeriesConfiguration,
           ),
           const SizedBox(height: AppSpacing.small),
           TextField(
             controller: _notes,
             maxLength: 500,
             onChanged: (value) =>
-                widget.onChanged(notes: value.trim().isEmpty ? null : value),
+                widget.onChanged(notes: value.trim().isEmpty ? '' : value),
             decoration: const InputDecoration(labelText: 'Notas (opcional)'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSeriesConfiguration(TrainingMethod? method) {
+    final mode = SeriesTargetMode.forMethod(method);
+    final fields = method?.origin == TrainingMethodOrigin.base
+        ? globalMethodFields[method!.id] ?? const <WorkoutMethodField>[]
+        : const <WorkoutMethodField>[];
+    final targets = widget.exercise.seriesTargets;
+    final formula = method?.origin == TrainingMethodOrigin.base
+        ? method?.loadFormula
+        : null;
+    if (mode == SeriesTargetMode.standard &&
+        formula == null &&
+        fields.isEmpty &&
+        targets.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final pumpGoal = mode == SeriesTargetMode.pump
+        ? widget.exercise.methodSettings
+              .where(
+                (setting) => setting.key == WorkoutMethodField.pumpTarget.name,
+              )
+              .firstOrNull
+              ?.values
+              .firstOrNull
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.small),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (mode == SeriesTargetMode.ascending && targets.isEmpty)
+              Text(
+                method?.loadFormula == null
+                    ? l10n.seriesAscendingManualHint
+                    : l10n.seriesAscendingHint,
+                style: theme.textTheme.bodySmall,
+              ),
+            if (mode == SeriesTargetMode.pump)
+              Text(
+                pumpGoal == null
+                    ? l10n.seriesPumpHint
+                    : l10n.seriesPumpGoalValue(pumpGoal),
+                style: theme.textTheme.bodySmall,
+              ),
+            if (targets.isNotEmpty)
+              Text(
+                l10n.seriesTargetCount(targets.length),
+                style: theme.textTheme.bodySmall,
+              ),
+            FilledButton.tonalIcon(
+              onPressed: () => _editSeriesTargets(
+                mode,
+                fields,
+                fields.isEmpty
+                    ? null
+                    : method?.name(
+                        Localizations.localeOf(context).languageCode,
+                      ),
+                formula,
+              ),
+              icon: const Icon(Icons.tune),
+              label: Text(
+                mode == SeriesTargetMode.standard
+                    ? fields.isEmpty && formula == null
+                          ? l10n.seriesTargetsConfigured(targets.length)
+                          : l10n.methodSettingsConfigure
+                    : mode.title(l10n),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

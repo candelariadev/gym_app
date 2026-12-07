@@ -1,12 +1,16 @@
 enum AuthErrorCode {
   configurationMissing,
   invalidCredentials,
+  emailAlreadyInUse,
+  emailVerificationRequired,
+  weakPassword,
   authUnavailable,
   server,
   invalidResponse,
   timeout,
   network,
   invalidSession,
+  tenantAccessExpired,
   incompleteSession,
   unexpected,
 }

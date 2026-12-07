@@ -169,6 +169,8 @@ class GraphQlWorkoutProgressRepository
                   (s) => {
                     'setNumber': s.setNumber,
                     'weightKg': s.weightKg,
+                    if (s.chainWeightKg != null)
+                      'chainWeightKg': s.chainWeightKg,
                     'reps': s.reps,
                     'restSeconds': s.restSeconds,
                     'durationSeconds': s.durationSeconds,

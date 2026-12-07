@@ -1,3 +1,5 @@
+import '../workout_method_setting_codec.dart';
+import '../workout_set_target_codec.dart';
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 
 import '../../domain/entities/assign_workout_command.dart';
@@ -29,6 +31,8 @@ class WorkoutGraphQlDataSource {
             restSeconds
             notes
             trainingMethodId
+            seriesTargets { reps weightKg chainWeightKg waveNumber }
+            methodSettings { key values }
           }
         }
       }
@@ -54,7 +58,9 @@ class WorkoutGraphQlDataSource {
           plannedReps
           plannedRestSeconds
           trainingMethodId
-          sets { setNumber weightKg reps restSeconds durationSeconds completed }
+          seriesTargets { reps weightKg chainWeightKg waveNumber }
+          methodSettings { key values }
+          sets { setNumber weightKg chainWeightKg reps restSeconds durationSeconds completed }
         }
       }
     }
@@ -79,7 +85,9 @@ class WorkoutGraphQlDataSource {
           plannedReps
           plannedRestSeconds
           trainingMethodId
-          sets { setNumber weightKg reps restSeconds durationSeconds completed }
+          seriesTargets { reps weightKg chainWeightKg waveNumber }
+          methodSettings { key values }
+          sets { setNumber weightKg chainWeightKg reps restSeconds durationSeconds completed }
         }
       }
     }
@@ -143,14 +151,21 @@ class WorkoutGraphQlDataSource {
           r'''mutation UpdateWorkout($id: ID!, $version: Int, $input: AssignWorkoutInput!) {
         updateWorkout(routineId: $id, version: $version, input: $input) {
           routineId callerId userId name status version startDate endDate durationWeeks notes
-          days { day exercises { exerciseId sets reps restSeconds notes trainingMethodId } }
+          days {
+            day
+            exercises {
+              exerciseId sets reps restSeconds notes trainingMethodId
+              seriesTargets { reps weightKg chainWeightKg waveNumber }
+              methodSettings { key values }
+            }
+          }
         }
       }''',
       accessToken: token,
       variables: {
         'id': routineId,
         'version': version,
-        'input': _input(command),
+        'input': _input(command, includeUniformSeries: true),
       },
     );
     final raw = data['updateWorkout'];
@@ -274,7 +289,10 @@ class WorkoutGraphQlDataSource {
     return raw;
   }
 
-  Map<String, dynamic> _input(AssignWorkoutCommand command) => {
+  Map<String, dynamic> _input(
+    AssignWorkoutCommand command, {
+    bool includeUniformSeries = false,
+  }) => {
     'userId': command.userId,
     'name': command.name.trim(),
     'startDate': _date(command.startDate),
@@ -293,6 +311,16 @@ class WorkoutGraphQlDataSource {
                     'notes': exercise.notes,
                     if (exercise.trainingMethodId != null)
                       'trainingMethodId': exercise.trainingMethodId,
+                    if (includeUniformSeries ||
+                        exercise.seriesTargets.isNotEmpty)
+                      'seriesTargets': exercise.seriesTargets
+                          .map(WorkoutSetTargetCodec.write)
+                          .toList(growable: false),
+                    if (includeUniformSeries ||
+                        exercise.methodSettings.isNotEmpty)
+                      'methodSettings': exercise.methodSettings
+                          .map(WorkoutMethodSettingCodec.write)
+                          .toList(growable: false),
                   },
                 )
                 .toList(growable: false),

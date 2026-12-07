@@ -96,8 +96,34 @@ class _MyProgressPageState extends State<MyProgressPage> {
     final now = DateTime.now();
     final earliest = controller.progress?.earliestDate;
     final firstDate = earliest ?? DateTime(1970);
+    final compactRangePicker =
+        MediaQuery.sizeOf(context).width < 375 &&
+        MediaQuery.textScalerOf(context).scale(20) > 26;
     final range = await showDateRangePicker(
       context: context,
+      initialEntryMode: compactRangePicker
+          ? DatePickerEntryMode.inputOnly
+          : DatePickerEntryMode.calendar,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(
+            datePickerTheme: compactRangePicker
+                ? theme.datePickerTheme.copyWith(
+                    headerHeadlineStyle: theme.textTheme.titleMedium,
+                  )
+                : null,
+            inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.medium,
+                vertical: AppSpacing.xSmall,
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
       firstDate: firstDate,
       lastDate: now,
       initialDateRange: DateTimeRange(
@@ -197,18 +223,27 @@ class _MyProgressPageState extends State<MyProgressPage> {
                 if (exercises.isNotEmpty) ...[
                   DropdownButtonFormField<String>(
                     initialValue: controller.exerciseId ?? '',
+                    isExpanded: true,
                     decoration: InputDecoration(
                       labelText: l10n.progressExercise,
                     ),
                     items: [
                       DropdownMenuItem(
                         value: '',
-                        child: Text(l10n.progressAllExercises),
+                        child: Text(
+                          l10n.progressAllExercises,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       for (final exercise in exercises.entries)
                         DropdownMenuItem(
                           value: exercise.key,
-                          child: Text(exercise.value),
+                          child: Text(
+                            exercise.value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: controller.loading
@@ -220,12 +255,17 @@ class _MyProgressPageState extends State<MyProgressPage> {
                 DropdownButtonFormField<ProgressMetric>(
                   key: ValueKey(controller.metric),
                   initialValue: controller.metric,
+                  isExpanded: true,
                   decoration: InputDecoration(labelText: l10n.progressMetric),
                   items: ProgressMetric.values
                       .map(
                         (metric) => DropdownMenuItem(
                           value: metric,
-                          child: Text(_metric(metric, l10n)),
+                          child: Text(
+                            _metric(metric, l10n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),

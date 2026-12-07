@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_payments/gymsas_payments.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/presentation/pages/privacy_notice_page.dart';
 import '../../application/checkout_controller.dart';
 
 class PlansCheckoutPage extends StatefulWidget {
@@ -26,6 +28,23 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
   late Future<List<PlanOffer>> _plans;
   String? _language;
   bool _invalidEmail = false;
+  int _verifiedPurchases = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _verifiedPurchases = widget.controller.verifiedPurchases;
+    widget.controller.addListener(_refreshAfterPurchase);
+  }
+
+  void _refreshAfterPurchase() {
+    final verified = widget.controller.verifiedPurchases;
+    if (verified == _verifiedPurchases || !mounted || _language == null) return;
+    _verifiedPurchases = verified;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reload();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -38,6 +57,7 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
 
   @override
   void dispose() {
+    widget.controller.removeListener(_refreshAfterPurchase);
     widget.controller.dispose();
     _email.dispose();
     super.dispose();
@@ -56,6 +76,10 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
   }
 
   Future<void> _pay(PlanOffer plan) async {
+    if (widget.controller.usesStore) {
+      await widget.controller.pay(plan, '');
+      return;
+    }
     final email = _email.text.trim();
     final valid = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email);
     setState(() => _invalidEmail = !valid);
@@ -113,7 +137,10 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
     final controller = widget.controller;
     final offersCheckout = plans.any((plan) => plan.isPurchasable);
     final message = switch (controller.outcome) {
-      PaymentOutcome.submitted => l10n.personalPlansPaymentSubmitted,
+      PaymentOutcome.submitted =>
+        controller.usesStore
+            ? l10n.personalPlansStoreSubmitted
+            : l10n.personalPlansPaymentSubmitted,
       PaymentOutcome.cancelled => l10n.personalPlansPaymentCancelled,
       PaymentOutcome.failed => l10n.personalPlansPaymentFailed,
       null => null,
@@ -133,7 +160,9 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
             ),
           if (message != null)
             Semantics(liveRegion: true, child: Text(message)),
-          if (offersCheckout && controller.checkoutEnabled)
+          if (offersCheckout &&
+              controller.checkoutEnabled &&
+              !controller.usesStore)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.medium),
               child: TextField(
@@ -157,11 +186,35 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
               padding: const EdgeInsets.only(bottom: AppSpacing.medium),
               child: _PlanCard(
                 plan: plan,
+                usesStore: controller.usesStore,
+                storePrice: controller.storePrice(plan),
                 onPay: controller.canPay(plan) ? () => _pay(plan) : null,
               ),
             ),
           if (offersCheckout && !controller.checkoutEnabled)
             Text(l10n.personalPlansCheckoutUnavailable),
+          if (controller.usesStore) ...[
+            TextButton(
+              onPressed: controller.canRestore
+                  ? controller.restorePurchases
+                  : null,
+              child: Text(l10n.personalPlansRestore),
+            ),
+            TextButton(
+              onPressed: () => PrivacyNoticePage.open(context),
+              child: Text(l10n.privacyPolicy),
+            ),
+            if (controller.usesAppStore)
+              TextButton(
+                onPressed: () => launchUrl(
+                  Uri.https(
+                    'www.apple.com',
+                    '/legal/internet-services/itunes/dev/stdeula/',
+                  ),
+                ),
+                child: Text(l10n.personalPlansAppleTerms),
+              ),
+          ],
           if (controller.isPaying)
             GymLoadingStatus(label: l10n.personalPlansOpeningCheckout),
         ],
@@ -171,9 +224,16 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, this.onPay});
+  const _PlanCard({
+    required this.plan,
+    required this.usesStore,
+    this.storePrice,
+    this.onPay,
+  });
 
   final PlanOffer plan;
+  final bool usesStore;
+  final String? storePrice;
   final VoidCallback? onPay;
 
   @override
@@ -198,13 +258,16 @@ class _PlanCard extends StatelessWidget {
           Text(plan.name, style: theme.textTheme.titleLarge),
           Text(plan.description),
           const SizedBox(height: AppSpacing.medium),
-          Text(
-            plan.amountMinor == 0
-                ? l10n.personalPlansFree
-                : '$amount ${plan.currency}',
-            style: theme.textTheme.titleMedium,
-          ),
-          if (plan.taxIncluded && plan.amountMinor > 0)
+          if (plan.amountMinor == 0 || !usesStore || storePrice != null)
+            Text(
+              plan.amountMinor == 0
+                  ? l10n.personalPlansFree
+                  : usesStore
+                  ? l10n.personalPlansMonthlyPrice(storePrice!)
+                  : '$amount ${plan.currency}',
+              style: theme.textTheme.titleMedium,
+            ),
+          if (!usesStore && plan.taxIncluded && plan.amountMinor > 0)
             Text(
               l10n.personalPlansTaxIncluded,
               style: theme.textTheme.bodySmall,
@@ -215,6 +278,8 @@ class _PlanCard extends StatelessWidget {
                   ? l10n.personalPlansUnlimitedRoutines
                   : l10n.personalPlansRoutines(count),
             ),
+          if (plan.maxDaysPerWorkout case final count?)
+            Text(l10n.personalPlansWeeklyDays(count)),
           if (plan.historyMonths case final count?)
             Text(
               count < 0
@@ -226,7 +291,9 @@ class _PlanCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onPay,
               icon: const Icon(Icons.credit_card),
-              label: Text(l10n.personalPlansPay),
+              label: Text(
+                usesStore ? l10n.personalPlansSubscribe : l10n.personalPlansPay,
+              ),
             ),
           ],
         ],

@@ -1,5 +1,6 @@
 import 'workout_exercise_metadata.dart';
-import 'package:gymsas_workouts/gymsas_workouts.dart' show WorkoutSet;
+import 'package:gymsas_workouts/gymsas_workouts.dart'
+    show WorkoutSet, WorkoutSetTarget, WorkoutMethodSetting;
 
 class WorkoutExercise {
   const WorkoutExercise({
@@ -16,6 +17,8 @@ class WorkoutExercise {
     this.previousSets = const {},
     this.plannedRestSeconds,
     this.trainingMethodId,
+    this.seriesTargets = const [],
+    this.methodSettings = const [],
   });
 
   final int order;
@@ -31,6 +34,13 @@ class WorkoutExercise {
   final Map<int, WorkoutSet> previousSets;
   final int? plannedRestSeconds;
   final String? trainingMethodId;
+  final List<WorkoutSetTarget> seriesTargets;
+  final List<WorkoutMethodSetting> methodSettings;
+
+  bool get usesChains =>
+      trainingMethodId == 'accommodating_resistance' ||
+      seriesTargets.any((target) => target.chainWeightKg != null) ||
+      recordedSets.any((set) => set.chainWeightKg != null);
 }
 
 class WorkoutSessionData {

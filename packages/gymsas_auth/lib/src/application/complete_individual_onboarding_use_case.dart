@@ -10,7 +10,7 @@ class CompleteIndividualOnboardingUseCase {
     this._auth,
     this._sessions,
   );
-  final ExternalIdentityProvider _provider;
+  final ExternalIdentitySession _provider;
   final FederatedAuthRepository _auth;
   final SessionRepository _sessions;
 

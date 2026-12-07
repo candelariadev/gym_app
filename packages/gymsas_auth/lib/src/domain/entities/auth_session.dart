@@ -17,6 +17,8 @@ class AuthSession {
     this.authProvider,
     this.accountType,
     this.plan,
+    this.tenantAccessEndsAt,
+    this.mustChangePassword = false,
   });
 
   final String accessToken;
@@ -33,6 +35,11 @@ class AuthSession {
   final String? authProvider;
   final String? accountType;
   final String? plan;
+  final DateTime? tenantAccessEndsAt;
+  final bool mustChangePassword;
+
+  bool hasExpiredTenantAccess(DateTime now) =>
+      tenantAccessEndsAt?.isAfter(now) == false;
 
   bool get canManageSubscription =>
       authProvider == 'FIREBASE' &&

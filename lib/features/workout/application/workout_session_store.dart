@@ -6,7 +6,8 @@ import 'package:gymsas_workouts/gymsas_workouts.dart'
         RecordWorkoutPerformance,
         SessionPerformance,
         ExercisePerformance,
-        WorkoutSet;
+        WorkoutSet,
+        WorkoutSetTarget;
 
 import '../domain/workout_session_data.dart';
 import '../domain/workout_share_summary.dart';
@@ -50,6 +51,7 @@ class WorkoutSessionStore extends ChangeNotifier {
                   WorkoutSet(
                     setNumber: j + 1,
                     weightKg: _weightsByExercise[i][j],
+                    chainWeightKg: _chainWeightsByExercise[i][j],
                     reps: _repsByExercise[i][j],
                     restSeconds: _recordedSet(i, j + 1)?.restSeconds,
                     durationSeconds: _recordedSet(i, j + 1)?.durationSeconds,
@@ -98,6 +100,7 @@ class WorkoutSessionStore extends ChangeNotifier {
   late List<bool> _completedExercises;
   late List<List<bool>> _seriesByExercise;
   late List<List<double?>> _weightsByExercise;
+  late List<List<double?>> _chainWeightsByExercise;
   late List<List<int?>> _repsByExercise;
   Timer? _restTimer;
   final Stopwatch _restClock = Stopwatch();
@@ -139,6 +142,7 @@ class WorkoutSessionStore extends ChangeNotifier {
             WorkoutSet(
               setNumber: j + 1,
               weightKg: _weightsByExercise[i][j],
+              chainWeightKg: _chainWeightsByExercise[i][j],
               reps: _repsByExercise[i][j],
               completed: _seriesByExercise[i][j],
             ),
@@ -231,6 +235,8 @@ class WorkoutSessionStore extends ChangeNotifier {
             previousSets: exercise.previousSets,
             plannedRestSeconds: exercise.plannedRestSeconds,
             trainingMethodId: exercise.trainingMethodId,
+            seriesTargets: exercise.seriesTargets,
+            methodSettings: exercise.methodSettings,
           );
         })
         .toList(growable: false);
@@ -288,6 +294,9 @@ class WorkoutSessionStore extends ChangeNotifier {
     _weightsByExercise = _session.exercises
         .map((exercise) => List<double?>.filled(exercise.seriesCount, null))
         .toList(growable: false);
+    _chainWeightsByExercise = _session.exercises
+        .map((exercise) => List<double?>.filled(exercise.seriesCount, null))
+        .toList(growable: false);
     _repsByExercise = _session.exercises
         .map((exercise) => List<int?>.filled(exercise.seriesCount, null))
         .toList(growable: false);
@@ -298,6 +307,7 @@ class WorkoutSessionStore extends ChangeNotifier {
         if (j < 0 || j >= _seriesByExercise[i].length) continue;
         _seriesByExercise[i][j] = set.completed;
         _weightsByExercise[i][j] = set.weightKg;
+        _chainWeightsByExercise[i][j] = set.chainWeightKg;
         _repsByExercise[i][j] = set.reps;
       }
       if (_seriesByExercise[i].isNotEmpty &&
@@ -331,6 +341,13 @@ class WorkoutSessionStore extends ChangeNotifier {
     return List<double?>.from(_weightsByExercise[exerciseIndex]);
   }
 
+  List<double?> chainWeightsFor(int exerciseIndex) {
+    if (exerciseIndex < 0 || exerciseIndex >= _chainWeightsByExercise.length) {
+      return const [];
+    }
+    return List<double?>.of(_chainWeightsByExercise[exerciseIndex]);
+  }
+
   List<int?> repetitionsFor(int exerciseIndex) {
     if (exerciseIndex < 0 || exerciseIndex >= _repsByExercise.length) {
       return const [];
@@ -355,9 +372,11 @@ class WorkoutSessionStore extends ChangeNotifier {
     }
     final complete = !exerciseSeries[seriesIndex];
     final weight = _weightsByExercise[exerciseIndex][seriesIndex];
+    final chains = _chainWeightsByExercise[exerciseIndex][seriesIndex];
     if (complete &&
         (!_hasSeriesMeasurement(exerciseIndex, seriesIndex) ||
-            (weight != null && (!weight.isFinite || weight < 0)))) {
+            !_validLoad(weight) ||
+            !_validLoad(chains))) {
       return false;
     }
     exerciseSeries[seriesIndex] = complete;
@@ -387,6 +406,35 @@ class WorkoutSessionStore extends ChangeNotifier {
     _weightsByExercise[exerciseIndex][seriesIndex] = value.isEmpty
         ? null
         : double.tryParse(value.replaceAll(',', '.'));
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  static bool _validLoad(double? load) =>
+      load == null || (load.isFinite && load >= 0 && load <= 10000);
+
+  void setSeriesChainWeight(int exerciseIndex, int seriesIndex, String raw) {
+    final value = double.tryParse(raw.trim().replaceAll(',', '.'));
+    if (!_validLoad(value) || (raw.trim().isNotEmpty && value == null)) return;
+    _chainWeightsByExercise[exerciseIndex][seriesIndex] = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void useSetTarget(
+    int exerciseIndex,
+    int seriesIndex,
+    WorkoutSetTarget target,
+  ) {
+    if (_seriesByExercise[exerciseIndex][seriesIndex]) return;
+    if (target.weightKg != null) {
+      _weightsByExercise[exerciseIndex][seriesIndex] = target.weightKg;
+    }
+    if (target.chainWeightKg != null) {
+      _chainWeightsByExercise[exerciseIndex][seriesIndex] =
+          target.chainWeightKg;
+    }
+    _repsByExercise[exerciseIndex][seriesIndex] = target.reps;
     _scheduleSave();
     notifyListeners();
   }
@@ -429,6 +477,8 @@ class WorkoutSessionStore extends ChangeNotifier {
         _session.exercises[exerciseIndex].previousSets[seriesIndex + 1];
     if (previous == null) return;
     _weightsByExercise[exerciseIndex][seriesIndex] = previous.weightKg;
+    _chainWeightsByExercise[exerciseIndex][seriesIndex] =
+        previous.chainWeightKg;
     _repsByExercise[exerciseIndex][seriesIndex] = previous.reps;
     _scheduleSave();
     notifyListeners();

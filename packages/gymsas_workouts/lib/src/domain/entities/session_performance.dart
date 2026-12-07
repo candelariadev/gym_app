@@ -2,6 +2,7 @@ class WorkoutSet {
   const WorkoutSet({
     required this.setNumber,
     this.weightKg,
+    this.chainWeightKg,
     this.reps,
     this.restSeconds,
     this.durationSeconds,
@@ -9,6 +10,7 @@ class WorkoutSet {
   });
   final int setNumber;
   final double? weightKg;
+  final double? chainWeightKg;
   final int? reps, restSeconds, durationSeconds;
   final bool completed;
 }

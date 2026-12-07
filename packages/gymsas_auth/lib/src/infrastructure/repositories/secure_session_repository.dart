@@ -25,6 +25,10 @@ class SecureSessionRepository implements SessionRepository {
       final claims = const JwtClaimsMapper().fromToken(
         json['accessToken'] as String,
       );
+      if (claims.mustChangePassword) {
+        await clear();
+        return null;
+      }
       final session = AuthSession(
         accessToken: json['accessToken'] as String,
         accessTokenExpiresAt: DateTime.parse(
@@ -49,6 +53,7 @@ class SecureSessionRepository implements SessionRepository {
         authProvider: claims.authProvider,
         accountType: json['accountType'] as String? ?? claims.accountType,
         plan: json['plan'] as String? ?? claims.plan,
+        tenantAccessEndsAt: claims.tenantAccessEndsAt,
       );
       // An expired access token cannot authorize the API, but the protected
       // identity can still open this account's local data. Synchronization

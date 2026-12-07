@@ -62,7 +62,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(catalog.language, 'es');
-    expect(find.text('10 rutinas personales'), findsOneWidget);
+    expect(find.text('5 rutinas personales'), findsOneWidget);
+    expect(find.text('Hasta 6 días semanales por rutina'), findsOneWidget);
     final emailField = find.byType(TextField);
     expect(
       tester.widget<TextField>(emailField).controller?.text,
@@ -158,7 +159,8 @@ class _UpgradableCatalog implements PlanCatalog {
         currency: 'MXN',
         taxIncluded: true,
         isCurrent: individualIsCurrent,
-        maxWorkouts: 10,
+        maxWorkouts: planId == 'premium' ? 30 : 5,
+        maxDaysPerWorkout: planId == 'premium' ? 7 : 6,
         historyMonths: 1,
       ),
     ];

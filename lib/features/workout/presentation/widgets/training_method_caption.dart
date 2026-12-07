@@ -6,9 +6,14 @@ import '../../../../l10n/app_localizations.dart';
 import 'training_method_scope.dart';
 
 class TrainingMethodCaption extends StatefulWidget {
-  const TrainingMethodCaption({super.key, required this.methodId});
+  const TrainingMethodCaption({
+    super.key,
+    required this.methodId,
+    this.afterDetails,
+  });
 
   final String methodId;
+  final Widget Function(TrainingMethod?)? afterDetails;
 
   @override
   State<TrainingMethodCaption> createState() => _TrainingMethodCaptionState();
@@ -31,7 +36,9 @@ class _TrainingMethodCaptionState extends State<TrainingMethodCaption> {
   @override
   Widget build(BuildContext context) {
     final future = _methods;
-    if (future == null) return const SizedBox.shrink();
+    if (future == null) {
+      return widget.afterDetails?.call(null) ?? const SizedBox.shrink();
+    }
     return FutureBuilder(
       future: future,
       builder: (context, snapshot) {
@@ -44,9 +51,15 @@ class _TrainingMethodCaptionState extends State<TrainingMethodCaption> {
             .firstOrNull;
         final theme = Theme.of(context);
         if (method == null) {
-          return Text(
-            AppLocalizations.of(context).trainingMethodUnavailable,
-            style: theme.textTheme.bodySmall,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppLocalizations.of(context).trainingMethodUnavailable,
+                style: theme.textTheme.bodySmall,
+              ),
+              if (widget.afterDetails case final build?) build(null),
+            ],
           );
         }
         final language = Localizations.localeOf(context).languageCode;
@@ -56,6 +69,7 @@ class _TrainingMethodCaptionState extends State<TrainingMethodCaption> {
             Text(method.name(language), style: theme.textTheme.titleSmall),
             const SizedBox(height: AppSpacing.xSmall),
             TrainingMethodDetails(method: method),
+            if (widget.afterDetails case final build?) build(method),
           ],
         );
       },

@@ -1,3 +1,5 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
@@ -11,6 +13,7 @@ import 'package:gymsas_offline/gymsas_offline_flutter.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
 import 'package:gymsas_firebase_messaging/gymsas_firebase_messaging.dart';
 import '../features/notifications/application/notifications_controller.dart';
+import 'dart:async';
 import 'dart:convert';
 import '../core/offline/offline_sync_controller.dart';
 import '../core/branding/tenant_branding_controller.dart';
@@ -50,7 +53,11 @@ class AppDependencies {
     this.internetAvailabilityController,
     this.getConfirmedWorkout,
     this.signInWithGoogleUseCase,
+    this.signInWithEmailUseCase,
     this.getFirebaseEmail,
+    this.completeRequiredPasswordChange,
+    this.changeMyPassword,
+    this.requestAccountDeletion,
     this.completeIndividualOnboardingUseCase,
     this.trace = const DeveloperApiTrace(),
     PaymentsModule? paymentsModule,
@@ -59,6 +66,7 @@ class AppDependencies {
            paymentsModule ??
            PaymentsModule.mercadoPago(
              graphQlUrl: config.graphQlUrl,
+             useMobileStore: config.useStoreBilling,
              publicKey: config.mercadoPagoPublicKey,
              accessTokenProvider: () => sessionController.session?.accessToken,
            ),
@@ -69,12 +77,41 @@ class AppDependencies {
     const trace = DeveloperApiTrace();
     final internetAvailabilityController =
         InternetAvailabilityController.production();
-    final firebaseProvider = await FirebaseGoogleIdentityProvider.initialize(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    final firebaseOptions = DefaultFirebaseOptions.currentPlatform;
+    final usesEmailOnIos =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    Future<FirebaseApp>? firebaseInitialization;
+    Future<void> initializeFirebase() async {
+      if (Firebase.apps.isNotEmpty) return;
+      final pending = firebaseInitialization ??= Firebase.initializeApp(
+        options: firebaseOptions,
+      );
+      try {
+        await pending;
+      } finally {
+        if (identical(firebaseInitialization, pending)) {
+          firebaseInitialization = null;
+        }
+      }
+    }
+
+    final FirebaseGoogleIdentityProvider? firebaseProvider;
+    final FirebaseEmailIdentityProvider? emailProvider;
+    if (usesEmailOnIos) {
+      firebaseProvider = null;
+      emailProvider = FirebaseEmailIdentityProvider(
+        initialize: initializeFirebase,
+      );
+    } else {
+      emailProvider = null;
+      firebaseProvider = await FirebaseGoogleIdentityProvider.initialize(
+        options: firebaseOptions,
+      );
+    }
     final authModule = AuthModule.production(
       graphQlEndpoint: config.graphQlUrl,
       externalIdentityProvider: firebaseProvider,
+      emailIdentityProvider: emailProvider,
       trace: trace,
     );
     NotificationsController? notificationsController;
@@ -153,21 +190,30 @@ class AppDependencies {
     notificationsController = NotificationsController(
       repository: notificationsModule.repository,
       account: notificationAccount,
-      push: FirebasePushDevice(),
+      push: FirebasePushDevice(
+        initialize: usesEmailOnIos ? initializeFirebase : null,
+      ),
     );
+    var accountGeneration = 0;
     final exercisesModule = ExerciseCatalogModule.production(
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
       queryClient: LocalFirstQueryClient(
-        remote: authenticatedClient(),
+        remote: authenticatedClient(
+          sessionScope: () => (accountIdentity()?.scope, accountGeneration),
+        ),
         store: localStore,
         scope: () => accountIdentity()?.scope,
+        sessionGeneration: () => accountGeneration,
+        freshFor: const Duration(seconds: 60),
         canRequest: () =>
             sessionController.session != null &&
             DateTime.now().isBefore(
               sessionController.session!.refreshTokenExpiresAt,
             ),
         cacheable: (document) => document.contains('query Exercises('),
+        invalidatesCache: (document) =>
+            document.contains('mutation UpdateExerciseVideo('),
       ),
     );
     final clientsModule = TrainerClientsModule.production(
@@ -188,7 +234,6 @@ class AppDependencies {
     final membershipController = GymMembershipController(
       membershipModule.getMyMembership,
     );
-    var accountGeneration = 0;
     final workoutsModule = WorkoutsModule.production(
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
@@ -230,6 +275,13 @@ class AppDependencies {
         }
       },
     );
+    final payments = PaymentsModule.mercadoPago(
+      graphQlUrl: config.graphQlUrl,
+      publicKey: config.mercadoPagoPublicKey,
+      accessTokenProvider: () => sessionController.session?.accessToken,
+      graphQlClient: authenticatedClient(),
+      useMobileStore: config.useStoreBilling,
+    );
     String? activeAccountScope;
     void onAccountChanged() {
       final session = sessionController.session;
@@ -238,6 +290,11 @@ class AppDependencies {
           : jsonEncode([config.graphQlUrl, session.ownerId, session.user]);
       if (nextScope == activeAccountScope) return;
       activeAccountScope = nextScope;
+      final mobileStore = payments.mobileStore;
+      mobileStore?.resetAccount();
+      if (session?.canManageSubscription == true && mobileStore != null) {
+        unawaited(mobileStore.load());
+      }
       accountGeneration++;
       workoutsModule.trainingMethodsAccountChanged();
       workoutStore.reset();
@@ -250,9 +307,12 @@ class AppDependencies {
     }
 
     sessionController.addListener(onAccountChanged);
+    onAccountChanged();
     return AppDependencies(
       config: config,
       loginUseCase: authModule.loginUseCase,
+      completeRequiredPasswordChange: authModule.completeRequiredPasswordChange,
+      changeMyPassword: authModule.changeMyPassword,
       sessionController: sessionController,
       workoutSessionStore: workoutStore,
       offlineSyncController: sync,
@@ -261,12 +321,7 @@ class AppDependencies {
       gymMembershipController: membershipController,
       internetAvailabilityController: internetAvailabilityController,
       getConfirmedWorkout: workoutsModule.getConfirmedWorkout,
-      paymentsModule: PaymentsModule.mercadoPago(
-        graphQlUrl: config.graphQlUrl,
-        publicKey: config.mercadoPagoPublicKey,
-        accessTokenProvider: () => sessionController.session?.accessToken,
-        graphQlClient: authenticatedClient(),
-      ),
+      paymentsModule: payments,
       getWorkoutProgress: workoutsModule.getWorkoutProgress,
       getTrainerClientsUseCase: clientsModule.getTrainerClientsUseCase,
       getMyTrainersUseCase: clientsModule.getMyTrainersUseCase,
@@ -280,7 +335,9 @@ class AppDependencies {
       workoutWallpaperAccess: workoutsModule.wallpaperAccess,
       myWorkoutsController: myWorkouts,
       signInWithGoogleUseCase: authModule.signInWithGoogleUseCase,
-      getFirebaseEmail: firebaseProvider.emailForUser,
+      signInWithEmailUseCase: authModule.signInWithEmailUseCase,
+      getFirebaseEmail: firebaseProvider?.emailForUser,
+      requestAccountDeletion: authModule.requestAccountDeletion,
       completeIndividualOnboardingUseCase:
           authModule.completeIndividualOnboardingUseCase,
       trace: trace,
@@ -300,6 +357,9 @@ class AppDependencies {
 
   final AppConfig config;
   final LoginUseCase loginUseCase;
+  final Future<bool> Function(String, String)? completeRequiredPasswordChange;
+  final Future<bool> Function(String, String, String)? changeMyPassword;
+  final Future<String> Function(String)? requestAccountDeletion;
   final SessionController sessionController;
   final WorkoutSessionStore workoutSessionStore;
   final MyWorkoutsController myWorkoutsController;
@@ -321,6 +381,7 @@ class AppDependencies {
   final InternetAvailabilityController? internetAvailabilityController;
   final GetConfirmedWorkoutUseCase? getConfirmedWorkout;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;
+  final SignInWithEmailUseCase? signInWithEmailUseCase;
   final String? Function(String firebaseUid)? getFirebaseEmail;
   final CompleteIndividualOnboardingUseCase?
   completeIndividualOnboardingUseCase;

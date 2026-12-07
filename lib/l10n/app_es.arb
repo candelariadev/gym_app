@@ -1,4 +1,38 @@
 {
+  "accountUsername": "Usuario de GymSAS",
+  "privacyPolicy": "Aviso de privacidad",
+  "privacyOpenError": "No se pudo abrir el aviso de privacidad.",
+  "accountDeletionTitle": "Eliminar mi cuenta",
+  "accountDeletionExplanation": "Solicita eliminar tu cuenta Gymzas y sus datos. Puede tardar hasta 30 días. Si tienes una suscripción, cancélala en la tienda donde la contrataste.",
+  "accountDeletionConfirm": "Solicitar eliminación",
+  "accountDeletionSent": "Solicitud recibida. Referencia: {reference}.",
+  "accountDeletionError": "No se pudo registrar la solicitud. Intenta de nuevo.",
+  "@accountDeletionSent": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredPasswordTitle": "Actualiza tu contraseña",
+  "requiredPasswordIntro": "Elige una contraseña nueva para continuar en Gymzas.",
+  "requiredPasswordNew": "Nueva contraseña",
+  "requiredPasswordConfirm": "Confirma tu contraseña",
+  "requiredPasswordSave": "Guardar contraseña",
+  "requiredPasswordBack": "Volver al inicio de sesión",
+  "requiredPasswordPolicy": "Usa al menos 8 caracteres, un número y un símbolo. El límite es de 72 bytes.",
+  "requiredPasswordMismatch": "Las contraseñas no coinciden.",
+  "requiredPasswordSaved": "Contraseña actualizada. Inicia sesión con tu nueva contraseña.",
+  "requiredPasswordExpired": "El acceso temporal venció. Vuelve a iniciar sesión.",
+  "requiredPasswordInvalid": "Elige una contraseña nueva que cumpla los requisitos y sea distinta de la anterior.",
+  "requiredPasswordSaveError": "No fue posible guardar la contraseña. Intenta nuevamente.",
+  "ownPasswordTitle": "Cambiar mi contraseña",
+  "ownPasswordIntro": "Al guardar, tendrás que iniciar sesión con tu nueva contraseña.",
+  "ownPasswordCurrent": "Contraseña actual",
+  "ownPasswordInvalid": "Revisa tu contraseña actual y elige una contraseña nueva distinta.",
+  "ownPasswordSessionExpired": "Tu sesión venció. Vuelve a iniciar sesión para cambiar tu contraseña.",
+  "showPassword": "Mostrar contraseña",
+  "hidePassword": "Ocultar contraseña",
   "routineAssignmentInvalid": "Revisa los días, ejercicios y valores de la rutina.",
   "routineAssignmentAuth": "Tu sesión expiró. Inicia sesión nuevamente.",
   "routineAssignmentForbidden": "No tienes permisos para asignar esta rutina.",
@@ -76,6 +110,26 @@
   "offlineStorageError": "No se pudo guardar en este dispositivo. No cierres la app; reintenta.",
   "offlineRetry": "Reintentar",
   "offlineSignIn": "Ingresar",
+  "emailAccountOpen": "Entrar con correo",
+  "emailAccountCreate": "Crear cuenta individual",
+  "emailAccountHaveAccount": "Ya tengo una cuenta",
+  "emailAccountAddress": "Correo electrónico",
+  "emailAccountInvalidAddress": "Escribe un correo válido.",
+  "emailAccountPasswordHint": "Usa al menos 8 caracteres.",
+  "emailAccountWeakPassword": "Elige una contraseña más segura e inténtalo de nuevo.",
+  "emailAccountAlreadyInUse": "Ya hay una cuenta con ese correo. Entra con el acceso que configuraste.",
+  "emailAccountVerify": "Abre el enlace de verificación de tu correo. Luego vuelve aquí para continuar.",
+  "emailAccountVerifyContinue": "Ya confirmé mi correo",
+  "emailAccountResendVerification": "Reenviar verificación",
+  "emailAccountVerificationSent": "Si falta confirmar tu correo, recibirás otro enlace.",
+  "emailAccountForgotPassword": "Olvidé mi contraseña",
+  "emailAccountResetSent": "Si hay una cuenta asociada, recibirás un enlace para restablecer tu contraseña.",
+  "emailAccountDeletePending": "Eliminar mi registro pendiente",
+  "emailAccountDeletePendingConfirm": "Se eliminará tu registro pendiente de confirmar. Puedes volver a registrarte después.",
+  "emailAccountPendingDeleted": "Se eliminó tu registro pendiente.",
+  "emailAccountCompleteProfile": "Completa tu cuenta individual",
+  "onboardingBackupPasswordLabel": "Contraseña local de respaldo",
+  "onboardingBackupPasswordHelp": "Sirve para entrar con tu usuario de GymSAS y usar el portal de eliminación. Elige una distinta a la del correo.",
   "loginGoogleButton": "Continuar con Google",
   "loginLoading": "Iniciando sesión…",
   "loginGoogleLoading": "Conectando con Google…",
@@ -113,7 +167,9 @@
   "progressSaving": "Guardando en este dispositivo…",
   "@@locale": "es",
   "appTitle": "Gymzas",
-  "loginSubtitle": "Ingresa con el usuario que te proporcionó tu gimnasio",
+  "loginSubtitle": "Inicia sesión con las credenciales de tu gimnasio.",
+  "loginSubtitleWithGoogle": "Inicia sesión con las credenciales de tu gimnasio o con Google.",
+  "loginSubtitleWithEmail": "Inicia sesión con las credenciales de tu gimnasio o con tu correo.",
   "usernameLabel": "Usuario",
   "usernameHint": "tu_usuario",
   "passwordLabel": "Contraseña",
@@ -138,6 +194,7 @@
   "errorTimeout": "El servidor tardó demasiado en responder",
   "errorNetwork": "No se pudo conectar con el servidor. Revisa tu conexión.",
   "errorInvalidSession": "El servidor devolvió una sesión no válida",
+  "errorTenantAccessExpired": "La suscripción de tu gimnasio venció. Contacta a tu gimnasio.",
   "errorIncompleteSession": "El servidor devolvió una sesión incompleta",
   "errorUnexpected": "Ocurrió un error inesperado",
   "logoutTooltip": "Cerrar sesión",
@@ -571,9 +628,17 @@
   "personalPlansPaymentFailed": "No se pudo completar el pago. Vuelve a intentarlo.",
   "personalPlansCheckoutUnavailable": "El pago no está disponible en este momento.",
   "personalPlansOpeningCheckout": "Abriendo el pago…",
+  "personalPlansRestore": "Restaurar compras",
+  "personalPlansSubscribe": "Suscribirme",
+  "personalPlansMonthlyPrice": "{price} al mes",
+  "personalPlansAppleTerms": "Términos de uso de App Store",
+  "personalPlansStoreSubmitted": "Consulta tu plan vigente para ver si se confirmó la compra.",
+  "@personalPlansMonthlyPrice": {"placeholders": {"price": {"type": "String"}}},
   "personalPlansPay": "Pagar con Mercado Pago",
   "personalPlansTaxIncluded": "Impuestos incluidos",
   "personalPlansUnlimitedRoutines": "Rutinas personales ilimitadas",
+  "personalPlansWeeklyDays": "Hasta {count} días semanales por rutina",
+  "@personalPlansWeeklyDays": {"placeholders": {"count": {"type": "int"}}},
   "personalPlansUnlimitedHistory": "Historial de progreso ilimitado",
   "personalPlansRoutines": "{count, plural, =1{1 rutina personal} other{{count} rutinas personales}}",
   "@personalPlansRoutines": {"placeholders": {"count": {"type": "int"}}},
@@ -665,6 +730,186 @@
   "@workoutWallpaperQuotaResets": {
     "placeholders": {
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesTargetsTitle": "Configurar series",
+  "seriesTargetsChainsHelp": "Indica la carga base y el peso total de las cadenas por separado.",
+  "seriesTargetsWavesHelp": "Fija la carga y las repeticiones de cada serie. Usa Agregar onda para iniciar el siguiente grupo.",
+  "seriesBaseWeightLabel": "Carga base",
+  "seriesChainWeightLabel": "Peso de cadenas",
+  "seriesTargetInvalidLoad": "Ingresa de 0 a 10 000 kg.",
+  "seriesTargetInvalidReps": "Ingresa de 1 a 1000.",
+  "seriesTargetAddSet": "Agregar serie",
+  "seriesTargetAddWave": "Agregar onda",
+  "seriesTargetRemoveSet": "Quitar última serie",
+  "seriesTargetApply": "Aplicar series",
+  "seriesTargetUseUniform": "Usar series iguales",
+  "seriesTargetUse": "Usar objetivo",
+  "seriesWaveLabel": "Onda {number}",
+  "seriesTargetsConfigured": "Editar {number} series",
+  "seriesTargetReps": "Objetivo: {number} reps",
+  "seriesTargetLoad": "{weight} kg",
+  "seriesTargetChainLoad": "{weight} kg de cadenas",
+  "@seriesWaveLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@seriesTargetsConfigured": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@seriesTargetReps": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@seriesTargetLoad": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "@seriesTargetChainLoad": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesFormulaTitle": "Cálculo automático",
+  "seriesFormulaHelp": "Completa los parámetros para calcular la pauta. Puedes ajustar los valores generados antes de guardar.",
+  "seriesFormulaInputInvalid": "Ingresa un valor válido para este parámetro.",
+  "seriesFormulaInvalidResult": "Ajusta los parámetros. Se permiten hasta 100 series, con pesos de 0 a 10 000 kg y de 1 a 1000 repeticiones.",
+  "seriesFormulaLoadStep": "Cambio de peso por serie",
+  "seriesFormulaWaveStep": "Cambio de peso entre ondas",
+  "seriesFormulaChains": "Peso de cadenas por serie",
+  "seriesFormulaDrop": "Reducción de peso por descarga",
+  "seriesFormulaFirstReps": "Repeticiones iniciales",
+  "seriesFormulaRepStep": "Cambio de repeticiones por serie",
+  "seriesFormulaRepDecrease": "Repeticiones que se restan",
+  "seriesFormulaWaveSize": "Series por onda",
+  "seriesFormulaWaves": "Número de ondas",
+  "seriesFormulaBlocks": "Número de bloques",
+  "seriesFormulaBlockSize": "Repeticiones por bloque",
+  "seriesFormulaDropBlockReps": "Repeticiones por descarga",
+  "seriesAscendingTitle": "Configurar carga ascendente",
+  "seriesWavesTitle": "Configurar ondas",
+  "seriesChainsTitle": "Configurar carga con cadenas",
+  "seriesLadderTitle": "Configurar escalera",
+  "seriesPyramidTitle": "Configurar pirámide de carga fija",
+  "seriesTargetCount": "{count} series pautadas",
+  "seriesAscendingHint": "Indica el peso inicial y el incremento. La carga pautada se calcula al escribir y puedes ajustar cada serie.",
+  "seriesAscendingManualHint": "Indica la carga de cada serie. Cada peso debe superar al anterior.",
+  "seriesAscendingInitial": "Peso inicial",
+  "seriesAscendingIncrement": "Incremento por serie",
+  "seriesPrescribedLoad": "Carga pautada",
+  "seriesAscendingLoadRequired": "Indica la carga.",
+  "seriesAscendingOrderError": "Supera la carga anterior.",
+  "seriesAscendingIncrementError": "Ingresa un incremento mayor a 0.",
+  "seriesAscendingOverflowError": "La última serie supera los 10 000 kg.",
+  "seriesLadderHint": "Usa una sola carga y pauta los escalones de repeticiones.",
+  "seriesPyramidHint": "Mantén una sola carga y pauta las repeticiones de cada serie de la pirámide.",
+  "@seriesTargetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "methodSettingsConfigure": "Configurar pauta",
+  "methodSettingsTitle": "Pauta de {method}",
+  "methodSettingsApplied": "Pauta del método",
+  "methodSettingMinutesUnit": "min",
+  "methodSettingSecondsUnit": "s",
+  "methodSettingListHelp": "Separa los valores con punto y coma.",
+  "methodSettingLineHelp": "Escribe un paso por línea.",
+  "methodSettingExerciseRequired": "Elige un ejercicio distinto del mismo día.",
+  "methodSettingNumberRange": "Rango de {min} a {max}",
+  "methodSettingInvalidText": "Usa hasta 20 pasos de 180 caracteres cada uno.",
+  "methodSettingSingleText": "Usa hasta 180 caracteres.",
+  "methodSettingListLimit": "Usa hasta 20 valores.",
+  "methodSettingPairs": "Indica una carga y las repeticiones para cada descarga.",
+  "methodSettingZones": "Indica las repeticiones para cada zona.",
+  "methodSettingHundred": "Si divides la serie, los bloques deben sumar 100 repeticiones.",
+  "methodSettingReferenceSet": "Serie de referencia",
+  "methodSettingBlockReps": "Repeticiones por bloque",
+  "methodSettingIntraRest": "Pausa entre bloques",
+  "methodSettingPrimerReps": "Repeticiones de activación",
+  "methodSettingPrimerWeight": "Carga de activación",
+  "methodSettingTransitionRest": "Descanso antes del bloque principal",
+  "methodSettingAssistedReps": "Repeticiones asistidas",
+  "methodSettingAssistanceCue": "Indicaciones para el apoyo",
+  "methodSettingLoweringSeconds": "Bajada",
+  "methodSettingLiftingSeconds": "Subida",
+  "methodSettingBottomPause": "Pausa abajo",
+  "methodSettingTopPause": "Pausa arriba",
+  "methodSettingHoldSeconds": "Duración de la isometría",
+  "methodSettingHoldPosition": "Posición de la isometría",
+  "methodSettingPartialReps": "Repeticiones parciales",
+  "methodSettingMovementRange": "Tramo del recorrido",
+  "methodSettingDropWeight": "Carga en la descarga",
+  "methodSettingDropReps": "Repeticiones de la descarga",
+  "methodSettingDropLoads": "Cargas de descarga en orden",
+  "methodSettingDropBlocks": "Repeticiones de cada descarga",
+  "methodSettingZoneOrder": "Zonas en orden",
+  "methodSettingNextExercise": "Segundo ejercicio",
+  "methodSettingThirdExercise": "Tercer ejercicio",
+  "methodSettingRounds": "Rondas",
+  "methodSettingAlternateRest": "Descanso entre ejercicios",
+  "methodSettingEasierVariation": "Variante para continuar",
+  "methodSettingVariationReps": "Repeticiones de la variante",
+  "methodSettingBandSetup": "Banda y punto de anclaje",
+  "methodSettingChainSetup": "Montaje de las cadenas",
+  "methodSettingPumpTarget": "Bombeo objetivo (1 a 10)",
+  "methodSettingStopCue": "Criterio para terminar",
+  "methodSettingMinimumReps": "Mínimo de repeticiones para continuar",
+  "methodSettingRir": "Repeticiones en reserva (RIR)",
+  "methodSettingSupervisedProtocol": "Pauta del profesional responsable",
+  "methodSettingWorkSeconds": "Duración del bloque",
+  "methodSettingTotalSeconds": "Tiempo total disponible",
+  "methodSettingTotalMinutes": "Número de minutos",
+  "methodSettingPhaseOrder": "Fases en orden",
+  "methodSettingLengthenedExercise": "Ejercicio en posición alargada",
+  "methodSettingShortenedExercise": "Ejercicio en posición acortada",
+  "methodSettingAccumulatedReps": "Repeticiones acumuladas objetivo",
+  "methodSettingLowerStop": "Tope inferior",
+  "methodSettingUpperStop": "Tope superior",
+  "@methodSettingsTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@methodSettingNumberRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "seriesPumpTitle": "Configurar bombeo muscular",
+  "seriesPumpHint": "Define el nivel de bombeo esperado, el criterio para terminar y las cargas por serie.",
+  "seriesPumpGoalValue": "Bombeo objetivo {level}/10",
+  "seriesPumpScaleHint": "1 es leve y 10 es muy intenso.",
+  "seriesPumpInvalid": "Elige un nivel entre 1 y 10.",
+  "@seriesPumpGoalValue": {
+    "placeholders": {
+      "level": {
         "type": "String"
       }
     }

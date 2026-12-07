@@ -24,15 +24,15 @@ configura Firebase si utilizarás el inicio de sesión con Google.
 
 | Función | Documento | Contenido |
 | --- | --- | --- |
-| Desarrollo local | [docs/development/README.md](docs/development/README.md) | Requisitos, variables, instalación y ejecución |
-| Firebase | [docs/firebase/README.md](docs/firebase/README.md) | Proyecto, FlutterFire, Android, iOS y Firebase Admin |
-| Autenticación y onboarding | [docs/authentication/README.md](docs/authentication/README.md) | Google Sign-In, roles, sesión y alta individual |
-| Checkout | [docs/checkout/README.md](docs/checkout/README.md) | Mercado Pago, responsabilidades y cambio de proveedor |
-| Arquitectura | [docs/architecture/README.md](docs/architecture/README.md) | Capas, módulos, puertos y reglas de dependencia |
-| Integración backend | [docs/backend/README.md](docs/backend/README.md) | BFF, microservicios, Docker y contratos internos |
-| Seguridad y configuración | [docs/security/README.md](docs/security/README.md) | Secretos, archivos públicos, `.gitignore` y producción |
-| Pruebas | [docs/testing/README.md](docs/testing/README.md) | Análisis, tests, builds y diagnóstico |
-| Localización | [docs/localization/README.md](docs/localization/README.md) | ARB, generación y reglas de traducción |
+| Desarrollo local | [docs/rules/development.md](docs/rules/development.md) | Requisitos, variables, instalación y ejecución |
+| Firebase | [docs/rules/firebase.md](docs/rules/firebase.md) | Proyecto, FlutterFire, Android, iOS y Firebase Admin |
+| Autenticación y onboarding | [docs/spec/authentication.md](docs/spec/authentication.md) | Google Sign-In, roles, sesión y alta individual |
+| Checkout | [docs/spec/checkout.md](docs/spec/checkout.md) | Mercado Pago, responsabilidades y cambio de proveedor |
+| Arquitectura | [docs/rules/architecture.md](docs/rules/architecture.md) | Capas, módulos, puertos y reglas de dependencia |
+| Integración backend | [docs/rules/backend.md](docs/rules/backend.md) | Core Java, Platform Go, Docker y contratos internos |
+| Seguridad y configuración | [docs/rules/security.md](docs/rules/security.md) | Secretos, archivos públicos, `.gitignore` y producción |
+| Pruebas | [docs/rules/testing.md](docs/rules/testing.md) | Análisis, tests, builds y diagnóstico |
+| Localización | [docs/rules/localization.md](docs/rules/localization.md) | ARB, generación y reglas de traducción |
 
 ## Identificadores de la aplicación
 

@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
-import 'dart:async';
 import 'package:gymsas_offline/gymsas_offline.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
@@ -23,19 +24,26 @@ class GymApp extends StatefulWidget {
 
 class _GymAppState extends State<GymApp> {
   late final GymRouterDelegate _routerDelegate;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _routerDelegate = GymRouterDelegate(dependencies: widget.dependencies);
-    widget.dependencies.offlineSyncController?.start();
-    widget.dependencies.internetAvailabilityController?.start();
-    widget.dependencies.notificationsController?.start();
-    widget.dependencies.sessionController.restore();
+    final session = widget.dependencies.sessionController;
+    _lifecycle = AppLifecycleListener(onResume: session.checkTenantAccess);
+    unawaited(session.restore());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.dependencies.offlineSyncController?.start();
+      widget.dependencies.internetAvailabilityController?.start();
+      widget.dependencies.notificationsController?.start();
+    });
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _routerDelegate.dispose();
     widget.dependencies.dispose();
     super.dispose();

@@ -3,8 +3,15 @@ import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
 
 class FederatedAuthController extends ChangeNotifier {
-  FederatedAuthController(this._signIn, this._complete, this._trace);
-  final SignInWithGoogleUseCase _signIn;
+  FederatedAuthController(
+    this._googleSignIn,
+    this._complete,
+    this._trace, {
+    SignInWithEmailUseCase? emailSignIn,
+  }) : _emailSignIn = emailSignIn;
+
+  final SignInWithGoogleUseCase? _googleSignIn;
+  final SignInWithEmailUseCase? _emailSignIn;
   final CompleteIndividualOnboardingUseCase _complete;
   final ApiTrace _trace;
 
@@ -18,37 +25,92 @@ class FederatedAuthController extends ChangeNotifier {
       _flow?.state == FederatedAuthState.onboardingRequired;
   bool get isLoading => _loading;
   AuthErrorCode? get errorCode => _errorCode;
+  bool get supportsGoogle => _googleSignIn != null;
+  bool get supportsEmail => _emailSignIn != null;
+
+  void clearError() {
+    if (_errorCode == null || _loading) return;
+    _errorCode = null;
+    _notifyListeners();
+  }
 
   Future<AuthSession?> signInWithGoogle() async {
-    return _run('firebase_sign_in', () async {
-      _flow = await _signIn();
-      final session = _flow!.sessionForContinuation();
-      _trace.record('federated_auth_resolved', {
-        'operation': 'firebase_sign_in',
-        'state': _flow!.state.name,
-        'role': session?.role.backendValue,
+    final signIn = _googleSignIn;
+    if (signIn == null) return null;
+    return _resolve('firebase_sign_in', signIn.call);
+  }
+
+  Future<AuthSession?> signInWithEmail({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    final signIn = _emailSignIn;
+    if (signIn == null) return null;
+    return _resolve(
+      'firebase_email_sign_in',
+      () => signIn(
+        email: email,
+        password: password,
+        createAccount: createAccount,
+      ),
+    );
+  }
+
+  Future<bool> resendVerification(String email, String password) =>
+      _runEmailAction('firebase_resend_verification', (signIn) {
+        return signIn.resendVerification(email, password);
       });
-      return session;
+
+  Future<bool> resetPassword(String email) =>
+      _runEmailAction('firebase_reset_password', (signIn) {
+        return signIn.resetPassword(email);
+      });
+
+  Future<bool> deleteUnverifiedAccount(String email, String password) =>
+      _runEmailAction('firebase_delete_unverified_account', (signIn) {
+        return signIn.deleteUnverifiedAccount(email, password);
+      });
+
+  Future<void> exitIndividualOnboarding() async {
+    await _runEmailAction('firebase_leave_onboarding', (signIn) async {
+      await signIn.signOut();
+      _flow = null;
     });
   }
 
-  Future<AuthSession?> complete(IndividualOnboarding onboarding) async {
-    return _run('complete_individual_onboarding', () async {
-      _flow = await _complete(onboarding);
-      final session = _flow!.sessionForContinuation();
-      _trace.record('federated_auth_resolved', {
-        'operation': 'complete_individual_onboarding',
-        'state': _flow!.state.name,
-        'role': session?.role.backendValue,
-      });
-      return session;
-    });
-  }
-
-  Future<AuthSession?> _run(
+  Future<bool> _runEmailAction(
     String operation,
-    Future<AuthSession?> Function() action,
+    Future<void> Function(SignInWithEmailUseCase) action,
   ) async {
+    final signIn = _emailSignIn;
+    if (signIn == null) return false;
+    return await _run(operation, () async {
+          await action(signIn);
+          return true;
+        }) ??
+        false;
+  }
+
+  Future<AuthSession?> complete(IndividualOnboarding onboarding) =>
+      _resolve('complete_individual_onboarding', () => _complete(onboarding));
+
+  Future<AuthSession?> _resolve(
+    String operation,
+    Future<FederatedAuthFlow> Function() action,
+  ) => _run<AuthSession?>(operation, () async {
+    final flow = await action();
+    final session = flow.sessionForContinuation();
+    _flow = flow;
+    _trace.record('federated_auth_resolved', {
+      'operation': operation,
+      'state': flow.state.name,
+      'role': session?.role.backendValue,
+    });
+    return session;
+  });
+
+  Future<T?> _run<T>(String operation, Future<T> Function() action) async {
     if (_loading || _isDisposed) return null;
     _loading = true;
     _errorCode = null;

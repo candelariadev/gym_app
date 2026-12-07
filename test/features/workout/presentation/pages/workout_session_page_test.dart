@@ -9,9 +9,100 @@ import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/core/branding/tenant_branding_controller.dart';
 import 'package:gym_app/core/connectivity/internet_availability_controller.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
-import 'package:gymsas_workouts/gymsas_workouts.dart' show WorkoutSet;
+import 'package:gymsas_workouts/gymsas_workouts.dart'
+    show WorkoutSet, WorkoutSetTarget, WorkoutMethodSetting;
 
 void main() {
+  testWidgets(
+    'muestra la pauta guardada aunque el catálogo no esté disponible',
+    (tester) async {
+      final store = WorkoutSessionStore(
+        initialSession: _session(
+          methodId: 'rest_pause',
+          settings: const [
+            WorkoutMethodSetting('blockReps', ['8', '4', '2']),
+            WorkoutMethodSetting('intraRest', ['20']),
+          ],
+        ),
+      );
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        _TestApp(
+          online: false,
+          child: WorkoutSessionPage(
+            store: store,
+            onPauseSession: (_) async => true,
+            onFinishSession: (_) async => true,
+          ),
+        ),
+      );
+      expect(find.text('Pauta del método'), findsOneWidget);
+      expect(find.text('8 · 4 · 2'), findsOneWidget);
+      expect(find.text('20 s'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'muestra las ondas y aplica la carga de cadenas sin completar la serie',
+    (tester) async {
+      final store = WorkoutSessionStore(
+        initialSession: _session(
+          targets: const [
+            WorkoutSetTarget(
+              reps: 8,
+              weightKg: 40,
+              chainWeightKg: 6,
+              waveNumber: 1,
+            ),
+            WorkoutSetTarget(
+              reps: 6,
+              weightKg: 45,
+              chainWeightKg: 6,
+              waveNumber: 1,
+            ),
+            WorkoutSetTarget(
+              reps: 8,
+              weightKg: 42.5,
+              chainWeightKg: 6,
+              waveNumber: 2,
+            ),
+          ],
+        ),
+      );
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        _TestApp(
+          online: false,
+          child: WorkoutSessionPage(
+            store: store,
+            onPauseSession: (_) async => true,
+            onFinishSession: (_) async => true,
+          ),
+        ),
+      );
+
+      expect(find.text('Onda 1'), findsOneWidget);
+      expect(find.text('Onda 2'), findsOneWidget);
+      final useTarget = find.text('Usar objetivo').first;
+      await tester.ensureVisible(useTarget);
+      await tester.tap(useTarget);
+      await tester.pump();
+      expect(store.weightsFor(0).first, 40);
+      expect(store.chainWeightsFor(0).first, 6);
+      expect(store.repetitionsFor(0).first, 8);
+      expect(store.seriesFor(0).first, isFalse);
+
+      final chainField = find
+          .widgetWithText(TextField, 'Peso de cadenas')
+          .first;
+      await tester.ensureVisible(chainField);
+      await tester.enterText(chainField, '7,5');
+      await tester.pump();
+      expect(store.chainWeightsFor(0).first, 7.5);
+      expect(store.weightsFor(0).first, 40);
+    },
+  );
+
   testWidgets('copia valores previos y respeta el descanso prescrito', (
     tester,
   ) async {
@@ -277,6 +368,9 @@ WorkoutSessionData _session({
   WorkoutExerciseMetadata? metadata,
   Map<int, WorkoutSet> previousSets = const {},
   int? plannedRestSeconds,
+  List<WorkoutSetTarget> targets = const [],
+  String? methodId,
+  List<WorkoutMethodSetting> settings = const [],
 }) {
   return WorkoutSessionData(
     sessionId: 'session-1',
@@ -295,6 +389,9 @@ WorkoutSessionData _session({
         metadata: metadata,
         previousSets: previousSets,
         plannedRestSeconds: plannedRestSeconds,
+        seriesTargets: targets,
+        trainingMethodId: methodId,
+        methodSettings: settings,
       ),
     ],
   );

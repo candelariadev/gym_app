@@ -22,17 +22,6 @@
 	<string>Gymzas</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.1009842544133-mmbib9pm4iccbq1u9tfjj5vhas3f7n8c</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
@@ -41,8 +30,6 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>GIDClientID</key>
-	<string>1009842544133-mmbib9pm4iccbq1u9tfjj5vhas3f7n8c.apps.googleusercontent.com</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Gymzas necesita permiso para guardar la imagen de tu entrenamiento en Fotos.</string>
 	<key>NSAppTransportSecurity</key>

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:gymsas_api_client/gymsas_api_client.dart';
-import 'package:gymsas_offline/gymsas_offline.dart';
 import 'package:gymsas_offline/gymsas_offline_native.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:gymsas_workouts/src/infrastructure/repositories/training_method_catalog.dart';
@@ -24,6 +23,7 @@ void main() {
       accountScope: () => 'gym-a',
     );
     final original = (await catalog.load()).single;
+    expect(original.origin, TrainingMethodOrigin.custom);
     final saved = await catalog.save(
       const TrainingMethodDraft(
         es: (
@@ -49,8 +49,39 @@ void main() {
       },
     });
     expect(saved.version, 2);
+    expect(saved.origin, TrainingMethodOrigin.custom);
     await catalog.load();
     expect(client.requests, 3);
+  });
+
+  test('reads formula metadata only for a global method', () async {
+    final item =
+        (_response('ramping')['trainingMethods'] as List).single as Map;
+    for (final entry in <(String, String?, TrainingLoadFormula?)>[
+      ('BASE', 'LINEAR_ASCENDING', TrainingLoadFormula.linearAscending),
+      ('BASE', null, null),
+      ('CUSTOMIZED', 'LINEAR_ASCENDING', null),
+    ]) {
+      final (origin, formulaId, expected) = entry;
+      final client = _Client((document) async {
+        expect(document, contains('loadFormula'));
+        return {
+          'trainingMethods': [
+            <String, dynamic>{
+              ...item,
+              'origin': origin,
+              'loadFormula': formulaId,
+            },
+          ],
+        };
+      });
+      final catalog = GraphQlTrainingMethodCatalog(
+        client,
+        () => 'fixture',
+        accountScope: () => 'gym-a',
+      );
+      expect((await catalog.load()).single.loadFormula, expected);
+    }
   });
 
   test('recovers the downloaded catalog only for its own account', () async {
@@ -86,7 +117,9 @@ void main() {
       accountScope: () => scope,
       store: openStore(),
     );
-    expect((await offline.load()).single.id, 'custom_a');
+    final offlineMethod = (await offline.load()).single;
+    expect(offlineMethod.id, 'custom_a');
+    expect(offlineMethod.origin, TrainingMethodOrigin.custom);
     scope = 'backend:gym-b:coach';
     offline.accountChanged();
     await expectLater(offline.load(), throwsA(isA<ApiClientException>()));
@@ -120,6 +153,7 @@ Map<String, dynamic> _response(String id) => {
     {
       'id': id,
       'version': 1,
+      'origin': 'CUSTOM',
       'name': {'es': 'Método propio', 'en': 'Custom method'},
       'description': {'es': 'Pausa.', 'en': 'Rest.'},
       'methodology': {'es': 'Pausa y continúa.', 'en': 'Pause and resume.'},

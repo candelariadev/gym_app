@@ -30,7 +30,11 @@ class TrainerClientsGraphQlDataSource {
           name
           days {
             day
-            exercises { exerciseId sets reps restSeconds notes trainingMethodId }
+            exercises {
+              exerciseId sets reps restSeconds notes trainingMethodId
+              seriesTargets { reps weightKg chainWeightKg waveNumber }
+              methodSettings { key values }
+            }
           }
           startDate
           durationWeeks

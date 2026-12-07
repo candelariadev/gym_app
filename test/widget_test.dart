@@ -35,6 +35,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.text('Inicia sesión con las credenciales de tu gimnasio.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Iniciar sesión'));
     await tester.pump();
 
@@ -196,8 +200,11 @@ void main() {
 
     expect(find.byType(AlertDialog), findsNothing);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -226,6 +233,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.text(
+        'Inicia sesión con las credenciales de tu gimnasio o con Google.',
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Continuar con Google'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continuar con Google'));
@@ -244,6 +257,114 @@ void main() {
 
     expect(find.text('Nombre de la rutina'), findsOneWidget);
     expect(find.text('Guardar rutina'), findsOneWidget);
+  });
+
+  testWidgets('registro por correo verifica antes de pedir el perfil', (
+    tester,
+  ) async {
+    final emailProvider = _FakeEmailIdentityProvider();
+    await tester.pumpWidget(
+      GymApp(
+        dependencies: _dependencies(
+          UserRole.advised,
+          federatedRole: UserRole.advised,
+          emailIdentityProvider: emailProvider,
+        ),
+        locale: const Locale('es'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Inicia sesión con las credenciales de tu gimnasio o con tu correo.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Continuar con Google'), findsNothing);
+    final openEmail = find.text('Entrar con correo');
+    await tester.ensureVisible(openEmail);
+    await tester.tap(openEmail);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Crear cuenta individual'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      ' user@example.com ',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'LoginPass8!');
+    final confirmation = find.widgetWithText(
+      TextFormField,
+      'Confirma tu contraseña',
+    );
+    final createAccount = find.text('Crear cuenta individual');
+    await tester.enterText(confirmation, 'OtraContraseña8!');
+    await tester.ensureVisible(createAccount);
+    await tester.tap(createAccount);
+    await tester.pumpAndSettle();
+    expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+    expect(emailProvider.operations, isEmpty);
+
+    await tester.enterText(confirmation, 'LoginPass8!');
+    await tester.ensureVisible(createAccount);
+    await tester.tap(createAccount);
+    await tester.pumpAndSettle();
+
+    expect(emailProvider.operations, ['create']);
+    expect(confirmation, findsNothing);
+    expect(find.text('Completa tu cuenta individual'), findsNothing);
+    expect(find.text('Ya confirmé mi correo'), findsOneWidget);
+    await tester.tap(find.text('Reenviar verificación'));
+    await tester.pumpAndSettle();
+    expect(emailProvider.operations, ['create', 'resend']);
+
+    emailProvider.verified = true;
+    await tester.tap(find.text('Ya confirmé mi correo'));
+    await tester.pumpAndSettle();
+
+    expect(emailProvider.operations, ['create', 'resend', 'signIn']);
+    expect(find.text('Completa tu cuenta individual'), findsOneWidget);
+    expect(find.text('user@example.com'), findsOneWidget);
+
+    final role = find.byType(DropdownButton<UserRole>);
+    await tester.tap(role);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entrenador').last);
+    await tester.pumpAndSettle();
+
+    Future<void> fillProfile(String label, String value) async {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+    }
+
+    await fillProfile('Nickname', 'Usuario Gymzas');
+    await fillProfile('Contraseña local de respaldo', 'GymzasPass8!');
+    await fillProfile('Confirma tu contraseña', 'OtroPassword8!');
+    await fillProfile('Biografía', 'Entrenador de prueba');
+    await fillProfile('Certificaciones separadas por coma', 'Fuerza');
+    await fillProfile('Años de experiencia', '3');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(createAccount);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccount);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(confirmation);
+    expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+    expect(find.text('Completa tu cuenta individual'), findsOneWidget);
+
+    await fillProfile('Confirma tu contraseña', 'GymzasPass8!');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(createAccount);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccount);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Completa tu cuenta individual'), findsNothing);
+    expect(find.text('ASESORADO'), findsOneWidget);
   });
 
   testWidgets(
@@ -610,15 +731,70 @@ void main() {
   testWidgets('presenta la interfaz en ingles', (tester) async {
     await tester.pumpWidget(
       GymApp(
-        dependencies: _dependencies(UserRole.advised),
+        dependencies: _dependencies(
+          UserRole.advised,
+          federatedRole: UserRole.advised,
+        ),
         locale: const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.text('Sign in with your gym credentials or with Google.'),
+      findsOneWidget,
+    );
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  testWidgets('el cliente cambia su contraseña desde Ajustes', (tester) async {
+    final submissions = <(String, String, String)>[];
+    final dependencies = _dependencies(
+      UserRole.advised,
+      changeMyPassword: (token, currentPassword, newPassword) async {
+        submissions.add((token, currentPassword, newPassword));
+        if (currentPassword == 'Wrong9!') {
+          throw const AuthException(AuthErrorCode.invalidResponse);
+        }
+        return true;
+      },
+    );
+    await tester.pumpWidget(
+      GymApp(dependencies: dependencies, locale: const Locale('es')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'advised_demo');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Current9!');
+    await tester.tap(find.text('Iniciar sesión'));
+    await tester.pumpAndSettle();
+    final token = dependencies.sessionController.session!.accessToken;
+
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambiar mi contraseña'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    final save = find.text('Guardar contraseña');
+    await tester.enterText(fields.at(0), 'Wrong9!');
+    await tester.enterText(fields.at(1), 'Updated9!');
+    await tester.enterText(fields.at(2), 'Updated9!');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(submissions, [(token, 'Wrong9!', 'Updated9!')]);
+    expect(find.textContaining('Revisa tu contraseña actual'), findsOneWidget);
+
+    await tester.enterText(fields.at(0), 'Current9!');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(submissions.last, (token, 'Current9!', 'Updated9!'));
+    expect(dependencies.sessionController.session, isNull);
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('una ruta profunda no omite el guard de sesion', (tester) async {
@@ -660,6 +836,7 @@ void main() {
 AppDependencies _dependencies(
   UserRole role, {
   UserRole? federatedRole,
+  EmailPasswordIdentityProvider? emailIdentityProvider,
   DateTime? membershipExpiresOn,
   List<WorkoutSession> workoutSessions = const [],
   List<Workout> workouts = const [],
@@ -667,6 +844,7 @@ AppDependencies _dependencies(
   WorkoutWallpaperAccess? workoutWallpaperAccess,
   WorkoutManagementPort? manageWorkouts,
   NotificationsController? notificationsController,
+  Future<bool> Function(String, String, String)? changeMyPassword,
   void Function()? onDispose,
 }) {
   final sessions = _MemorySessionRepository();
@@ -675,8 +853,12 @@ AppDependencies _dependencies(
   final exerciseRepository = _FakeExerciseCatalogRepository();
   final federatedRepository = federatedRole == null
       ? null
-      : _FakeFederatedAuthRepository(federatedRole);
+      : _FakeFederatedAuthRepository(
+          federatedRole,
+          needsOnboarding: emailIdentityProvider != null,
+        );
   return AppDependencies(
+    changeMyPassword: changeMyPassword,
     manageWorkouts: manageWorkouts,
     workoutWallpaperAccess: workoutWallpaperAccess,
     notificationsController: notificationsController,
@@ -733,17 +915,26 @@ AppDependencies _dependencies(
         ),
       ),
     ),
-    signInWithGoogleUseCase: federatedRepository == null
+    signInWithGoogleUseCase:
+        federatedRepository == null || emailIdentityProvider != null
         ? null
         : SignInWithGoogleUseCase(
             identityProvider,
             federatedRepository,
             sessions,
           ),
+    signInWithEmailUseCase:
+        federatedRepository == null || emailIdentityProvider == null
+        ? null
+        : SignInWithEmailUseCase(
+            emailIdentityProvider,
+            federatedRepository,
+            sessions,
+          ),
     completeIndividualOnboardingUseCase: federatedRepository == null
         ? null
         : CompleteIndividualOnboardingUseCase(
-            identityProvider,
+            emailIdentityProvider ?? identityProvider,
             federatedRepository,
             sessions,
           ),
@@ -762,13 +953,63 @@ class _FakeExternalIdentityProvider implements ExternalIdentityProvider {
   Future<void> signOut() async {}
 }
 
-class _FakeFederatedAuthRepository implements FederatedAuthRepository {
-  const _FakeFederatedAuthRepository(this.role);
-
-  final UserRole role;
+class _FakeEmailIdentityProvider implements EmailPasswordIdentityProvider {
+  final operations = <String>[];
+  bool verified = false;
 
   @override
-  Future<FederatedAuthFlow> signIn(String idToken) async => _flow();
+  Future<String> authenticate({
+    required String email,
+    required String password,
+    required bool createAccount,
+  }) async {
+    expect(email, 'user@example.com');
+    expect(password, 'LoginPass8!');
+    operations.add(createAccount ? 'create' : 'signIn');
+    if (!verified) {
+      throw const AuthException(AuthErrorCode.emailVerificationRequired);
+    }
+    return 'verified-email-token';
+  }
+
+  @override
+  Future<void> resendVerification(String email, String password) async {
+    operations.add('resend');
+  }
+
+  @override
+  Future<void> resetPassword(String email) async {}
+
+  @override
+  Future<void> deleteUnverifiedAccount(String email, String password) async {}
+
+  @override
+  Future<String> refreshIdToken() async => 'verified-email-token';
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class _FakeFederatedAuthRepository implements FederatedAuthRepository {
+  const _FakeFederatedAuthRepository(this.role, {this.needsOnboarding = false});
+
+  final UserRole role;
+  final bool needsOnboarding;
+
+  @override
+  Future<FederatedAuthFlow> signIn(String idToken) async {
+    if (!needsOnboarding) return _flow();
+    expect(idToken, 'verified-email-token');
+    return const FederatedAuthFlow(
+      state: FederatedAuthState.onboardingRequired,
+      identity: FederatedIdentity(
+        uid: 'email-user',
+        email: 'user@example.com',
+        name: '',
+        onboardingCompleted: false,
+      ),
+    );
+  }
 
   @override
   Future<FederatedAuthFlow> completeOnboarding(

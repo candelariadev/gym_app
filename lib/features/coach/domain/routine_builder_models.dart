@@ -26,6 +26,8 @@ class RoutineDraft {
                 restSeconds: exercise.restSeconds,
                 notes: exercise.notes,
                 trainingMethodId: exercise.trainingMethodId,
+                seriesTargets: exercise.seriesTargets,
+                methodSettings: exercise.methodSettings,
               ),
           ],
         ),
@@ -75,8 +77,10 @@ class RoutineDraft {
                     sets: exercise.sets,
                     reps: exercise.reps,
                     restSeconds: exercise.restSeconds,
-                    notes: exercise.notes,
+                    notes: exercise.notes == '' ? null : exercise.notes,
                     trainingMethodId: exercise.trainingMethodId,
+                    seriesTargets: exercise.seriesTargets,
+                    methodSettings: exercise.methodSettings,
                   ),
                 )
                 .toList(growable: false),
@@ -111,6 +115,8 @@ Workout managedAssignedWorkout(clients.AssignedWorkout workout) => Workout(
                 restSeconds: exercise.restSeconds ?? 60,
                 notes: exercise.notes,
                 trainingMethodId: exercise.trainingMethodId,
+                seriesTargets: exercise.seriesTargets,
+                methodSettings: exercise.methodSettings,
               ),
           ],
         ),
@@ -137,6 +143,8 @@ class RoutineExerciseDraft {
     required this.restSeconds,
     this.notes,
     this.trainingMethodId,
+    this.seriesTargets = const [],
+    this.methodSettings = const [],
   });
 
   final String exerciseId;
@@ -147,6 +155,8 @@ class RoutineExerciseDraft {
   final int restSeconds;
   final String? notes;
   final String? trainingMethodId;
+  final List<WorkoutSetTarget> seriesTargets;
+  final List<WorkoutMethodSetting> methodSettings;
 
   RoutineExerciseDraft copyWith({
     int? sets,
@@ -155,17 +165,23 @@ class RoutineExerciseDraft {
     String? notes,
     String? trainingMethodId,
     bool clearTrainingMethod = false,
+    List<WorkoutSetTarget>? seriesTargets,
+    List<WorkoutMethodSetting>? methodSettings,
   }) => RoutineExerciseDraft(
     exerciseId: exerciseId,
     name: name,
     focus: focus,
-    sets: sets ?? this.sets,
+    sets: seriesTargets?.isNotEmpty == true
+        ? seriesTargets!.length
+        : sets ?? this.sets,
     reps: reps ?? this.reps,
     restSeconds: restSeconds ?? this.restSeconds,
     notes: notes ?? this.notes,
     trainingMethodId: clearTrainingMethod
         ? null
         : trainingMethodId ?? this.trainingMethodId,
+    seriesTargets: seriesTargets ?? this.seriesTargets,
+    methodSettings: methodSettings ?? this.methodSettings,
   );
 }
 

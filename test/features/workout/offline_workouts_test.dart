@@ -289,7 +289,9 @@ void main() {
       await h.repo.synchronize();
       h.remote.online = false;
       final session = await h.repo.startWorkoutSession(_start);
-      await h.repo.recordPerformance(_performance(session.id, 42.5));
+      await h.repo.recordPerformance(
+        _performance(session.id, 42.5, chains: 6.5),
+      );
       await h.repo.synchronize();
       h.repo.dispose();
 
@@ -309,6 +311,16 @@ void main() {
       final restored = (await reopened.getMyWorkoutSessions()).single;
       expect(restored.id, session.id);
       expect(restored.exercises.single.sets.single.weightKg, 42.5);
+      expect(restored.exercises.single.sets.single.chainWeightKg, 6.5);
+      expect(restored.exercises.single.seriesTargets.single.weightKg, 40);
+      expect(restored.exercises.single.seriesTargets.single.chainWeightKg, 6);
+      expect(restored.exercises.single.methodSettings.first.values, [
+        '4',
+        '3',
+        '3',
+      ]);
+      expect(restored.exercises.single.methodSettings.last.values, ['15']);
+      expect(restored.exercises.single.seriesTargets.single.waveNumber, 1);
       expect(restored.exercises.single.sets.single.completed, isTrue);
       await reopened.synchronize();
       expect(reopened.state.pending, 0);
@@ -820,22 +832,41 @@ const _workout = Workout(
           reps: 10,
           restSeconds: 60,
           trainingMethodId: 'cluster',
+          methodSettings: [
+            WorkoutMethodSetting('blockReps', ['4', '3', '3']),
+            WorkoutMethodSetting('intraRest', ['15']),
+          ],
+          seriesTargets: [
+            WorkoutSetTarget(
+              reps: 10,
+              weightKg: 40,
+              chainWeightKg: 6,
+              waveNumber: 1,
+            ),
+          ],
         ),
       ],
     ),
   ],
 );
-SessionPerformance _performance(String id, double weight) => SessionPerformance(
-  sessionId: id,
-  exercises: [
-    ExercisePerformance(
-      exerciseId: 'squat',
-      sets: [
-        WorkoutSet(setNumber: 1, weightKg: weight, reps: 10, completed: true),
+SessionPerformance _performance(String id, double weight, {double? chains}) =>
+    SessionPerformance(
+      sessionId: id,
+      exercises: [
+        ExercisePerformance(
+          exerciseId: 'squat',
+          sets: [
+            WorkoutSet(
+              setNumber: 1,
+              weightKg: weight,
+              chainWeightKg: chains,
+              reps: 10,
+              completed: true,
+            ),
+          ],
+        ),
       ],
-    ),
-  ],
-);
+    );
 
 class _Harness {
   _Harness(OfflineValueStorage storage)

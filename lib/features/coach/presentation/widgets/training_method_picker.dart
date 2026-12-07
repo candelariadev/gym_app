@@ -12,10 +12,12 @@ class TrainingMethodPicker extends StatefulWidget {
     super.key,
     required this.methodId,
     required this.onChanged,
+    this.seriesConfiguration,
   });
 
   final String? methodId;
   final ValueChanged<String?> onChanged;
+  final Widget Function(TrainingMethod?)? seriesConfiguration;
 
   @override
   State<TrainingMethodPicker> createState() => _TrainingMethodPickerState();
@@ -27,7 +29,9 @@ class _TrainingMethodPickerState extends State<TrainingMethodPicker> {
   @override
   Widget build(BuildContext context) {
     final scope = TrainingMethodScope.maybeOf(context);
-    if (scope == null) return const SizedBox.shrink();
+    if (scope == null) {
+      return widget.seriesConfiguration?.call(null) ?? const SizedBox.shrink();
+    }
 
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -37,7 +41,10 @@ class _TrainingMethodPickerState extends State<TrainingMethodPicker> {
           TrainingMethodCaption(
             key: ValueKey((selected, _captionVersion)),
             methodId: selected,
-          ),
+            afterDetails: widget.seriesConfiguration,
+          )
+        else if (widget.seriesConfiguration case final build?)
+          build(null),
         OutlinedButton.icon(
           onPressed: () async {
             final value = await showModalBottomSheet<String>(

@@ -416,8 +416,13 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                 sessionExercise.plannedRestSeconds ??
                 prescriptionExercise?.restSeconds,
             trainingMethodId: sessionExercise.trainingMethodId,
+            seriesTargets: sessionExercise.seriesTargets,
+            methodSettings: sessionExercise.methodSettings,
             isCompleted: sessionExercise.isCompleted,
-            repetitionRange: '${sessionExercise.plannedReps ?? 0} reps',
+            repetitionRange: workouts_pkg.WorkoutSetTarget.repetitionRange(
+              sessionExercise.seriesTargets,
+              sessionExercise.plannedReps,
+            ),
             imageUrl: metadata?.imageUrl,
           ),
         );
@@ -441,7 +446,12 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
             previousSets: previousSets[plannedExercise.exerciseId] ?? const {},
             plannedRestSeconds: plannedExercise.restSeconds,
             trainingMethodId: plannedExercise.trainingMethodId,
-            repetitionRange: '${plannedExercise.reps} reps',
+            seriesTargets: plannedExercise.seriesTargets,
+            methodSettings: plannedExercise.methodSettings,
+            repetitionRange: workouts_pkg.WorkoutSetTarget.repetitionRange(
+              plannedExercise.seriesTargets,
+              plannedExercise.reps,
+            ),
             imageUrl: metadata?.imageUrl,
           ),
         );

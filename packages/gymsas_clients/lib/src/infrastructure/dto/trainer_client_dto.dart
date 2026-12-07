@@ -1,3 +1,6 @@
+import 'package:gymsas_workouts/gymsas_workouts.dart'
+    show WorkoutSetTargetCodec, WorkoutMethodSettingCodec;
+
 import '../../domain/entities/assigned_trainer.dart';
 import '../../domain/entities/assigned_workout.dart';
 import '../../domain/entities/trainer_client.dart';
@@ -93,6 +96,8 @@ class TrainerClientDto {
     restSeconds: (json['restSeconds'] as num?)?.toInt(),
     notes: _optionalString(json['notes']),
     trainingMethodId: _optionalString(json['trainingMethodId']),
+    seriesTargets: WorkoutSetTargetCodec.read(json['seriesTargets']),
+    methodSettings: WorkoutMethodSettingCodec.read(json['methodSettings']),
   );
 
   static String _required(Map<String, dynamic> json, String key) {

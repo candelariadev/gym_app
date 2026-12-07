@@ -12,8 +12,13 @@ void main() {
     );
 
     await controller.loadInitial();
+    final firstPage = controller.items;
+    expect(identical(controller.items, firstPage), isTrue);
+    expect(() => firstPage.clear(), throwsUnsupportedError);
+
     await controller.loadMore();
 
+    expect(firstPage.map((item) => item.id), ['1']);
     expect(controller.items.map((item) => item.id), ['1', '2']);
     expect(controller.total, 2);
     expect(controller.hasMore, isFalse);

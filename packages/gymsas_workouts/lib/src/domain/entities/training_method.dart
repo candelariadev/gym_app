@@ -1,3 +1,7 @@
+import 'training_load_formula.dart';
+
+enum TrainingMethodOrigin { base, customized, custom, unknown }
+
 class TrainingMethod {
   const TrainingMethod({
     required this.id,
@@ -8,6 +12,8 @@ class TrainingMethod {
     this.methodologyEs,
     this.methodologyEn,
     this.version,
+    this.loadFormula,
+    this.origin = TrainingMethodOrigin.unknown,
   });
 
   final String id;
@@ -18,6 +24,8 @@ class TrainingMethod {
   final String? methodologyEs;
   final String? methodologyEn;
   final int? version;
+  final TrainingLoadFormula? loadFormula;
+  final TrainingMethodOrigin origin;
 
   String name(String language) => language == 'es' ? nameEs : nameEn;
 

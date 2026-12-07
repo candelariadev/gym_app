@@ -98,6 +98,168 @@ abstract class AppLocalizations {
     Locale('es'),
   ];
 
+  /// No description provided for @accountUsername.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario de GymSAS'**
+  String get accountUsername;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In es, this message translates to:
+  /// **'Aviso de privacidad'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyOpenError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir el aviso de privacidad.'**
+  String get privacyOpenError;
+
+  /// No description provided for @accountDeletionTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar mi cuenta'**
+  String get accountDeletionTitle;
+
+  /// No description provided for @accountDeletionExplanation.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicita eliminar tu cuenta Gymzas y sus datos. Puede tardar hasta 30 días. Si tienes una suscripción, cancélala en la tienda donde la contrataste.'**
+  String get accountDeletionExplanation;
+
+  /// No description provided for @accountDeletionConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitar eliminación'**
+  String get accountDeletionConfirm;
+
+  /// No description provided for @accountDeletionSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitud recibida. Referencia: {reference}.'**
+  String accountDeletionSent(String reference);
+
+  /// No description provided for @accountDeletionError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo registrar la solicitud. Intenta de nuevo.'**
+  String get accountDeletionError;
+
+  /// No description provided for @requiredPasswordTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualiza tu contraseña'**
+  String get requiredPasswordTitle;
+
+  /// No description provided for @requiredPasswordIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una contraseña nueva para continuar en Gymzas.'**
+  String get requiredPasswordIntro;
+
+  /// No description provided for @requiredPasswordNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva contraseña'**
+  String get requiredPasswordNew;
+
+  /// No description provided for @requiredPasswordConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirma tu contraseña'**
+  String get requiredPasswordConfirm;
+
+  /// No description provided for @requiredPasswordSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar contraseña'**
+  String get requiredPasswordSave;
+
+  /// No description provided for @requiredPasswordBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al inicio de sesión'**
+  String get requiredPasswordBack;
+
+  /// No description provided for @requiredPasswordPolicy.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa al menos 8 caracteres, un número y un símbolo. El límite es de 72 bytes.'**
+  String get requiredPasswordPolicy;
+
+  /// No description provided for @requiredPasswordMismatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Las contraseñas no coinciden.'**
+  String get requiredPasswordMismatch;
+
+  /// No description provided for @requiredPasswordSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña actualizada. Inicia sesión con tu nueva contraseña.'**
+  String get requiredPasswordSaved;
+
+  /// No description provided for @requiredPasswordExpired.
+  ///
+  /// In es, this message translates to:
+  /// **'El acceso temporal venció. Vuelve a iniciar sesión.'**
+  String get requiredPasswordExpired;
+
+  /// No description provided for @requiredPasswordInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una contraseña nueva que cumpla los requisitos y sea distinta de la anterior.'**
+  String get requiredPasswordInvalid;
+
+  /// No description provided for @requiredPasswordSaveError.
+  ///
+  /// In es, this message translates to:
+  /// **'No fue posible guardar la contraseña. Intenta nuevamente.'**
+  String get requiredPasswordSaveError;
+
+  /// No description provided for @ownPasswordTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar mi contraseña'**
+  String get ownPasswordTitle;
+
+  /// No description provided for @ownPasswordIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Al guardar, tendrás que iniciar sesión con tu nueva contraseña.'**
+  String get ownPasswordIntro;
+
+  /// No description provided for @ownPasswordCurrent.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña actual'**
+  String get ownPasswordCurrent;
+
+  /// No description provided for @ownPasswordInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa tu contraseña actual y elige una contraseña nueva distinta.'**
+  String get ownPasswordInvalid;
+
+  /// No description provided for @ownPasswordSessionExpired.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu sesión venció. Vuelve a iniciar sesión para cambiar tu contraseña.'**
+  String get ownPasswordSessionExpired;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar contraseña'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar contraseña'**
+  String get hidePassword;
+
   /// No description provided for @routineAssignmentInvalid.
   ///
   /// In es, this message translates to:
@@ -500,6 +662,126 @@ abstract class AppLocalizations {
   /// **'Ingresar'**
   String get offlineSignIn;
 
+  /// No description provided for @emailAccountOpen.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar con correo'**
+  String get emailAccountOpen;
+
+  /// No description provided for @emailAccountCreate.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear cuenta individual'**
+  String get emailAccountCreate;
+
+  /// No description provided for @emailAccountHaveAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya tengo una cuenta'**
+  String get emailAccountHaveAccount;
+
+  /// No description provided for @emailAccountAddress.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo electrónico'**
+  String get emailAccountAddress;
+
+  /// No description provided for @emailAccountInvalidAddress.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un correo válido.'**
+  String get emailAccountInvalidAddress;
+
+  /// No description provided for @emailAccountPasswordHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa al menos 8 caracteres.'**
+  String get emailAccountPasswordHint;
+
+  /// No description provided for @emailAccountWeakPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una contraseña más segura e inténtalo de nuevo.'**
+  String get emailAccountWeakPassword;
+
+  /// No description provided for @emailAccountAlreadyInUse.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya hay una cuenta con ese correo. Entra con el acceso que configuraste.'**
+  String get emailAccountAlreadyInUse;
+
+  /// No description provided for @emailAccountVerify.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre el enlace de verificación de tu correo. Luego vuelve aquí para continuar.'**
+  String get emailAccountVerify;
+
+  /// No description provided for @emailAccountVerifyContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya confirmé mi correo'**
+  String get emailAccountVerifyContinue;
+
+  /// No description provided for @emailAccountResendVerification.
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar verificación'**
+  String get emailAccountResendVerification;
+
+  /// No description provided for @emailAccountVerificationSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Si falta confirmar tu correo, recibirás otro enlace.'**
+  String get emailAccountVerificationSent;
+
+  /// No description provided for @emailAccountForgotPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Olvidé mi contraseña'**
+  String get emailAccountForgotPassword;
+
+  /// No description provided for @emailAccountResetSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Si hay una cuenta asociada, recibirás un enlace para restablecer tu contraseña.'**
+  String get emailAccountResetSent;
+
+  /// No description provided for @emailAccountDeletePending.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar mi registro pendiente'**
+  String get emailAccountDeletePending;
+
+  /// No description provided for @emailAccountDeletePendingConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Se eliminará tu registro pendiente de confirmar. Puedes volver a registrarte después.'**
+  String get emailAccountDeletePendingConfirm;
+
+  /// No description provided for @emailAccountPendingDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Se eliminó tu registro pendiente.'**
+  String get emailAccountPendingDeleted;
+
+  /// No description provided for @emailAccountCompleteProfile.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa tu cuenta individual'**
+  String get emailAccountCompleteProfile;
+
+  /// No description provided for @onboardingBackupPasswordLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña local de respaldo'**
+  String get onboardingBackupPasswordLabel;
+
+  /// No description provided for @onboardingBackupPasswordHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Sirve para entrar con tu usuario de GymSAS y usar el portal de eliminación. Elige una distinta a la del correo.'**
+  String get onboardingBackupPasswordHelp;
+
   /// No description provided for @loginGoogleButton.
   ///
   /// In es, this message translates to:
@@ -713,8 +995,20 @@ abstract class AppLocalizations {
   /// No description provided for @loginSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Ingresa con el usuario que te proporcionó tu gimnasio'**
+  /// **'Inicia sesión con las credenciales de tu gimnasio.'**
   String get loginSubtitle;
+
+  /// No description provided for @loginSubtitleWithGoogle.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión con las credenciales de tu gimnasio o con Google.'**
+  String get loginSubtitleWithGoogle;
+
+  /// No description provided for @loginSubtitleWithEmail.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión con las credenciales de tu gimnasio o con tu correo.'**
+  String get loginSubtitleWithEmail;
 
   /// No description provided for @usernameLabel.
   ///
@@ -823,6 +1117,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'El servidor devolvió una sesión no válida'**
   String get errorInvalidSession;
+
+  /// No description provided for @errorTenantAccessExpired.
+  ///
+  /// In es, this message translates to:
+  /// **'La suscripción de tu gimnasio venció. Contacta a tu gimnasio.'**
+  String get errorTenantAccessExpired;
 
   /// No description provided for @errorIncompleteSession.
   ///
@@ -2897,6 +3197,36 @@ abstract class AppLocalizations {
   /// **'Abriendo el pago…'**
   String get personalPlansOpeningCheckout;
 
+  /// No description provided for @personalPlansRestore.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar compras'**
+  String get personalPlansRestore;
+
+  /// No description provided for @personalPlansSubscribe.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscribirme'**
+  String get personalPlansSubscribe;
+
+  /// No description provided for @personalPlansMonthlyPrice.
+  ///
+  /// In es, this message translates to:
+  /// **'{price} al mes'**
+  String personalPlansMonthlyPrice(String price);
+
+  /// No description provided for @personalPlansAppleTerms.
+  ///
+  /// In es, this message translates to:
+  /// **'Términos de uso de App Store'**
+  String get personalPlansAppleTerms;
+
+  /// No description provided for @personalPlansStoreSubmitted.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta tu plan vigente para ver si se confirmó la compra.'**
+  String get personalPlansStoreSubmitted;
+
   /// No description provided for @personalPlansPay.
   ///
   /// In es, this message translates to:
@@ -2914,6 +3244,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Rutinas personales ilimitadas'**
   String get personalPlansUnlimitedRoutines;
+
+  /// No description provided for @personalPlansWeeklyDays.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta {count} días semanales por rutina'**
+  String personalPlansWeeklyDays(int count);
 
   /// No description provided for @personalPlansUnlimitedHistory.
   ///
@@ -3142,6 +3478,690 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'La imagen estará disponible cuando se sincronice el entrenamiento.'**
   String get workoutWallpaperSyncRequired;
+
+  /// No description provided for @seriesTargetsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar series'**
+  String get seriesTargetsTitle;
+
+  /// No description provided for @seriesTargetsChainsHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la carga base y el peso total de las cadenas por separado.'**
+  String get seriesTargetsChainsHelp;
+
+  /// No description provided for @seriesTargetsWavesHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Fija la carga y las repeticiones de cada serie. Usa Agregar onda para iniciar el siguiente grupo.'**
+  String get seriesTargetsWavesHelp;
+
+  /// No description provided for @seriesBaseWeightLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga base'**
+  String get seriesBaseWeightLabel;
+
+  /// No description provided for @seriesChainWeightLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso de cadenas'**
+  String get seriesChainWeightLabel;
+
+  /// No description provided for @seriesTargetInvalidLoad.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa de 0 a 10 000 kg.'**
+  String get seriesTargetInvalidLoad;
+
+  /// No description provided for @seriesTargetInvalidReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa de 1 a 1000.'**
+  String get seriesTargetInvalidReps;
+
+  /// No description provided for @seriesTargetAddSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar serie'**
+  String get seriesTargetAddSet;
+
+  /// No description provided for @seriesTargetAddWave.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar onda'**
+  String get seriesTargetAddWave;
+
+  /// No description provided for @seriesTargetRemoveSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar última serie'**
+  String get seriesTargetRemoveSet;
+
+  /// No description provided for @seriesTargetApply.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicar series'**
+  String get seriesTargetApply;
+
+  /// No description provided for @seriesTargetUseUniform.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar series iguales'**
+  String get seriesTargetUseUniform;
+
+  /// No description provided for @seriesTargetUse.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar objetivo'**
+  String get seriesTargetUse;
+
+  /// No description provided for @seriesWaveLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Onda {number}'**
+  String seriesWaveLabel(int number);
+
+  /// No description provided for @seriesTargetsConfigured.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar {number} series'**
+  String seriesTargetsConfigured(int number);
+
+  /// No description provided for @seriesTargetReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Objetivo: {number} reps'**
+  String seriesTargetReps(int number);
+
+  /// No description provided for @seriesTargetLoad.
+  ///
+  /// In es, this message translates to:
+  /// **'{weight} kg'**
+  String seriesTargetLoad(String weight);
+
+  /// No description provided for @seriesTargetChainLoad.
+  ///
+  /// In es, this message translates to:
+  /// **'{weight} kg de cadenas'**
+  String seriesTargetChainLoad(String weight);
+
+  /// No description provided for @seriesFormulaTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cálculo automático'**
+  String get seriesFormulaTitle;
+
+  /// No description provided for @seriesFormulaHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa los parámetros para calcular la pauta. Puedes ajustar los valores generados antes de guardar.'**
+  String get seriesFormulaHelp;
+
+  /// No description provided for @seriesFormulaInputInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un valor válido para este parámetro.'**
+  String get seriesFormulaInputInvalid;
+
+  /// No description provided for @seriesFormulaInvalidResult.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajusta los parámetros. Se permiten hasta 100 series, con pesos de 0 a 10 000 kg y de 1 a 1000 repeticiones.'**
+  String get seriesFormulaInvalidResult;
+
+  /// No description provided for @seriesFormulaLoadStep.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio de peso por serie'**
+  String get seriesFormulaLoadStep;
+
+  /// No description provided for @seriesFormulaWaveStep.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio de peso entre ondas'**
+  String get seriesFormulaWaveStep;
+
+  /// No description provided for @seriesFormulaChains.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso de cadenas por serie'**
+  String get seriesFormulaChains;
+
+  /// No description provided for @seriesFormulaDrop.
+  ///
+  /// In es, this message translates to:
+  /// **'Reducción de peso por descarga'**
+  String get seriesFormulaDrop;
+
+  /// No description provided for @seriesFormulaFirstReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones iniciales'**
+  String get seriesFormulaFirstReps;
+
+  /// No description provided for @seriesFormulaRepStep.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio de repeticiones por serie'**
+  String get seriesFormulaRepStep;
+
+  /// No description provided for @seriesFormulaRepDecrease.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones que se restan'**
+  String get seriesFormulaRepDecrease;
+
+  /// No description provided for @seriesFormulaWaveSize.
+  ///
+  /// In es, this message translates to:
+  /// **'Series por onda'**
+  String get seriesFormulaWaveSize;
+
+  /// No description provided for @seriesFormulaWaves.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de ondas'**
+  String get seriesFormulaWaves;
+
+  /// No description provided for @seriesFormulaBlocks.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de bloques'**
+  String get seriesFormulaBlocks;
+
+  /// No description provided for @seriesFormulaBlockSize.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones por bloque'**
+  String get seriesFormulaBlockSize;
+
+  /// No description provided for @seriesFormulaDropBlockReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones por descarga'**
+  String get seriesFormulaDropBlockReps;
+
+  /// No description provided for @seriesAscendingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar carga ascendente'**
+  String get seriesAscendingTitle;
+
+  /// No description provided for @seriesWavesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar ondas'**
+  String get seriesWavesTitle;
+
+  /// No description provided for @seriesChainsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar carga con cadenas'**
+  String get seriesChainsTitle;
+
+  /// No description provided for @seriesLadderTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar escalera'**
+  String get seriesLadderTitle;
+
+  /// No description provided for @seriesPyramidTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar pirámide de carga fija'**
+  String get seriesPyramidTitle;
+
+  /// No description provided for @seriesTargetCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} series pautadas'**
+  String seriesTargetCount(int count);
+
+  /// No description provided for @seriesAscendingHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica el peso inicial y el incremento. La carga pautada se calcula al escribir y puedes ajustar cada serie.'**
+  String get seriesAscendingHint;
+
+  /// No description provided for @seriesAscendingManualHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la carga de cada serie. Cada peso debe superar al anterior.'**
+  String get seriesAscendingManualHint;
+
+  /// No description provided for @seriesAscendingInitial.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso inicial'**
+  String get seriesAscendingInitial;
+
+  /// No description provided for @seriesAscendingIncrement.
+  ///
+  /// In es, this message translates to:
+  /// **'Incremento por serie'**
+  String get seriesAscendingIncrement;
+
+  /// No description provided for @seriesPrescribedLoad.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga pautada'**
+  String get seriesPrescribedLoad;
+
+  /// No description provided for @seriesAscendingLoadRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la carga.'**
+  String get seriesAscendingLoadRequired;
+
+  /// No description provided for @seriesAscendingOrderError.
+  ///
+  /// In es, this message translates to:
+  /// **'Supera la carga anterior.'**
+  String get seriesAscendingOrderError;
+
+  /// No description provided for @seriesAscendingIncrementError.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un incremento mayor a 0.'**
+  String get seriesAscendingIncrementError;
+
+  /// No description provided for @seriesAscendingOverflowError.
+  ///
+  /// In es, this message translates to:
+  /// **'La última serie supera los 10 000 kg.'**
+  String get seriesAscendingOverflowError;
+
+  /// No description provided for @seriesLadderHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa una sola carga y pauta los escalones de repeticiones.'**
+  String get seriesLadderHint;
+
+  /// No description provided for @seriesPyramidHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantén una sola carga y pauta las repeticiones de cada serie de la pirámide.'**
+  String get seriesPyramidHint;
+
+  /// No description provided for @methodSettingsConfigure.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar pauta'**
+  String get methodSettingsConfigure;
+
+  /// No description provided for @methodSettingsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pauta de {method}'**
+  String methodSettingsTitle(String method);
+
+  /// No description provided for @methodSettingsApplied.
+  ///
+  /// In es, this message translates to:
+  /// **'Pauta del método'**
+  String get methodSettingsApplied;
+
+  /// No description provided for @methodSettingMinutesUnit.
+  ///
+  /// In es, this message translates to:
+  /// **'min'**
+  String get methodSettingMinutesUnit;
+
+  /// No description provided for @methodSettingSecondsUnit.
+  ///
+  /// In es, this message translates to:
+  /// **'s'**
+  String get methodSettingSecondsUnit;
+
+  /// No description provided for @methodSettingListHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Separa los valores con punto y coma.'**
+  String get methodSettingListHelp;
+
+  /// No description provided for @methodSettingLineHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un paso por línea.'**
+  String get methodSettingLineHelp;
+
+  /// No description provided for @methodSettingExerciseRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige un ejercicio distinto del mismo día.'**
+  String get methodSettingExerciseRequired;
+
+  /// No description provided for @methodSettingNumberRange.
+  ///
+  /// In es, this message translates to:
+  /// **'Rango de {min} a {max}'**
+  String methodSettingNumberRange(int min, int max);
+
+  /// No description provided for @methodSettingInvalidText.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa hasta 20 pasos de 180 caracteres cada uno.'**
+  String get methodSettingInvalidText;
+
+  /// No description provided for @methodSettingSingleText.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa hasta 180 caracteres.'**
+  String get methodSettingSingleText;
+
+  /// No description provided for @methodSettingListLimit.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa hasta 20 valores.'**
+  String get methodSettingListLimit;
+
+  /// No description provided for @methodSettingPairs.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica una carga y las repeticiones para cada descarga.'**
+  String get methodSettingPairs;
+
+  /// No description provided for @methodSettingZones.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica las repeticiones para cada zona.'**
+  String get methodSettingZones;
+
+  /// No description provided for @methodSettingHundred.
+  ///
+  /// In es, this message translates to:
+  /// **'Si divides la serie, los bloques deben sumar 100 repeticiones.'**
+  String get methodSettingHundred;
+
+  /// No description provided for @methodSettingReferenceSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Serie de referencia'**
+  String get methodSettingReferenceSet;
+
+  /// No description provided for @methodSettingBlockReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones por bloque'**
+  String get methodSettingBlockReps;
+
+  /// No description provided for @methodSettingIntraRest.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausa entre bloques'**
+  String get methodSettingIntraRest;
+
+  /// No description provided for @methodSettingPrimerReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones de activación'**
+  String get methodSettingPrimerReps;
+
+  /// No description provided for @methodSettingPrimerWeight.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga de activación'**
+  String get methodSettingPrimerWeight;
+
+  /// No description provided for @methodSettingTransitionRest.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso antes del bloque principal'**
+  String get methodSettingTransitionRest;
+
+  /// No description provided for @methodSettingAssistedReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones asistidas'**
+  String get methodSettingAssistedReps;
+
+  /// No description provided for @methodSettingAssistanceCue.
+  ///
+  /// In es, this message translates to:
+  /// **'Indicaciones para el apoyo'**
+  String get methodSettingAssistanceCue;
+
+  /// No description provided for @methodSettingLoweringSeconds.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajada'**
+  String get methodSettingLoweringSeconds;
+
+  /// No description provided for @methodSettingLiftingSeconds.
+  ///
+  /// In es, this message translates to:
+  /// **'Subida'**
+  String get methodSettingLiftingSeconds;
+
+  /// No description provided for @methodSettingBottomPause.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausa abajo'**
+  String get methodSettingBottomPause;
+
+  /// No description provided for @methodSettingTopPause.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausa arriba'**
+  String get methodSettingTopPause;
+
+  /// No description provided for @methodSettingHoldSeconds.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración de la isometría'**
+  String get methodSettingHoldSeconds;
+
+  /// No description provided for @methodSettingHoldPosition.
+  ///
+  /// In es, this message translates to:
+  /// **'Posición de la isometría'**
+  String get methodSettingHoldPosition;
+
+  /// No description provided for @methodSettingPartialReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones parciales'**
+  String get methodSettingPartialReps;
+
+  /// No description provided for @methodSettingMovementRange.
+  ///
+  /// In es, this message translates to:
+  /// **'Tramo del recorrido'**
+  String get methodSettingMovementRange;
+
+  /// No description provided for @methodSettingDropWeight.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga en la descarga'**
+  String get methodSettingDropWeight;
+
+  /// No description provided for @methodSettingDropReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones de la descarga'**
+  String get methodSettingDropReps;
+
+  /// No description provided for @methodSettingDropLoads.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargas de descarga en orden'**
+  String get methodSettingDropLoads;
+
+  /// No description provided for @methodSettingDropBlocks.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones de cada descarga'**
+  String get methodSettingDropBlocks;
+
+  /// No description provided for @methodSettingZoneOrder.
+  ///
+  /// In es, this message translates to:
+  /// **'Zonas en orden'**
+  String get methodSettingZoneOrder;
+
+  /// No description provided for @methodSettingNextExercise.
+  ///
+  /// In es, this message translates to:
+  /// **'Segundo ejercicio'**
+  String get methodSettingNextExercise;
+
+  /// No description provided for @methodSettingThirdExercise.
+  ///
+  /// In es, this message translates to:
+  /// **'Tercer ejercicio'**
+  String get methodSettingThirdExercise;
+
+  /// No description provided for @methodSettingRounds.
+  ///
+  /// In es, this message translates to:
+  /// **'Rondas'**
+  String get methodSettingRounds;
+
+  /// No description provided for @methodSettingAlternateRest.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso entre ejercicios'**
+  String get methodSettingAlternateRest;
+
+  /// No description provided for @methodSettingEasierVariation.
+  ///
+  /// In es, this message translates to:
+  /// **'Variante para continuar'**
+  String get methodSettingEasierVariation;
+
+  /// No description provided for @methodSettingVariationReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones de la variante'**
+  String get methodSettingVariationReps;
+
+  /// No description provided for @methodSettingBandSetup.
+  ///
+  /// In es, this message translates to:
+  /// **'Banda y punto de anclaje'**
+  String get methodSettingBandSetup;
+
+  /// No description provided for @methodSettingChainSetup.
+  ///
+  /// In es, this message translates to:
+  /// **'Montaje de las cadenas'**
+  String get methodSettingChainSetup;
+
+  /// No description provided for @methodSettingPumpTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'Bombeo objetivo (1 a 10)'**
+  String get methodSettingPumpTarget;
+
+  /// No description provided for @methodSettingStopCue.
+  ///
+  /// In es, this message translates to:
+  /// **'Criterio para terminar'**
+  String get methodSettingStopCue;
+
+  /// No description provided for @methodSettingMinimumReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo de repeticiones para continuar'**
+  String get methodSettingMinimumReps;
+
+  /// No description provided for @methodSettingRir.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones en reserva (RIR)'**
+  String get methodSettingRir;
+
+  /// No description provided for @methodSettingSupervisedProtocol.
+  ///
+  /// In es, this message translates to:
+  /// **'Pauta del profesional responsable'**
+  String get methodSettingSupervisedProtocol;
+
+  /// No description provided for @methodSettingWorkSeconds.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración del bloque'**
+  String get methodSettingWorkSeconds;
+
+  /// No description provided for @methodSettingTotalSeconds.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo total disponible'**
+  String get methodSettingTotalSeconds;
+
+  /// No description provided for @methodSettingTotalMinutes.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de minutos'**
+  String get methodSettingTotalMinutes;
+
+  /// No description provided for @methodSettingPhaseOrder.
+  ///
+  /// In es, this message translates to:
+  /// **'Fases en orden'**
+  String get methodSettingPhaseOrder;
+
+  /// No description provided for @methodSettingLengthenedExercise.
+  ///
+  /// In es, this message translates to:
+  /// **'Ejercicio en posición alargada'**
+  String get methodSettingLengthenedExercise;
+
+  /// No description provided for @methodSettingShortenedExercise.
+  ///
+  /// In es, this message translates to:
+  /// **'Ejercicio en posición acortada'**
+  String get methodSettingShortenedExercise;
+
+  /// No description provided for @methodSettingAccumulatedReps.
+  ///
+  /// In es, this message translates to:
+  /// **'Repeticiones acumuladas objetivo'**
+  String get methodSettingAccumulatedReps;
+
+  /// No description provided for @methodSettingLowerStop.
+  ///
+  /// In es, this message translates to:
+  /// **'Tope inferior'**
+  String get methodSettingLowerStop;
+
+  /// No description provided for @methodSettingUpperStop.
+  ///
+  /// In es, this message translates to:
+  /// **'Tope superior'**
+  String get methodSettingUpperStop;
+
+  /// No description provided for @seriesPumpTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar bombeo muscular'**
+  String get seriesPumpTitle;
+
+  /// No description provided for @seriesPumpHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Define el nivel de bombeo esperado, el criterio para terminar y las cargas por serie.'**
+  String get seriesPumpHint;
+
+  /// No description provided for @seriesPumpGoalValue.
+  ///
+  /// In es, this message translates to:
+  /// **'Bombeo objetivo {level}/10'**
+  String seriesPumpGoalValue(String level);
+
+  /// No description provided for @seriesPumpScaleHint.
+  ///
+  /// In es, this message translates to:
+  /// **'1 es leve y 10 es muy intenso.'**
+  String get seriesPumpScaleHint;
+
+  /// No description provided for @seriesPumpInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige un nivel entre 1 y 10.'**
+  String get seriesPumpInvalid;
 }
 
 class _AppLocalizationsDelegate

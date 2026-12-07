@@ -5,6 +5,7 @@ import 'package:gymsas_design_system/gymsas_design_system.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../controllers/federated_auth_controller.dart';
 import '../localization/auth_localizations.dart';
+import '../widgets/password_confirmation_field.dart';
 
 class IndividualOnboardingPage extends StatefulWidget {
   const IndividualOnboardingPage({
@@ -131,7 +132,16 @@ class _IndividualOnboardingPageState extends State<IndividualOnboardingPage> {
         isLoading: widget.controller.isLoading,
         label: l10n.onboardingLoading,
         child: Scaffold(
-          appBar: AppBar(title: const Text('Completa tu cuenta individual')),
+          appBar: AppBar(
+            title: Text(l10n.emailAccountCompleteProfile),
+            leading: widget.controller.supportsEmail
+                ? widget.controller.isLoading
+                      ? const SizedBox.shrink()
+                      : BackButton(
+                          onPressed: widget.controller.exitIndividualOnboarding,
+                        )
+                : null,
+          ),
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -173,8 +183,13 @@ class _IndividualOnboardingPageState extends State<IndividualOnboardingPage> {
                         TextFormField(
                           controller: _password,
                           obscureText: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Contraseña local de respaldo',
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: l10n.onboardingBackupPasswordLabel,
+                            helperText: widget.controller.supportsEmail
+                                ? l10n.onboardingBackupPasswordHelp
+                                : null,
+                            helperMaxLines: 3,
                           ),
                           validator: (value) {
                             if ((value ?? '').length < 8) {
@@ -188,6 +203,10 @@ class _IndividualOnboardingPageState extends State<IndividualOnboardingPage> {
                             }
                             return null;
                           },
+                        ),
+                        PasswordConfirmationField(
+                          password: _password,
+                          enabled: !widget.controller.isLoading,
                         ),
                         if (_role == UserRole.advised) ...[
                           TextFormField(

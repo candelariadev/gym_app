@@ -9,6 +9,100 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get accountUsername => 'Usuario de GymSAS';
+
+  @override
+  String get privacyPolicy => 'Aviso de privacidad';
+
+  @override
+  String get privacyOpenError => 'No se pudo abrir el aviso de privacidad.';
+
+  @override
+  String get accountDeletionTitle => 'Eliminar mi cuenta';
+
+  @override
+  String get accountDeletionExplanation =>
+      'Solicita eliminar tu cuenta Gymzas y sus datos. Puede tardar hasta 30 días. Si tienes una suscripción, cancélala en la tienda donde la contrataste.';
+
+  @override
+  String get accountDeletionConfirm => 'Solicitar eliminación';
+
+  @override
+  String accountDeletionSent(String reference) {
+    return 'Solicitud recibida. Referencia: $reference.';
+  }
+
+  @override
+  String get accountDeletionError =>
+      'No se pudo registrar la solicitud. Intenta de nuevo.';
+
+  @override
+  String get requiredPasswordTitle => 'Actualiza tu contraseña';
+
+  @override
+  String get requiredPasswordIntro =>
+      'Elige una contraseña nueva para continuar en Gymzas.';
+
+  @override
+  String get requiredPasswordNew => 'Nueva contraseña';
+
+  @override
+  String get requiredPasswordConfirm => 'Confirma tu contraseña';
+
+  @override
+  String get requiredPasswordSave => 'Guardar contraseña';
+
+  @override
+  String get requiredPasswordBack => 'Volver al inicio de sesión';
+
+  @override
+  String get requiredPasswordPolicy =>
+      'Usa al menos 8 caracteres, un número y un símbolo. El límite es de 72 bytes.';
+
+  @override
+  String get requiredPasswordMismatch => 'Las contraseñas no coinciden.';
+
+  @override
+  String get requiredPasswordSaved =>
+      'Contraseña actualizada. Inicia sesión con tu nueva contraseña.';
+
+  @override
+  String get requiredPasswordExpired =>
+      'El acceso temporal venció. Vuelve a iniciar sesión.';
+
+  @override
+  String get requiredPasswordInvalid =>
+      'Elige una contraseña nueva que cumpla los requisitos y sea distinta de la anterior.';
+
+  @override
+  String get requiredPasswordSaveError =>
+      'No fue posible guardar la contraseña. Intenta nuevamente.';
+
+  @override
+  String get ownPasswordTitle => 'Cambiar mi contraseña';
+
+  @override
+  String get ownPasswordIntro =>
+      'Al guardar, tendrás que iniciar sesión con tu nueva contraseña.';
+
+  @override
+  String get ownPasswordCurrent => 'Contraseña actual';
+
+  @override
+  String get ownPasswordInvalid =>
+      'Revisa tu contraseña actual y elige una contraseña nueva distinta.';
+
+  @override
+  String get ownPasswordSessionExpired =>
+      'Tu sesión venció. Vuelve a iniciar sesión para cambiar tu contraseña.';
+
+  @override
+  String get showPassword => 'Mostrar contraseña';
+
+  @override
+  String get hidePassword => 'Ocultar contraseña';
+
+  @override
   String get routineAssignmentInvalid =>
       'Revisa los días, ejercicios y valores de la rutina.';
 
@@ -268,6 +362,73 @@ class AppLocalizationsEs extends AppLocalizations {
   String get offlineSignIn => 'Ingresar';
 
   @override
+  String get emailAccountOpen => 'Entrar con correo';
+
+  @override
+  String get emailAccountCreate => 'Crear cuenta individual';
+
+  @override
+  String get emailAccountHaveAccount => 'Ya tengo una cuenta';
+
+  @override
+  String get emailAccountAddress => 'Correo electrónico';
+
+  @override
+  String get emailAccountInvalidAddress => 'Escribe un correo válido.';
+
+  @override
+  String get emailAccountPasswordHint => 'Usa al menos 8 caracteres.';
+
+  @override
+  String get emailAccountWeakPassword =>
+      'Elige una contraseña más segura e inténtalo de nuevo.';
+
+  @override
+  String get emailAccountAlreadyInUse =>
+      'Ya hay una cuenta con ese correo. Entra con el acceso que configuraste.';
+
+  @override
+  String get emailAccountVerify =>
+      'Abre el enlace de verificación de tu correo. Luego vuelve aquí para continuar.';
+
+  @override
+  String get emailAccountVerifyContinue => 'Ya confirmé mi correo';
+
+  @override
+  String get emailAccountResendVerification => 'Reenviar verificación';
+
+  @override
+  String get emailAccountVerificationSent =>
+      'Si falta confirmar tu correo, recibirás otro enlace.';
+
+  @override
+  String get emailAccountForgotPassword => 'Olvidé mi contraseña';
+
+  @override
+  String get emailAccountResetSent =>
+      'Si hay una cuenta asociada, recibirás un enlace para restablecer tu contraseña.';
+
+  @override
+  String get emailAccountDeletePending => 'Eliminar mi registro pendiente';
+
+  @override
+  String get emailAccountDeletePendingConfirm =>
+      'Se eliminará tu registro pendiente de confirmar. Puedes volver a registrarte después.';
+
+  @override
+  String get emailAccountPendingDeleted => 'Se eliminó tu registro pendiente.';
+
+  @override
+  String get emailAccountCompleteProfile => 'Completa tu cuenta individual';
+
+  @override
+  String get onboardingBackupPasswordLabel => 'Contraseña local de respaldo';
+
+  @override
+  String get onboardingBackupPasswordHelp =>
+      'Sirve para entrar con tu usuario de GymSAS y usar el portal de eliminación. Elige una distinta a la del correo.';
+
+  @override
   String get loginGoogleButton => 'Continuar con Google';
 
   @override
@@ -386,7 +547,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loginSubtitle =>
-      'Ingresa con el usuario que te proporcionó tu gimnasio';
+      'Inicia sesión con las credenciales de tu gimnasio.';
+
+  @override
+  String get loginSubtitleWithGoogle =>
+      'Inicia sesión con las credenciales de tu gimnasio o con Google.';
+
+  @override
+  String get loginSubtitleWithEmail =>
+      'Inicia sesión con las credenciales de tu gimnasio o con tu correo.';
 
   @override
   String get usernameLabel => 'Usuario';
@@ -448,6 +617,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorInvalidSession => 'El servidor devolvió una sesión no válida';
+
+  @override
+  String get errorTenantAccessExpired =>
+      'La suscripción de tu gimnasio venció. Contacta a tu gimnasio.';
 
   @override
   String get errorIncompleteSession =>
@@ -1748,6 +1921,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get personalPlansOpeningCheckout => 'Abriendo el pago…';
 
   @override
+  String get personalPlansRestore => 'Restaurar compras';
+
+  @override
+  String get personalPlansSubscribe => 'Suscribirme';
+
+  @override
+  String personalPlansMonthlyPrice(String price) {
+    return '$price al mes';
+  }
+
+  @override
+  String get personalPlansAppleTerms => 'Términos de uso de App Store';
+
+  @override
+  String get personalPlansStoreSubmitted =>
+      'Consulta tu plan vigente para ver si se confirmó la compra.';
+
+  @override
   String get personalPlansPay => 'Pagar con Mercado Pago';
 
   @override
@@ -1755,6 +1946,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get personalPlansUnlimitedRoutines => 'Rutinas personales ilimitadas';
+
+  @override
+  String personalPlansWeeklyDays(int count) {
+    return 'Hasta $count días semanales por rutina';
+  }
 
   @override
   String get personalPlansUnlimitedHistory => 'Historial de progreso ilimitado';
@@ -1920,4 +2116,384 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get workoutWallpaperSyncRequired =>
       'La imagen estará disponible cuando se sincronice el entrenamiento.';
+
+  @override
+  String get seriesTargetsTitle => 'Configurar series';
+
+  @override
+  String get seriesTargetsChainsHelp =>
+      'Indica la carga base y el peso total de las cadenas por separado.';
+
+  @override
+  String get seriesTargetsWavesHelp =>
+      'Fija la carga y las repeticiones de cada serie. Usa Agregar onda para iniciar el siguiente grupo.';
+
+  @override
+  String get seriesBaseWeightLabel => 'Carga base';
+
+  @override
+  String get seriesChainWeightLabel => 'Peso de cadenas';
+
+  @override
+  String get seriesTargetInvalidLoad => 'Ingresa de 0 a 10 000 kg.';
+
+  @override
+  String get seriesTargetInvalidReps => 'Ingresa de 1 a 1000.';
+
+  @override
+  String get seriesTargetAddSet => 'Agregar serie';
+
+  @override
+  String get seriesTargetAddWave => 'Agregar onda';
+
+  @override
+  String get seriesTargetRemoveSet => 'Quitar última serie';
+
+  @override
+  String get seriesTargetApply => 'Aplicar series';
+
+  @override
+  String get seriesTargetUseUniform => 'Usar series iguales';
+
+  @override
+  String get seriesTargetUse => 'Usar objetivo';
+
+  @override
+  String seriesWaveLabel(int number) {
+    return 'Onda $number';
+  }
+
+  @override
+  String seriesTargetsConfigured(int number) {
+    return 'Editar $number series';
+  }
+
+  @override
+  String seriesTargetReps(int number) {
+    return 'Objetivo: $number reps';
+  }
+
+  @override
+  String seriesTargetLoad(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String seriesTargetChainLoad(String weight) {
+    return '$weight kg de cadenas';
+  }
+
+  @override
+  String get seriesFormulaTitle => 'Cálculo automático';
+
+  @override
+  String get seriesFormulaHelp =>
+      'Completa los parámetros para calcular la pauta. Puedes ajustar los valores generados antes de guardar.';
+
+  @override
+  String get seriesFormulaInputInvalid =>
+      'Ingresa un valor válido para este parámetro.';
+
+  @override
+  String get seriesFormulaInvalidResult =>
+      'Ajusta los parámetros. Se permiten hasta 100 series, con pesos de 0 a 10 000 kg y de 1 a 1000 repeticiones.';
+
+  @override
+  String get seriesFormulaLoadStep => 'Cambio de peso por serie';
+
+  @override
+  String get seriesFormulaWaveStep => 'Cambio de peso entre ondas';
+
+  @override
+  String get seriesFormulaChains => 'Peso de cadenas por serie';
+
+  @override
+  String get seriesFormulaDrop => 'Reducción de peso por descarga';
+
+  @override
+  String get seriesFormulaFirstReps => 'Repeticiones iniciales';
+
+  @override
+  String get seriesFormulaRepStep => 'Cambio de repeticiones por serie';
+
+  @override
+  String get seriesFormulaRepDecrease => 'Repeticiones que se restan';
+
+  @override
+  String get seriesFormulaWaveSize => 'Series por onda';
+
+  @override
+  String get seriesFormulaWaves => 'Número de ondas';
+
+  @override
+  String get seriesFormulaBlocks => 'Número de bloques';
+
+  @override
+  String get seriesFormulaBlockSize => 'Repeticiones por bloque';
+
+  @override
+  String get seriesFormulaDropBlockReps => 'Repeticiones por descarga';
+
+  @override
+  String get seriesAscendingTitle => 'Configurar carga ascendente';
+
+  @override
+  String get seriesWavesTitle => 'Configurar ondas';
+
+  @override
+  String get seriesChainsTitle => 'Configurar carga con cadenas';
+
+  @override
+  String get seriesLadderTitle => 'Configurar escalera';
+
+  @override
+  String get seriesPyramidTitle => 'Configurar pirámide de carga fija';
+
+  @override
+  String seriesTargetCount(int count) {
+    return '$count series pautadas';
+  }
+
+  @override
+  String get seriesAscendingHint =>
+      'Indica el peso inicial y el incremento. La carga pautada se calcula al escribir y puedes ajustar cada serie.';
+
+  @override
+  String get seriesAscendingManualHint =>
+      'Indica la carga de cada serie. Cada peso debe superar al anterior.';
+
+  @override
+  String get seriesAscendingInitial => 'Peso inicial';
+
+  @override
+  String get seriesAscendingIncrement => 'Incremento por serie';
+
+  @override
+  String get seriesPrescribedLoad => 'Carga pautada';
+
+  @override
+  String get seriesAscendingLoadRequired => 'Indica la carga.';
+
+  @override
+  String get seriesAscendingOrderError => 'Supera la carga anterior.';
+
+  @override
+  String get seriesAscendingIncrementError =>
+      'Ingresa un incremento mayor a 0.';
+
+  @override
+  String get seriesAscendingOverflowError =>
+      'La última serie supera los 10 000 kg.';
+
+  @override
+  String get seriesLadderHint =>
+      'Usa una sola carga y pauta los escalones de repeticiones.';
+
+  @override
+  String get seriesPyramidHint =>
+      'Mantén una sola carga y pauta las repeticiones de cada serie de la pirámide.';
+
+  @override
+  String get methodSettingsConfigure => 'Configurar pauta';
+
+  @override
+  String methodSettingsTitle(String method) {
+    return 'Pauta de $method';
+  }
+
+  @override
+  String get methodSettingsApplied => 'Pauta del método';
+
+  @override
+  String get methodSettingMinutesUnit => 'min';
+
+  @override
+  String get methodSettingSecondsUnit => 's';
+
+  @override
+  String get methodSettingListHelp => 'Separa los valores con punto y coma.';
+
+  @override
+  String get methodSettingLineHelp => 'Escribe un paso por línea.';
+
+  @override
+  String get methodSettingExerciseRequired =>
+      'Elige un ejercicio distinto del mismo día.';
+
+  @override
+  String methodSettingNumberRange(int min, int max) {
+    return 'Rango de $min a $max';
+  }
+
+  @override
+  String get methodSettingInvalidText =>
+      'Usa hasta 20 pasos de 180 caracteres cada uno.';
+
+  @override
+  String get methodSettingSingleText => 'Usa hasta 180 caracteres.';
+
+  @override
+  String get methodSettingListLimit => 'Usa hasta 20 valores.';
+
+  @override
+  String get methodSettingPairs =>
+      'Indica una carga y las repeticiones para cada descarga.';
+
+  @override
+  String get methodSettingZones => 'Indica las repeticiones para cada zona.';
+
+  @override
+  String get methodSettingHundred =>
+      'Si divides la serie, los bloques deben sumar 100 repeticiones.';
+
+  @override
+  String get methodSettingReferenceSet => 'Serie de referencia';
+
+  @override
+  String get methodSettingBlockReps => 'Repeticiones por bloque';
+
+  @override
+  String get methodSettingIntraRest => 'Pausa entre bloques';
+
+  @override
+  String get methodSettingPrimerReps => 'Repeticiones de activación';
+
+  @override
+  String get methodSettingPrimerWeight => 'Carga de activación';
+
+  @override
+  String get methodSettingTransitionRest =>
+      'Descanso antes del bloque principal';
+
+  @override
+  String get methodSettingAssistedReps => 'Repeticiones asistidas';
+
+  @override
+  String get methodSettingAssistanceCue => 'Indicaciones para el apoyo';
+
+  @override
+  String get methodSettingLoweringSeconds => 'Bajada';
+
+  @override
+  String get methodSettingLiftingSeconds => 'Subida';
+
+  @override
+  String get methodSettingBottomPause => 'Pausa abajo';
+
+  @override
+  String get methodSettingTopPause => 'Pausa arriba';
+
+  @override
+  String get methodSettingHoldSeconds => 'Duración de la isometría';
+
+  @override
+  String get methodSettingHoldPosition => 'Posición de la isometría';
+
+  @override
+  String get methodSettingPartialReps => 'Repeticiones parciales';
+
+  @override
+  String get methodSettingMovementRange => 'Tramo del recorrido';
+
+  @override
+  String get methodSettingDropWeight => 'Carga en la descarga';
+
+  @override
+  String get methodSettingDropReps => 'Repeticiones de la descarga';
+
+  @override
+  String get methodSettingDropLoads => 'Cargas de descarga en orden';
+
+  @override
+  String get methodSettingDropBlocks => 'Repeticiones de cada descarga';
+
+  @override
+  String get methodSettingZoneOrder => 'Zonas en orden';
+
+  @override
+  String get methodSettingNextExercise => 'Segundo ejercicio';
+
+  @override
+  String get methodSettingThirdExercise => 'Tercer ejercicio';
+
+  @override
+  String get methodSettingRounds => 'Rondas';
+
+  @override
+  String get methodSettingAlternateRest => 'Descanso entre ejercicios';
+
+  @override
+  String get methodSettingEasierVariation => 'Variante para continuar';
+
+  @override
+  String get methodSettingVariationReps => 'Repeticiones de la variante';
+
+  @override
+  String get methodSettingBandSetup => 'Banda y punto de anclaje';
+
+  @override
+  String get methodSettingChainSetup => 'Montaje de las cadenas';
+
+  @override
+  String get methodSettingPumpTarget => 'Bombeo objetivo (1 a 10)';
+
+  @override
+  String get methodSettingStopCue => 'Criterio para terminar';
+
+  @override
+  String get methodSettingMinimumReps =>
+      'Mínimo de repeticiones para continuar';
+
+  @override
+  String get methodSettingRir => 'Repeticiones en reserva (RIR)';
+
+  @override
+  String get methodSettingSupervisedProtocol =>
+      'Pauta del profesional responsable';
+
+  @override
+  String get methodSettingWorkSeconds => 'Duración del bloque';
+
+  @override
+  String get methodSettingTotalSeconds => 'Tiempo total disponible';
+
+  @override
+  String get methodSettingTotalMinutes => 'Número de minutos';
+
+  @override
+  String get methodSettingPhaseOrder => 'Fases en orden';
+
+  @override
+  String get methodSettingLengthenedExercise =>
+      'Ejercicio en posición alargada';
+
+  @override
+  String get methodSettingShortenedExercise => 'Ejercicio en posición acortada';
+
+  @override
+  String get methodSettingAccumulatedReps => 'Repeticiones acumuladas objetivo';
+
+  @override
+  String get methodSettingLowerStop => 'Tope inferior';
+
+  @override
+  String get methodSettingUpperStop => 'Tope superior';
+
+  @override
+  String get seriesPumpTitle => 'Configurar bombeo muscular';
+
+  @override
+  String get seriesPumpHint =>
+      'Define el nivel de bombeo esperado, el criterio para terminar y las cargas por serie.';
+
+  @override
+  String seriesPumpGoalValue(String level) {
+    return 'Bombeo objetivo $level/10';
+  }
+
+  @override
+  String get seriesPumpScaleHint => '1 es leve y 10 es muy intenso.';
+
+  @override
+  String get seriesPumpInvalid => 'Elige un nivel entre 1 y 10.';
 }

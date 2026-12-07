@@ -1,6 +1,7 @@
 import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_offline/gymsas_offline.dart';
 
+import '../../domain/entities/training_load_formula.dart';
 import '../../domain/entities/training_method.dart';
 
 class GraphQlTrainingMethodCatalog {
@@ -31,10 +32,14 @@ class GraphQlTrainingMethodCatalog {
   static const _document = '''
     query TrainingMethods {
       trainingMethods {
-        id version name { es en } description { es en } methodology { es en }
+        id version origin name { es en } description { es en } methodology { es en } loadFormula
       }
     }
   ''';
+  static final _documentWithoutFormula = _document.replaceFirst(
+    ' loadFormula',
+    '',
+  );
 
   void accountChanged() {
     _generation++;
@@ -89,7 +94,7 @@ class GraphQlTrainingMethodCatalog {
     }
 
     const fields =
-        'id version name { es en } description { es en } methodology { es en }';
+        'id version origin name { es en } description { es en } methodology { es en }';
     final updating = original != null;
     final field = updating ? 'updateTrainingMethod' : 'createTrainingMethod';
     final document = updating
@@ -203,21 +208,34 @@ class GraphQlTrainingMethodCatalog {
   Future<Map<String, dynamic>> _loadDocument(
     String token,
     String? scope,
-    int generation,
-  ) async {
+    int generation, {
+    bool withFormula = true,
+  }) async {
     try {
-      return await _client.execute(document: _document, accessToken: token);
+      return await _client.execute(
+        document: withFormula ? _document : _documentWithoutFormula,
+        accessToken: token,
+      );
     } on GraphQlException catch (error) {
-      if (!error.errors.any(
-        (entry) =>
-            entry.extensions['classification'] == 'ValidationError' &&
-            (entry.message.contains('methodology') ||
-                entry.message.contains('version')),
-      )) {
-        rethrow;
-      }
+      final validationErrors = error.errors.where(
+        (entry) => entry.extensions['classification'] == 'ValidationError',
+      );
       _requireCurrent(scope, generation);
-      return _client.execute(document: _previousDocument, accessToken: token);
+      if (withFormula &&
+          validationErrors.any(
+            (entry) => entry.message.contains('loadFormula'),
+          )) {
+        return _loadDocument(token, scope, generation, withFormula: false);
+      }
+      if (validationErrors.any(
+        (entry) =>
+            entry.message.contains('methodology') ||
+            entry.message.contains('version') ||
+            entry.message.contains('origin'),
+      )) {
+        return _client.execute(document: _previousDocument, accessToken: token);
+      }
+      rethrow;
     }
   }
 
@@ -244,8 +262,15 @@ class GraphQlTrainingMethodCatalog {
     final name = item['name'] as Map<String, dynamic>;
     final description = item['description'] as Map<String, dynamic>;
     final methodology = item['methodology'] as Map<String, dynamic>?;
+    final id = item['id'] as String;
+    final origin = switch (item['origin']) {
+      'BASE' => TrainingMethodOrigin.base,
+      'CUSTOMIZED' => TrainingMethodOrigin.customized,
+      'CUSTOM' => TrainingMethodOrigin.custom,
+      _ => TrainingMethodOrigin.unknown,
+    };
     return TrainingMethod(
-      id: item['id'] as String,
+      id: id,
       nameEs: name['es'] as String,
       nameEn: name['en'] as String,
       descriptionEs: description['es'] as String,
@@ -253,6 +278,21 @@ class GraphQlTrainingMethodCatalog {
       methodologyEs: methodology?['es'] as String?,
       methodologyEn: methodology?['en'] as String?,
       version: item['version'] as int?,
+      origin: origin,
+      loadFormula: origin == TrainingMethodOrigin.base
+          ? _readFormula(item, id)
+          : null,
     );
+  }
+
+  static TrainingLoadFormula? _readFormula(
+    Map<String, dynamic> item,
+    String id,
+  ) {
+    // Older servers and their cached catalogs already supported ramping.
+    if (!item.containsKey('loadFormula') && id == 'ramping') {
+      return TrainingLoadFormula.linearAscending;
+    }
+    return TrainingLoadFormula.fromCode(item['loadFormula']);
   }
 }

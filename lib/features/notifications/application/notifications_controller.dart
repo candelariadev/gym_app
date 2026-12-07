@@ -60,6 +60,9 @@ class NotificationsController extends ChangeNotifier
     _changes = repository.changes.listen((_) => unawaited(reloadLocal()));
     _tokens = push?.tokenChanges.listen(
       (value) => unawaited(_register(tokenValue: value)),
+      onError: (Object error) {
+        if (kDebugMode) debugPrint('[gymsas.push] token_stream_unavailable');
+      },
     );
     _opens = push?.opened.listen((r) {
       _pendingOpen = r;
