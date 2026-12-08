@@ -66,9 +66,46 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
     }
   }
 
+  Future<void> _markRead(Set<String> ids) async {
+    try {
+      final items = await widget.repository.markInboxRead(ids);
+      if (mounted) setState(() => _items = items);
+    } on NotificationException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).notificationErrorStorage,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final monday = DateTime(
+      today.year,
+      today.month,
+      today.day - today.weekday + 1,
+    );
+    final groups = <String, List<ReceivedNotification>>{};
+    for (final item in _items) {
+      final day = DateUtils.dateOnly(item.createdAt.toLocal());
+      final label = day == today
+          ? l10n.inboxToday
+          : day.isBefore(monday)
+          ? l10n.inboxEarlier
+          : l10n.inboxThisWeek;
+      (groups[label] ??= []).add(item);
+    }
+    final unread = {
+      for (final item in _items)
+        if (!item.isRead) item.id,
+    };
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notificationsTitle)),
       body: SafeArea(
@@ -91,12 +128,39 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
                       )
                     else if (_items.isEmpty)
                       GymSurface(child: Text(l10n.notificationInboxEmpty)),
-                    for (final item in _items)
-                      _NotificationTile(
-                        key: ValueKey(item.id),
-                        item: item,
-                        onOpenRoutine: widget.onOpenRoutine,
+                    if (_items.isNotEmpty) ...[
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            l10n.inboxUnread(unread.length),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (unread.isNotEmpty)
+                            TextButton(
+                              onPressed: () => _markRead(unread),
+                              child: Text(l10n.inboxMarkAll),
+                            ),
+                        ],
                       ),
+                      for (final group in groups.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16, bottom: 8),
+                          child: Text(
+                            group.key,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        for (final item in group.value)
+                          _NotificationTile(
+                            key: ValueKey(item.id),
+                            item: item,
+                            onOpenRoutine: widget.onOpenRoutine,
+                            onRead: () => _markRead({item.id}),
+                          ),
+                      ],
+                    ],
                   ],
                 ),
               ),
@@ -106,7 +170,13 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({super.key, required this.item, this.onOpenRoutine});
+  const _NotificationTile({
+    super.key,
+    required this.item,
+    required this.onRead,
+    this.onOpenRoutine,
+  });
+  final VoidCallback onRead;
 
   final ReceivedNotification item;
   final ValueChanged<PushRoutineReference>? onOpenRoutine;
@@ -121,31 +191,51 @@ class _NotificationTile extends StatelessWidget {
     final open = item.type == 'routine_ready' && routineId != null
         ? onOpenRoutine
         : null;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.small),
-      leading: Icon(
-        item.type == 'routine_ready'
-            ? Icons.fitness_center_rounded
-            : Icons.campaign_outlined,
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.small,
+          horizontal: AppSpacing.medium,
+        ),
+        leading: CircleAvatar(
+          backgroundColor: colors.primaryContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          child: Icon(
+            item.type == 'routine_ready'
+                ? Icons.fitness_center_rounded
+                : Icons.campaign_outlined,
+          ),
+        ),
+        title: Text(
+          item.title,
+          style: TextStyle(
+            fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w800,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(item.body),
+            const SizedBox(height: AppSpacing.xSmall),
+            Text('$date · $time', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+        trailing: open == null ? null : const Icon(Icons.chevron_right_rounded),
+        onTap: open == null && item.isRead
+            ? null
+            : () {
+                if (!item.isRead) onRead();
+                if (open != null) {
+                  open(
+                    PushRoutineReference(
+                      routineId: routineId!,
+                      notificationId: item.id,
+                    ),
+                  );
+                }
+              },
       ),
-      title: Text(item.title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(item.body),
-          const SizedBox(height: AppSpacing.xSmall),
-          Text('$date · $time', style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
-      trailing: open == null ? null : const Icon(Icons.chevron_right_rounded),
-      onTap: open == null
-          ? null
-          : () => open(
-              PushRoutineReference(
-                routineId: routineId!,
-                notificationId: item.id,
-              ),
-            ),
     );
   }
 }

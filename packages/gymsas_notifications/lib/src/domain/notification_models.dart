@@ -52,8 +52,10 @@ class ReceivedNotification {
     required this.body,
     required this.createdAt,
     this.routineId,
+    this.isRead = false,
   });
 
+  final bool isRead;
   final String id, type, title, body;
   final DateTime createdAt;
   final String? routineId;

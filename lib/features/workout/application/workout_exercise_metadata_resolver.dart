@@ -6,12 +6,13 @@ import '../domain/workout_exercise_metadata.dart';
 class WorkoutExerciseMetadataResolver {
   WorkoutExerciseMetadataResolver({
     required GetExercisesUseCase getExercisesUseCase,
-    String? exerciseImageBaseUrl,
+    ExerciseImageUrlResolver imageUrlResolver =
+        const ExerciseImageUrlResolver(),
   }) : _getExercisesUseCase = getExercisesUseCase,
-       _exerciseImageBaseUrl = _normalizeImageBaseUrl(exerciseImageBaseUrl);
+       _imageUrlResolver = imageUrlResolver;
 
   final GetExercisesUseCase _getExercisesUseCase;
-  final Uri? _exerciseImageBaseUrl;
+  final ExerciseImageUrlResolver _imageUrlResolver;
 
   final Map<String, WorkoutExerciseMetadata> _cache = {};
   int _generation = 0;
@@ -106,7 +107,7 @@ class WorkoutExerciseMetadataResolver {
         exerciseId: cacheKey,
         displayName: _localizedName(matched),
         notes: _firstNote(matched),
-        imageUrl: _firstImage(matched),
+        imageUrls: _imageUrlResolver.resolveAll(matched.images),
         youtubeUrl: matched.youtubeUrl,
         force: _normalizedMetadataField(matched.force),
         level: _normalizedMetadataField(matched.level),
@@ -171,50 +172,5 @@ class WorkoutExerciseMetadataResolver {
   String? _normalizedMetadataField(String? value) {
     final normalized = value?.trim();
     return normalized == null || normalized.isEmpty ? null : normalized;
-  }
-
-  String? _firstImage(ExerciseCatalogItem item) {
-    if (item.images.isEmpty) return null;
-
-    final first = item.images.first.trim();
-    if (first.isEmpty) return null;
-
-    final isAbsoluteHttp =
-        first.startsWith('http://') || first.startsWith('https://');
-    if (isAbsoluteHttp) {
-      return first;
-    }
-
-    if (_exerciseImageBaseUrl == null) {
-      return null;
-    }
-
-    final normalizedPath = first.startsWith('/') ? first : '/$first';
-    return _exerciseImageBaseUrl.resolve(normalizedPath).toString();
-  }
-
-  static Uri? _normalizeImageBaseUrl(String? raw) {
-    if (raw == null) {
-      return null;
-    }
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) {
-      return null;
-    }
-
-    final parsed = Uri.tryParse(trimmed);
-    if (parsed == null || !parsed.hasScheme || !parsed.hasAuthority) {
-      return null;
-    }
-
-    final path = parsed.path;
-    if (path.endsWith('/graphql')) {
-      final withoutGraphQl = path.substring(0, path.length - '/graphql'.length);
-      return parsed.replace(
-        path: withoutGraphQl.isEmpty ? '/' : withoutGraphQl,
-      );
-    }
-
-    return parsed;
   }
 }

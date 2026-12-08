@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/workout_share_summary.dart';
+import '../../../advised/presentation/pages/my_progress_page.dart';
 
 class WorkoutWallpaperPage extends StatefulWidget {
   const WorkoutWallpaperPage({
@@ -19,12 +20,14 @@ class WorkoutWallpaperPage extends StatefulWidget {
     required this.branding,
     required this.sessionId,
     this.access,
+    this.justCompleted = false,
   });
 
   final WorkoutShareSummary summary;
   final TenantBranding branding;
   final String sessionId;
   final WorkoutWallpaperAccess? access;
+  final bool justCompleted;
 
   @override
   State<WorkoutWallpaperPage> createState() => _WorkoutWallpaperPageState();
@@ -229,6 +232,44 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.justCompleted) ...[
+                    GymSurface(
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 40,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.workoutWallpaperCompleted,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          Text(
+                            '${l10n.progressSets}: ${summary.completedSets} · $elapsed',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton.icon(
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).pushReplacementNamed(MyProgressPage.routeName),
+                            icon: const Icon(Icons.insights),
+                            label: Text(l10n.myProgressAction),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).popUntil((route) => route.isFirst),
+                            child: Text(l10n.homeTabLabel),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.medium),
+                  ],
                   if (_canExport) ...[
                     _quotaDetails(context, l10n),
                     const SizedBox(height: AppSpacing.small),

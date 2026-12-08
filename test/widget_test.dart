@@ -19,6 +19,7 @@ import 'package:gymsas_exercises/gymsas_exercises.dart';
 import 'package:gymsas_dashboard/gymsas_dashboard.dart';
 import 'package:gymsas_membership/gymsas_membership.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
+import 'package:gymsas_offline/gymsas_offline.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 
 import '../packages/gymsas_notifications/test/support.dart' as notifications;
@@ -26,6 +27,45 @@ import 'features/notifications/notifications_controller_test.dart'
     show FakePush;
 
 void main() {
+  testWidgets('sigue al sistema, cambia de tema y restaura la preferencia', (
+    tester,
+  ) async {
+    final store = SerializedOfflineDocumentStore(_AppearanceMemory());
+    final platform = tester.platformDispatcher;
+    platform.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+
+    Future<void> launch() async {
+      await tester.pumpWidget(
+        GymApp(
+          dependencies: _dependencies(UserRole.advised, appearanceStore: store),
+          locale: const Locale('es'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await launch();
+    Brightness brightness() =>
+        Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
+    expect(brightness(), Brightness.dark);
+    await tester.enterText(find.byType(TextFormField).at(0), 'advised_demo');
+    await tester.enterText(find.byType(TextFormField).at(1), '123456');
+    await tester.tap(find.text('Iniciar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.text('Últimos 7 días'), findsOneWidget);
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<ThemeMode>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Claro').last);
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.light);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await launch();
+    expect(brightness(), Brightness.light);
+  });
+
   testWidgets('valida usuario y contrasena vacios', (tester) async {
     await tester.pumpWidget(
       GymApp(
@@ -835,6 +875,7 @@ void main() {
 
 AppDependencies _dependencies(
   UserRole role, {
+  OfflineDocumentStore? appearanceStore,
   UserRole? federatedRole,
   EmailPasswordIdentityProvider? emailIdentityProvider,
   DateTime? membershipExpiresOn,
@@ -858,6 +899,7 @@ AppDependencies _dependencies(
           needsOnboarding: emailIdentityProvider != null,
         );
   return AppDependencies(
+    appearanceStore: appearanceStore,
     changeMyPassword: changeMyPassword,
     manageWorkouts: manageWorkouts,
     workoutWallpaperAccess: workoutWallpaperAccess,
@@ -1222,4 +1264,14 @@ class _MemorySessionRepository implements SessionRepository {
 
   @override
   Future<void> save(AuthSession session) async => value = session;
+}
+
+class _AppearanceMemory implements OfflineValueStorage {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
 }

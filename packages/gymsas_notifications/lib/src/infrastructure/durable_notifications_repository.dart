@@ -155,6 +155,21 @@ class DurableNotificationsRepository implements NotificationsRepository {
   }
 
   @override
+  Future<List<ReceivedNotification>> markInboxRead(Set<String> ids) async {
+    final account = _session();
+    final epoch = _epoch;
+    await _write(account.scope, epoch, (section) {
+      final rows = section['inbox'] as List? ?? const [];
+      section['inbox'] = [
+        for (final row in rows)
+          if (ids.contains(row['id'])) {...row as Map, 'isRead': true} else row,
+      ];
+    });
+    _check(account.scope, epoch);
+    return cachedInbox();
+  }
+
+  @override
   Future<List<ReceivedNotification>> refreshInbox() async {
     final a = _online(), epoch = _epoch;
     final received = await remote.inbox(a.accessToken);
@@ -167,9 +182,20 @@ class DurableNotificationsRepository implements NotificationsRepository {
         });
     final items = distinct.take(10).toList(growable: false);
     await _write(a.scope, epoch, (section) {
-      section['inbox'] = items.map(NotificationCodec.writeInboxItem).toList();
+      final readIds = {
+        for (final row in section['inbox'] as List? ?? const [])
+          if (row['isRead'] == true) row['id'],
+      };
+      section['inbox'] = [
+        for (final item in items)
+          {
+            ...NotificationCodec.writeInboxItem(item),
+            'isRead': readIds.contains(item.id),
+          },
+      ];
     });
-    return items;
+    _check(a.scope, epoch);
+    return cachedInbox();
   }
 
   @override

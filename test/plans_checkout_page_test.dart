@@ -98,7 +98,9 @@ void main() {
     expect(find.text('Pagar con Mercado Pago'), findsNothing);
   });
 
-  testWidgets('puede pagar Premium con el correo precargado', (tester) async {
+  testWidgets('puede pagar Premium con el correo recuperado de Firebase', (
+    tester,
+  ) async {
     final sessions = _RecordingCheckoutSessions();
     await tester.pumpWidget(
       MaterialApp(
@@ -106,7 +108,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: PlansCheckoutPage(
-          initialEmail: 'signed-in@example.test',
+          lookupEmail: () async => 'signed-in@example.test',
           controller: CheckoutController(
             payments: PaymentsModule.custom(
               plans: _UpgradableCatalog(planId: 'premium'),

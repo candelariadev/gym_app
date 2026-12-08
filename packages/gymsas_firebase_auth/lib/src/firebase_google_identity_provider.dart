@@ -4,23 +4,46 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
 
 class FirebaseGoogleIdentityProvider implements ExternalIdentityProvider {
-  FirebaseGoogleIdentityProvider._(this._firebaseAuth, this._googleSignIn);
+  FirebaseGoogleIdentityProvider.deferred({
+    required Future<void> Function() initializeFirebase,
+    FirebaseAuth? firebaseAuth,
+  }) : _initializeFirebase = initializeFirebase,
+       _providedAuth = firebaseAuth;
 
   static Future<FirebaseGoogleIdentityProvider> initialize({
     FirebaseOptions? options,
     FirebaseAuth? firebaseAuth,
   }) async {
-    if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: options);
-    final googleSignIn = GoogleSignIn.instance;
-    await googleSignIn.initialize();
-    return FirebaseGoogleIdentityProvider._(
-      firebaseAuth ?? FirebaseAuth.instance,
-      googleSignIn,
+    final provider = FirebaseGoogleIdentityProvider.deferred(
+      initializeFirebase: () async {
+        if (Firebase.apps.isEmpty) {
+          await Firebase.initializeApp(options: options);
+        }
+      },
+      firebaseAuth: firebaseAuth,
     );
+    await provider._prepareGoogle();
+    return provider;
   }
 
-  final FirebaseAuth _firebaseAuth;
-  final GoogleSignIn _googleSignIn;
+  final Future<void> Function() _initializeFirebase;
+  final FirebaseAuth? _providedAuth;
+  FirebaseAuth get _firebaseAuth => _providedAuth ?? FirebaseAuth.instance;
+  Future<void>? _googleInitialization;
+
+  Future<void> _prepareGoogle() async {
+    await _initializeFirebase();
+    final pending = _googleInitialization ??= GoogleSignIn.instance
+        .initialize();
+    try {
+      await pending;
+    } catch (_) {
+      if (identical(_googleInitialization, pending)) {
+        _googleInitialization = null;
+      }
+      rethrow;
+    }
+  }
 
   String? emailForUser(String firebaseUid) {
     final user = _firebaseAuth.currentUser;
@@ -29,7 +52,8 @@ class FirebaseGoogleIdentityProvider implements ExternalIdentityProvider {
 
   @override
   Future<String> signInWithGoogle() async {
-    final googleUser = await _googleSignIn.authenticate();
+    await _prepareGoogle();
+    final googleUser = await GoogleSignIn.instance.authenticate();
     final googleAuth = googleUser.authentication;
     final idToken = googleAuth.idToken;
     if (idToken == null || idToken.isEmpty) {
@@ -46,6 +70,7 @@ class FirebaseGoogleIdentityProvider implements ExternalIdentityProvider {
 
   @override
   Future<String> refreshIdToken() async {
+    await _initializeFirebase();
     final token = await _firebaseAuth.currentUser?.getIdToken(true);
     if (token == null || token.isEmpty) {
       throw StateError('Firebase session is missing');
@@ -55,6 +80,10 @@ class FirebaseGoogleIdentityProvider implements ExternalIdentityProvider {
 
   @override
   Future<void> signOut() async {
-    await Future.wait([_firebaseAuth.signOut(), _googleSignIn.signOut()]);
+    await _initializeFirebase();
+    await Future.wait([
+      _firebaseAuth.signOut(),
+      _prepareGoogle().then((_) => GoogleSignIn.instance.signOut()),
+    ]);
   }
 }

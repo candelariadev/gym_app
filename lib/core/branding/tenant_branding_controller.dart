@@ -16,14 +16,14 @@ class TenantBranding {
   static const defaults = TenantBranding(
     brandName: 'Gymzas',
     palette: TenantBrandPalette(
-      primary: '#5B5CF6',
-      secondary: '#7B7CFF',
-      accent: '#D9FF43',
-      background: '#FFFFFF',
+      primary: '#456216',
+      secondary: '#346345',
+      accent: '#C9F73A',
+      background: '#F5F7F0',
       surface: '#FFFFFF',
-      textPrimary: '#101010',
-      textSecondary: '#72727A',
-      border: '#E9E9EF',
+      textPrimary: '#152118',
+      textSecondary: '#4C6151',
+      border: '#D5DFD3',
     ),
     assets: TenantBrandAssets(),
   );

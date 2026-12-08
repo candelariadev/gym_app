@@ -41,7 +41,11 @@ class SessionController extends ChangeNotifier {
   AuthSession? get session => _session;
   bool get isRestoring => _isRestoring;
 
-  Future<void> restore() async {
+  Future<void>? _initialRestore;
+
+  Future<void> restore() => _initialRestore ??= _restoreStoredSession();
+
+  Future<void> _restoreStoredSession() async {
     final elapsed = Stopwatch()..start();
     try {
       final stored = await _sessionRepository.read();

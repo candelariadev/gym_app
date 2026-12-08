@@ -3,8 +3,8 @@ import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../l10n/app_localizations.dart';
 import '../../../../core/branding/tenant_branding_controller.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../application/my_workouts_controller.dart';
 import '../../domain/workout_share_summary.dart';
 import 'workout_wallpaper_page.dart';
@@ -58,7 +58,7 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(TenantBrandingScope.of(context).brandName),
+        title: Text(l10n.calendarTabLabel),
         actions: [
           IconButton(
             tooltip: l10n.logoutTooltip,
@@ -76,14 +76,7 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.large),
             children: [
-              Text(
-                l10n.routineHistoryTitle,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.small),
-              if (months.isNotEmpty)
+              if (months.length > 1)
                 SizedBox(
                   height: 42,
                   child: ListView.separated(
@@ -104,7 +97,9 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
                   ),
                 ),
               const SizedBox(height: AppSpacing.medium),
-              if (widget.controller.isLoading && months.isEmpty)
+              if (widget.controller.isLoading &&
+                  widget.controller.sessions.isEmpty &&
+                  widget.controller.workouts.isEmpty)
                 const Center(child: CircularProgressIndicator())
               else if (selectedMonth == null)
                 GymSurface(child: Text(l10n.myAssignedRoutinesEmpty))
@@ -116,12 +111,46 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: AppSpacing.medium),
+                if (selectedMonth == currentMonth) ...[
+                  Text(
+                    l10n.currentTrainingStreak(
+                      _streak(
+                        widget.controller.completedWorkoutDays,
+                        DateTime.now(),
+                      ),
+                    ),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 _CompletedWorkoutCalendar(
                   month: selectedMonth,
                   completedDays: completedDays,
+                  restDays: _restDays(
+                    selectedMonth,
+                    widget.controller.workouts,
+                  ),
                   l10n: l10n,
                 ),
                 const SizedBox(height: AppSpacing.large),
+                GymSurface(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.fitness_center_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l10n.calendarMonthSummary(completedDays.length),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.medium),
                 _historyList(context, completedEntries),
               ],
             ],
@@ -234,15 +263,18 @@ class _CompletedWorkoutCalendar extends StatelessWidget {
   const _CompletedWorkoutCalendar({
     required this.month,
     required this.completedDays,
+    required this.restDays,
     required this.l10n,
   });
 
   final _CalendarMonth month;
-  final Set<int> completedDays;
+  final Set<int> completedDays, restDays;
   final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final narrowDays = MaterialLocalizations.of(context).narrowWeekdays;
     final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
     final firstWeekday = DateTime(month.year, month.month).weekday - 1;
     final totalCells = firstWeekday + daysInMonth;
@@ -263,10 +295,13 @@ class _CompletedWorkoutCalendar extends StatelessWidget {
           children: [
             Row(
               children: weekdayLabels
+                  .asMap()
+                  .entries
                   .map(
-                    (label) => Expanded(
+                    (entry) => Expanded(
                       child: Text(
-                        label,
+                        narrowDays[(entry.key + 1) % 7],
+                        semanticsLabel: entry.value,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
@@ -281,7 +316,8 @@ class _CompletedWorkoutCalendar extends StatelessWidget {
               itemCount: totalCells,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 7,
-                mainAxisSpacing: 8,
+                mainAxisExtent: 48,
+                mainAxisSpacing: 6,
                 crossAxisSpacing: 8,
               ),
               itemBuilder: (context, index) {
@@ -289,32 +325,103 @@ class _CompletedWorkoutCalendar extends StatelessWidget {
 
                 final day = index - firstWeekday + 1;
                 final completed = completedDays.contains(day);
-                return Container(
-                  decoration: BoxDecoration(
-                    color: completed
-                        ? const Color(0xFFFFF4E5)
-                        : const Color(0xFFF7F8FA),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
+                final rest = !completed && restDays.contains(day);
+                final today = DateUtils.isSameDay(
+                  DateTime.now(),
+                  DateTime(month.year, month.month, day),
+                );
+                return Semantics(
+                  label: [
+                    MaterialLocalizations.of(
+                      context,
+                    ).formatFullDate(DateTime(month.year, month.month, day)),
+                    if (today) l10n.inboxToday,
+                    if (completed) l10n.activityDayCompleted,
+                    if (rest) l10n.plannedRestDay,
+                  ].join(', '),
+                  excludeSemantics: true,
+                  child: Container(
+                    decoration: BoxDecoration(
                       color: completed
-                          ? const Color(0xFFF3A64E)
-                          : const Color(0xFFE6E9F2),
+                          ? colors.primaryContainer
+                          : colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: today ? colors.primary : colors.outlineVariant,
+                        width: today ? 2 : 1,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text('$day'),
-                      if (completed)
-                        const Icon(
-                          Icons.local_fire_department_rounded,
-                          color: Color(0xFFF08A24),
-                          size: 14,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '$day',
+                              style: TextStyle(
+                                color: completed
+                                    ? colors.onPrimaryContainer
+                                    : colors.onSurface,
+                              ),
+                            ),
+                          ),
                         ),
-                    ],
+                        if (completed)
+                          Icon(
+                            Icons.fitness_center_rounded,
+                            color: colors.onPrimaryContainer,
+                            size: 14,
+                          )
+                        else if (rest)
+                          Icon(
+                            Icons.bedtime_outlined,
+                            size: 14,
+                            color: colors.onSurfaceVariant,
+                          ),
+                      ],
+                    ),
                   ),
                 );
               },
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const WidgetSpan(
+                        child: Icon(Icons.fitness_center_rounded, size: 14),
+                      ),
+                      TextSpan(text: '  ${l10n.activityDayCompleted}'),
+                    ],
+                  ),
+                ),
+                if (restDays.isNotEmpty)
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        const WidgetSpan(
+                          child: Icon(Icons.bedtime_outlined, size: 14),
+                        ),
+                        TextSpan(text: '  ${l10n.plannedRestDay}'),
+                      ],
+                    ),
+                  ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const WidgetSpan(
+                        child: Icon(Icons.radio_button_unchecked, size: 14),
+                      ),
+                      TextSpan(text: '  ${l10n.inboxToday}'),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -323,11 +430,64 @@ class _CompletedWorkoutCalendar extends StatelessWidget {
   }
 }
 
+int _streak(List<DateTime> completedDays, DateTime now) {
+  final days = completedDays.map(DateUtils.dateOnly).toSet();
+  var cursor = DateUtils.dateOnly(now);
+  if (!days.contains(cursor)) {
+    cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
+  }
+  var count = 0;
+  while (days.contains(cursor)) {
+    count++;
+    cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
+  }
+  return count;
+}
+
+Set<int> _restDays(_CalendarMonth month, List<AdvisedWorkoutItem> routines) {
+  final scheduled = <int>{}, covered = <int>{};
+  final last = DateUtils.getDaysInMonth(month.year, month.month);
+  for (final item in routines) {
+    final routine = item.workout;
+    final start = routine.startDate;
+    final week = routine.days;
+    if (start == null || week == null || week.isEmpty) continue;
+    final end =
+        routine.endDate ??
+        ((routine.durationWeeks ?? 0) > 0
+            ? DateTime(
+                start.year,
+                start.month,
+                start.day + routine.durationWeeks! * 7 - 1,
+              )
+            : null);
+    if (end == null) continue;
+    final weekdays = {
+      for (final plan in week)
+        if (plan.exercises.isNotEmpty) plan.day.index + 1,
+    };
+    if (weekdays.isEmpty) continue;
+    for (var n = 1; n <= last; n++) {
+      final date = DateTime(month.year, month.month, n);
+      if (date.isBefore(DateUtils.dateOnly(start)) ||
+          date.isAfter(DateUtils.dateOnly(end))) {
+        continue;
+      }
+      covered.add(n);
+      if (weekdays.contains(date.weekday)) scheduled.add(n);
+    }
+  }
+  return covered.difference(scheduled);
+}
+
 List<_CalendarMonth> _availableMonths(
   List<AdvisedWorkoutItem> items,
   List<DateTime> completedDays,
 ) {
-  final months = completedDays.map(_CalendarMonth.fromDate).toSet();
+  final months = {
+    _CalendarMonth.fromDate(DateTime.now()),
+    ...completedDays.map(_CalendarMonth.fromDate),
+  };
 
   for (final item in items) {
     final startDate = item.workout.startDate;

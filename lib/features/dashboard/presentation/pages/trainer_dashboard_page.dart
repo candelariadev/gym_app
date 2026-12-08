@@ -66,6 +66,7 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
         return RoleDashboardTemplate(
           appTitle: widget.branding.brandName,
           logoUrl: widget.branding.assets.logoUrl,
+          fallbackLogo: const AssetImage('web/icons/Icon-192.png'),
           dashboardHeroUrl: widget.branding.assets.dashboardHeroUrl,
           logoutTooltip: l10n.logoutTooltip,
           greeting: l10n.greeting(widget.session.displayName),
@@ -87,13 +88,13 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
               label: l10n.trainerActiveClients,
               value: _metricValue(dashboard?.activeClients, l10n),
               icon: Icons.groups_rounded,
-              color: const Color(0xFF5B5CF6),
+              color: Theme.of(context).colorScheme.primary,
             ),
             MetricCard(
               label: l10n.trainerAssignedWorkouts,
               value: _metricValue(dashboard?.assignedWorkouts, l10n),
               icon: Icons.fitness_center_rounded,
-              color: const Color(0xFF0C9B75),
+              color: Theme.of(context).colorScheme.tertiary,
             ),
           ],
           content: [
@@ -126,6 +127,9 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
           home,
           SettingsPage(
             username: widget.session.user,
+            roleLabel: l10n.roleLabel(widget.session.role),
+            plan: widget.session.plan,
+            displayName: widget.session.displayName,
             onRequestAccountDeletion: widget.onRequestAccountDeletion,
             onLogout: widget.onLogout,
             onOpenPushPreferences: widget.onOpenPushPreferences,

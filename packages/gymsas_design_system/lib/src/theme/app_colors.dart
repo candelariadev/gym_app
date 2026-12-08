@@ -24,14 +24,14 @@ class AppColors {
   final Color success;
 
   static const defaultPalette = AppColors(
-    primary: Color(0xFF5B5CF6),
-    secondary: Color(0xFF7B7CFF),
-    background: Color(0xFFFFFFFF),
+    primary: Color(0xFF456216),
+    secondary: Color(0xFF346345),
+    background: Color(0xFFF5F7F0),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF101010),
-    textSecondary: Color(0xFF72727A),
-    border: Color(0xFFE9E9EF),
-    error: Color(0xFFC44F4F),
+    textPrimary: Color(0xFF152118),
+    textSecondary: Color(0xFF4C6151),
+    border: Color(0xFFD5DFD3),
+    error: Color(0xFFA02F35),
     success: Color(0xFF2E7D5B),
   );
 }

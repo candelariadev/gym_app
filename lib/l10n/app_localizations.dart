@@ -98,6 +98,150 @@ abstract class AppLocalizations {
     Locale('es'),
   ];
 
+  /// No description provided for @exercisePeriodRecords.
+  ///
+  /// In es, this message translates to:
+  /// **'Récords por ejercicio del periodo'**
+  String get exercisePeriodRecords;
+
+  /// No description provided for @kilogramSymbol.
+  ///
+  /// In es, this message translates to:
+  /// **'kg'**
+  String get kilogramSymbol;
+
+  /// No description provided for @formattedKilograms.
+  ///
+  /// In es, this message translates to:
+  /// **'{weight} kg'**
+  String formattedKilograms(String weight);
+
+  /// No description provided for @weightUnitLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Unidad de peso'**
+  String get weightUnitLabel;
+
+  /// No description provided for @currentTrainingStreak.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, one{Racha actual: 1 día} other{Racha actual: {count} días}}'**
+  String currentTrainingStreak(int count);
+
+  /// No description provided for @plannedRestDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso programado'**
+  String get plannedRestDay;
+
+  /// No description provided for @periodSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen del periodo'**
+  String get periodSummary;
+
+  /// No description provided for @periodBest.
+  ///
+  /// In es, this message translates to:
+  /// **'Mayor peso en este periodo'**
+  String get periodBest;
+
+  /// No description provided for @calendarMonthSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Sin días entrenados este mes} one{1 día entrenado este mes} other{{count} días entrenados este mes}}'**
+  String calendarMonthSummary(int count);
+
+  /// No description provided for @setsProgressCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{done} de {total} series'**
+  String setsProgressCount(int done, int total);
+
+  /// No description provided for @inboxUnread.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Estás al día} one{1 notificación sin leer} other{{count} notificaciones sin leer}}'**
+  String inboxUnread(int count);
+
+  /// No description provided for @inboxMarkAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Marcar todas como leídas'**
+  String get inboxMarkAll;
+
+  /// No description provided for @inboxEarlier.
+  ///
+  /// In es, this message translates to:
+  /// **'Anteriores'**
+  String get inboxEarlier;
+
+  /// No description provided for @inboxThisWeek.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta semana'**
+  String get inboxThisWeek;
+
+  /// No description provided for @inboxToday.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get inboxToday;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Apariencia'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceSystem.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar tema del sistema'**
+  String get appearanceSystem;
+
+  /// No description provided for @appearanceLight.
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get appearanceLight;
+
+  /// No description provided for @appearanceDark.
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get appearanceDark;
+
+  /// No description provided for @recentTrainingWeek.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos 7 días'**
+  String get recentTrainingWeek;
+
+  /// No description provided for @trainNavigation.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrenar'**
+  String get trainNavigation;
+
+  /// No description provided for @progressNavigation.
+  ///
+  /// In es, this message translates to:
+  /// **'Progreso'**
+  String get progressNavigation;
+
+  /// No description provided for @activityDayEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin entrenamiento registrado'**
+  String get activityDayEmpty;
+
+  /// No description provided for @activityDayCompleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Día entrenado'**
+  String get activityDayCompleted;
+
   /// No description provided for @accountUsername.
   ///
   /// In es, this message translates to:
@@ -2447,6 +2591,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay instrucciones disponibles en este idioma.'**
   String get exerciseNoInstructions;
+
+  /// No description provided for @exerciseImagePosition.
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen {position} de {total}'**
+  String exerciseImagePosition(int position, int total);
+
+  /// No description provided for @exerciseImagePrevious.
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen anterior'**
+  String get exerciseImagePrevious;
+
+  /// No description provided for @exerciseImageNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen siguiente'**
+  String get exerciseImageNext;
 
   /// No description provided for @exerciseVideoTitle.
   ///

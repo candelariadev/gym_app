@@ -1,9 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/connectivity/internet_availability_controller.dart';
+import '../../../../shared/presentation/widgets/exercise_image_carousel.dart';
 import '../../../../shared/presentation/widgets/exercise_youtube_player.dart';
 import '../controllers/exercise_catalog_controller.dart';
 import '../localization/exercise_catalog_localizations.dart';
@@ -337,7 +339,10 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final instructions = exercise.instructions.resolve(language);
-    final imageUrl = _resolveExerciseImageUrl(exercise.images);
+    final imageUrls = const ExerciseImageUrlResolver().resolveAll(
+      exercise.images,
+    );
+    final hasVideo = youtubeVideoId(exercise.youtubeUrl ?? '') != null;
     final metadata = _buildExerciseMetadata(
       l10n: l10n,
       language: language,
@@ -352,7 +357,12 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _ExerciseImageGallery(imageUrl: imageUrl),
+              if (imageUrls.isNotEmpty &&
+                  (!hasVideo ||
+                      !InternetAvailabilityScope.isOnline(context))) ...[
+                ExerciseImageCarousel(imageUrls: imageUrls),
+                const SizedBox(height: AppSpacing.medium),
+              ],
               Text(
                 exercise.name.resolve(language),
                 style: Theme.of(context).textTheme.headlineSmall,
@@ -398,8 +408,7 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
                         : l10n.commonAdd,
                   ),
                 ),
-              if (exercise.youtubeUrl?.isNotEmpty == true &&
-                  InternetAvailabilityScope.isOnline(context)) ...[
+              if (hasVideo && InternetAvailabilityScope.isOnline(context)) ...[
                 const SizedBox(height: AppSpacing.small),
                 OutlinedButton.icon(
                   onPressed: () => showExerciseYoutubePlayer(
@@ -575,7 +584,10 @@ class _ExerciseCatalogCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
-    final imageUrl = _resolveExerciseImageUrl(exercise.images);
+    final imageUrls = const ExerciseImageUrlResolver().resolveAll(
+      exercise.images,
+    );
+    final imageUrl = imageUrls.isEmpty ? null : imageUrls.first;
     final tags = <String>[
       if (exercise.level != null) exercise.level!,
       if (exercise.equipment != null) exercise.equipment!,
@@ -660,27 +672,14 @@ class _ExerciseImageAvatar extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: Image.network(
-        imageUrl!,
+      child: CachedNetworkImage(
+        imageUrl: imageUrl!,
         width: 40,
         height: 40,
-        cacheWidth: (40 * MediaQuery.devicePixelRatioOf(context)).ceil(),
+        memCacheWidth: (40 * MediaQuery.devicePixelRatioOf(context)).ceil(),
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => CircleAvatar(child: Text(fallback)),
-        loadingBuilder: (_, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return SizedBox(
-            width: 40,
-            height: 40,
-            child: Center(
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          );
-        },
+        errorWidget: (_, _, _) => CircleAvatar(child: Text(fallback)),
+        placeholder: (_, _) => CircleAvatar(child: Text(fallback)),
       ),
     );
   }
@@ -708,36 +707,6 @@ class _AttributeChips extends StatelessWidget {
       children: items
           .map((item) => GymTag(label: '${item.label}: ${item.value}'))
           .toList(growable: false),
-    );
-  }
-}
-
-class _ExerciseImageGallery extends StatelessWidget {
-  const _ExerciseImageGallery({this.imageUrl});
-
-  final String? imageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    if (imageUrl == null) {
-      return const SizedBox.shrink();
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Image.network(
-          imageUrl!,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          errorBuilder: (_, _, _) => Container(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            alignment: Alignment.center,
-            child: const Icon(Icons.broken_image_rounded),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -787,19 +756,6 @@ List<_Attribute> _buildExerciseMetadata({
   }
 
   return metadata;
-}
-
-String? _resolveExerciseImageUrl(List<String> images) {
-  if (images.isEmpty) return null;
-
-  final first = images.first.trim();
-  if (first.isEmpty) return null;
-
-  if (first.startsWith('http://') || first.startsWith('https://')) {
-    return first;
-  }
-
-  return null;
 }
 
 class _PaginationFooter extends StatelessWidget {

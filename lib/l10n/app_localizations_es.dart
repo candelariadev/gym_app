@@ -9,6 +9,108 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get exercisePeriodRecords => 'Récords por ejercicio del periodo';
+
+  @override
+  String get kilogramSymbol => 'kg';
+
+  @override
+  String formattedKilograms(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String get weightUnitLabel => 'Unidad de peso';
+
+  @override
+  String currentTrainingStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Racha actual: $count días',
+      one: 'Racha actual: 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plannedRestDay => 'Descanso programado';
+
+  @override
+  String get periodSummary => 'Resumen del periodo';
+
+  @override
+  String get periodBest => 'Mayor peso en este periodo';
+
+  @override
+  String calendarMonthSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días entrenados este mes',
+      one: '1 día entrenado este mes',
+      zero: 'Sin días entrenados este mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String setsProgressCount(int done, int total) {
+    return '$done de $total series';
+  }
+
+  @override
+  String inboxUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notificaciones sin leer',
+      one: '1 notificación sin leer',
+      zero: 'Estás al día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxMarkAll => 'Marcar todas como leídas';
+
+  @override
+  String get inboxEarlier => 'Anteriores';
+
+  @override
+  String get inboxThisWeek => 'Esta semana';
+
+  @override
+  String get inboxToday => 'Hoy';
+
+  @override
+  String get appearanceTitle => 'Apariencia';
+
+  @override
+  String get appearanceSystem => 'Usar tema del sistema';
+
+  @override
+  String get appearanceLight => 'Claro';
+
+  @override
+  String get appearanceDark => 'Oscuro';
+
+  @override
+  String get recentTrainingWeek => 'Últimos 7 días';
+
+  @override
+  String get trainNavigation => 'Entrenar';
+
+  @override
+  String get progressNavigation => 'Progreso';
+
+  @override
+  String get activityDayEmpty => 'Sin entrenamiento registrado';
+
+  @override
+  String get activityDayCompleted => 'Día entrenado';
+
+  @override
   String get accountUsername => 'Usuario de GymSAS';
 
   @override
@@ -1437,6 +1539,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get exerciseNoInstructions =>
       'No hay instrucciones disponibles en este idioma.';
+
+  @override
+  String exerciseImagePosition(int position, int total) {
+    return 'Imagen $position de $total';
+  }
+
+  @override
+  String get exerciseImagePrevious => 'Imagen anterior';
+
+  @override
+  String get exerciseImageNext => 'Imagen siguiente';
 
   @override
   String get exerciseVideoTitle => 'Video de ejecución';

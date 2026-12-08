@@ -21,6 +21,30 @@ void main() {
     expect(repository.requests, 2);
   });
 
+  test('conserva el carrusel del ejercicio al reusar los metadatos', () async {
+    final repository = _ExerciseRepository(
+      exerciseId: 'Air_Bike',
+      images: const ['Air_Bike/0.jpg', 'Air_Bike/1.jpg'],
+    );
+    final resolver = WorkoutExerciseMetadataResolver(
+      getExercisesUseCase: GetExercisesUseCase(repository),
+      imageUrlResolver: const ExerciseImageUrlResolver(
+        baseUrl: 'https://cdn.example/v1',
+      ),
+    );
+
+    final result = await resolver.resolve({'Air_Bike'});
+    final cached = await resolver.resolve({'Air_Bike'});
+    final images = [
+      'https://cdn.example/v1/Air_Bike/0.webp',
+      'https://cdn.example/v1/Air_Bike/1.webp',
+    ];
+    expect(result['air_bike']?.imageUrls, images);
+    expect(result['air_bike']?.imageUrl, images.first);
+    expect(cached['air_bike']?.imageUrls, images);
+    expect(repository.requests, 1);
+  });
+
   test('conserva el ID original al consultar videos por tenant', () async {
     final repository = _ExerciseRepository(
       expectedSearch: '3_4_Sit-Up',
@@ -38,10 +62,15 @@ void main() {
 }
 
 class _ExerciseRepository implements ExerciseCatalogRepository {
-  _ExerciseRepository({this.expectedSearch, this.exerciseId = 'bench-press'});
+  _ExerciseRepository({
+    this.expectedSearch,
+    this.exerciseId = 'bench-press',
+    this.images = const [],
+  });
 
   final String? expectedSearch;
   final String exerciseId;
+  final List<String> images;
   String? youtubeUrl;
   int requests = 0;
   String? lastSearch;
@@ -71,7 +100,7 @@ class _ExerciseRepository implements ExerciseCatalogRepository {
             en: ['Press the bar.'],
             es: ['Empuja la barra.'],
           ),
-          images: const [],
+          images: images,
           youtubeUrl: youtubeUrl,
         ),
       ],

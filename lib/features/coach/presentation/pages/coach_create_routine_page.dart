@@ -258,7 +258,6 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
       appBar: AppBar(
         title: Text(
           widget.editing != null
@@ -619,7 +618,6 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
     return GymSurface(
       padding: const EdgeInsets.all(AppSpacing.medium),
       borderRadius: 14,
-      borderColor: const Color(0xFFE7E8F1),
       elevation: GymSurfaceElevation.none,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

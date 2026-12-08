@@ -37,6 +37,13 @@ class WorkoutExercise {
   final List<WorkoutSetTarget> seriesTargets;
   final List<WorkoutMethodSetting> methodSettings;
 
+  List<String> get imageUrls {
+    final images = metadata?.imageUrls ?? const <String>[];
+    if (images.isNotEmpty) return images;
+    final fallback = imageUrl;
+    return fallback == null || fallback.isEmpty ? const [] : [fallback];
+  }
+
   bool get usesChains =>
       trainingMethodId == 'accommodating_resistance' ||
       seriesTargets.any((target) => target.chainWeightKg != null) ||

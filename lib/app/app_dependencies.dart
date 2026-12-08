@@ -59,6 +59,7 @@ class AppDependencies {
     this.changeMyPassword,
     this.requestAccountDeletion,
     this.completeIndividualOnboardingUseCase,
+    this.appearanceStore,
     this.trace = const DeveloperApiTrace(),
     PaymentsModule? paymentsModule,
     void Function()? onDispose,
@@ -104,8 +105,8 @@ class AppDependencies {
       );
     } else {
       emailProvider = null;
-      firebaseProvider = await FirebaseGoogleIdentityProvider.initialize(
-        options: firebaseOptions,
+      firebaseProvider = FirebaseGoogleIdentityProvider.deferred(
+        initializeFirebase: initializeFirebase,
       );
     }
     final authModule = AuthModule.production(
@@ -126,6 +127,9 @@ class AppDependencies {
         await notificationsController?.beforeLogout();
       },
     );
+
+    // Read the protected session while the remaining modules are constructed.
+    unawaited(sessionController.restore());
 
     GraphQlClient authenticatedClient({
       Duration timeout = const Duration(seconds: 20),
@@ -190,9 +194,7 @@ class AppDependencies {
     notificationsController = NotificationsController(
       repository: notificationsModule.repository,
       account: notificationAccount,
-      push: FirebasePushDevice(
-        initialize: usesEmailOnIos ? initializeFirebase : null,
-      ),
+      push: FirebasePushDevice(initialize: initializeFirebase),
     );
     var accountGeneration = 0;
     final exercisesModule = ExerciseCatalogModule.production(
@@ -264,7 +266,6 @@ class AppDependencies {
           workoutsModule.offlineRepository!.synchronize(refreshSnapshots: true),
       exerciseMetadataResolver: WorkoutExerciseMetadataResolver(
         getExercisesUseCase: exercisesModule.getExercisesUseCase,
-        exerciseImageBaseUrl: config.graphQlUrl,
       ),
     );
     final sync = OfflineSyncController(
@@ -309,6 +310,7 @@ class AppDependencies {
     sessionController.addListener(onAccountChanged);
     onAccountChanged();
     return AppDependencies(
+      appearanceStore: localStore,
       config: config,
       loginUseCase: authModule.loginUseCase,
       completeRequiredPasswordChange: authModule.completeRequiredPasswordChange,
@@ -336,7 +338,12 @@ class AppDependencies {
       myWorkoutsController: myWorkouts,
       signInWithGoogleUseCase: authModule.signInWithGoogleUseCase,
       signInWithEmailUseCase: authModule.signInWithEmailUseCase,
-      getFirebaseEmail: firebaseProvider?.emailForUser,
+      getFirebaseEmail: firebaseProvider == null
+          ? null
+          : (uid) async {
+              await initializeFirebase();
+              return firebaseProvider!.emailForUser(uid);
+            },
       requestAccountDeletion: authModule.requestAccountDeletion,
       completeIndividualOnboardingUseCase:
           authModule.completeIndividualOnboardingUseCase,
@@ -355,6 +362,7 @@ class AppDependencies {
     );
   }
 
+  final OfflineDocumentStore? appearanceStore;
   final AppConfig config;
   final LoginUseCase loginUseCase;
   final Future<bool> Function(String, String)? completeRequiredPasswordChange;
@@ -382,7 +390,7 @@ class AppDependencies {
   final GetConfirmedWorkoutUseCase? getConfirmedWorkout;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;
   final SignInWithEmailUseCase? signInWithEmailUseCase;
-  final String? Function(String firebaseUid)? getFirebaseEmail;
+  final FutureOr<String?> Function(String firebaseUid)? getFirebaseEmail;
   final CompleteIndividualOnboardingUseCase?
   completeIndividualOnboardingUseCase;
   final ApiTrace trace;

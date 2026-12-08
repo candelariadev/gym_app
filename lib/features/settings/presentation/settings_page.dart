@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
+import '../../../core/appearance/appearance_scope.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/presentation/pages/privacy_notice_page.dart';
 
@@ -9,6 +10,10 @@ class SettingsPage extends StatelessWidget {
     super.key,
     required this.onLogout,
     this.username,
+    this.displayName,
+    this.roleLabel,
+    this.plan,
+    this.onOpenPlans,
     this.onRequestAccountDeletion,
     this.onOpenPushPreferences,
     this.onOpenPasswordChange,
@@ -16,6 +21,10 @@ class SettingsPage extends StatelessWidget {
 
   final VoidCallback onLogout;
   final String? username;
+  final String? displayName;
+  final String? roleLabel;
+  final String? plan;
+  final VoidCallback? onOpenPlans;
   final Future<String> Function()? onRequestAccountDeletion;
   final VoidCallback? onOpenPushPreferences;
   final VoidCallback? onOpenPasswordChange;
@@ -23,6 +32,7 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final appearance = AppearanceScope.maybeOf(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTabLabel)),
       body: SafeArea(
@@ -30,39 +40,131 @@ class SettingsPage extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.medium),
           children: [
             if (username case final user?)
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(l10n.accountUsername),
-                subtitle: SelectableText(user),
+              GymSurface(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onPrimaryContainer,
+                    child: Text(
+                      (displayName ?? user).characters
+                          .take(1)
+                          .toString()
+                          .toUpperCase(),
+                    ),
+                  ),
+                  title: Text(
+                    displayName ?? l10n.accountUsername,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (roleLabel != null) Text(roleLabel!),
+                      if (user != displayName) SelectableText(user),
+                    ],
+                  ),
+                ),
               ),
-            if (onOpenPushPreferences != null)
-              DashboardActionTile(
-                title: l10n.pushSettingsTitle,
-                subtitle: l10n.notificationsDescription,
-                icon: Icons.tune_rounded,
-                onTap: onOpenPushPreferences!,
+            const SizedBox(height: AppSpacing.medium),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  if (onOpenPlans != null || plan?.isNotEmpty == true)
+                    ListTile(
+                      leading: const Icon(Icons.workspace_premium_outlined),
+                      title: Text(l10n.plansTabLabel),
+                      subtitle: plan?.isNotEmpty == true ? Text(plan!) : null,
+                      trailing: onOpenPlans == null
+                          ? null
+                          : const Icon(Icons.chevron_right),
+                      onTap: onOpenPlans,
+                    ),
+                  if (appearance != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      child: DropdownButtonFormField<ThemeMode>(
+                        key: ValueKey(appearance.mode),
+                        initialValue: appearance.mode,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.appearanceTitle,
+                          prefixIcon: const Icon(Icons.contrast_rounded),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: ThemeMode.system,
+                            child: Text(l10n.appearanceSystem),
+                          ),
+                          DropdownMenuItem(
+                            value: ThemeMode.light,
+                            child: Text(l10n.appearanceLight),
+                          ),
+                          DropdownMenuItem(
+                            value: ThemeMode.dark,
+                            child: Text(l10n.appearanceDark),
+                          ),
+                        ],
+                        onChanged: (mode) {
+                          if (mode != null) appearance.onChanged(mode);
+                        },
+                      ),
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.monitor_weight_outlined),
+                    title: Text(l10n.weightUnitLabel),
+                    trailing: Text(l10n.kilogramSymbol),
+                  ),
+                  if (onOpenPushPreferences != null)
+                    ListTile(
+                      title: Text(l10n.pushSettingsTitle),
+                      subtitle: Text(l10n.notificationsDescription),
+                      leading: const Icon(Icons.tune_rounded),
+                      onTap: onOpenPushPreferences!,
+                    ),
+                ],
               ),
-            if (onOpenPasswordChange case final openPasswordChange?)
-              ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: Text(l10n.ownPasswordTitle),
-                onTap: openPasswordChange,
-              ),
-            ListTile(
-              leading: const Icon(Icons.privacy_tip_outlined),
-              title: Text(l10n.privacyPolicy),
-              onTap: () => PrivacyNoticePage.open(context),
             ),
-            if (onRequestAccountDeletion case final request?)
-              ListTile(
-                leading: const Icon(Icons.delete_outline_rounded),
-                title: Text(l10n.accountDeletionTitle),
-                onTap: () => _confirmDeletion(context, request),
+            const SizedBox(height: AppSpacing.medium),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  if (onOpenPasswordChange case final openPasswordChange?)
+                    ListTile(
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text(l10n.ownPasswordTitle),
+                      onTap: openPasswordChange,
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: Text(l10n.privacyPolicy),
+                    onTap: () => PrivacyNoticePage.open(context),
+                  ),
+                  if (onRequestAccountDeletion case final request?)
+                    ListTile(
+                      leading: const Icon(Icons.delete_outline_rounded),
+                      title: Text(l10n.accountDeletionTitle),
+                      onTap: () => _confirmDeletion(context, request),
+                    ),
+                ],
               ),
-            ListTile(
-              leading: const Icon(Icons.logout_rounded),
-              title: Text(l10n.logoutTooltip),
-              onTap: onLogout,
+            ),
+            const SizedBox(height: AppSpacing.medium),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.logout_rounded),
+              label: Text(l10n.logoutTooltip),
+              onPressed: onLogout,
             ),
           ],
         ),

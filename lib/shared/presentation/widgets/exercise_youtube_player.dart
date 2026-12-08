@@ -6,6 +6,7 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../core/connectivity/internet_availability_controller.dart';
 import '../../../l10n/app_localizations.dart';
+import 'exercise_image_carousel.dart';
 
 String? youtubeVideoId(String rawUrl) {
   final normalized = rawUrl.trim();
@@ -53,13 +54,13 @@ class ExerciseYoutubeInlinePlayerCard extends StatefulWidget {
     required this.actionKey,
     required this.primaryColor,
     this.youtubeUrl,
-    this.fallbackImageUrl,
+    this.fallbackImageUrls = const [],
   });
 
   final Key actionKey;
   final Color primaryColor;
   final String? youtubeUrl;
-  final String? fallbackImageUrl;
+  final List<String> fallbackImageUrls;
 
   @override
   State<ExerciseYoutubeInlinePlayerCard> createState() =>
@@ -130,6 +131,13 @@ class _ExerciseYoutubeInlinePlayerCardState
       });
     }
 
+    if (!canPlay && widget.fallbackImageUrls.isNotEmpty) {
+      return ExerciseImageCarousel(
+        key: ValueKey(widget.fallbackImageUrls.join('\n')),
+        imageUrls: widget.fallbackImageUrls,
+      );
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: AspectRatio(
@@ -145,7 +153,6 @@ class _ExerciseYoutubeInlinePlayerCardState
                 primaryColor: widget.primaryColor,
                 canPlay: canPlay,
                 videoId: videoId,
-                fallbackImageUrl: widget.fallbackImageUrl,
                 onPlay: canPlay ? () => _startPlayer(videoId) : null,
               ),
       ),
@@ -159,7 +166,6 @@ class _ExerciseVideoPreview extends StatelessWidget {
     required this.primaryColor,
     required this.canPlay,
     required this.videoId,
-    required this.fallbackImageUrl,
     required this.onPlay,
   });
 
@@ -167,7 +173,6 @@ class _ExerciseVideoPreview extends StatelessWidget {
   final Color primaryColor;
   final bool canPlay;
   final String? videoId;
-  final String? fallbackImageUrl;
   final VoidCallback? onPlay;
 
   @override
@@ -175,7 +180,7 @@ class _ExerciseVideoPreview extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final thumbnailUrl = canPlay && videoId != null
         ? 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg'
-        : _resolveHttpImageUrl(fallbackImageUrl);
+        : null;
 
     return Semantics(
       button: canPlay,
@@ -275,13 +280,6 @@ class _ExerciseVideoPreview extends StatelessWidget {
       color: Colors.white70,
     ),
   );
-}
-
-String? _resolveHttpImageUrl(String? raw) {
-  final value = raw?.trim() ?? '';
-  return value.startsWith('http://') || value.startsWith('https://')
-      ? value
-      : null;
 }
 
 Future<void> showExerciseYoutubePlayer(

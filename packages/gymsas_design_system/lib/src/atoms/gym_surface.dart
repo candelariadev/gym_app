@@ -44,7 +44,7 @@ class GymSurface extends StatelessWidget {
     final decoration = BoxDecoration(
       color: backgroundColor ?? colorScheme.surface,
       borderRadius: BorderRadius.circular(borderRadius),
-      border: borderColor == null ? null : Border.all(color: borderColor!),
+      border: Border.all(color: borderColor ?? colorScheme.outlineVariant),
       boxShadow: switch (elevation) {
         GymSurfaceElevation.none => const [],
         GymSurfaceElevation.soft => const [

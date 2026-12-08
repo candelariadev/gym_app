@@ -8,8 +8,10 @@ class GymCompactMetric extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.labelMaxLines = 1,
   });
 
+  final int labelMaxLines;
   final IconData icon;
   final String label;
   final String value;
@@ -36,7 +38,7 @@ class GymCompactMetric extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  maxLines: 1,
+                  maxLines: labelMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

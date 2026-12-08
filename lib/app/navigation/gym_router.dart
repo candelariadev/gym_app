@@ -298,13 +298,14 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
     }
     if (settings.name == PlansCheckoutPage.routeName) {
       if (session == null || !session.canManageSubscription) return null;
-      final initialEmail =
-          session.firebaseEmail ??
-          _dependencies.getFirebaseEmail?.call(session.firebaseUid!);
+      final lookup = _dependencies.getFirebaseEmail;
       return MaterialPageRoute<dynamic>(
         builder: (_) => PlansCheckoutPage(
           controller: _dependencies.createCheckoutController(),
-          initialEmail: initialEmail,
+          initialEmail: session.firebaseEmail,
+          lookupEmail: lookup == null
+              ? null
+              : () async => lookup(session.firebaseUid!),
         ),
         settings: settings,
       );

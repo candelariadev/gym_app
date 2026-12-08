@@ -118,37 +118,30 @@ class _ProgressPainter extends CustomPainter {
       final y = inset + height * i / 3;
       canvas.drawLine(Offset(inset, y), Offset(size.width - inset, y), grid);
     }
-    final line = Paint()
-      ..color = color
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final path = Path();
-    bool connected = false;
+    final slot = width / values.length;
+    final barWidth = math.min(32.0, slot * .72);
+    final paint = Paint();
+    final latest = values.lastIndexWhere((v) => v != null);
     for (var i = 0; i < values.length; i++) {
       final value = values[i];
-      if (value == null) {
-        connected = false;
-        continue;
-      }
-      final x =
-          inset +
-          (values.length == 1 ? width / 2 : width * i / (values.length - 1));
-      final y =
-          inset +
-          height -
-          height * (maximum == 0 ? 0 : value / maximum) * factor;
-      if (connected) {
-        path.lineTo(x, y);
-      } else {
-        path.moveTo(x, y);
-      }
-      connected = true;
-      if (values.length < 50) {
-        canvas.drawCircle(Offset(x, y), 3, Paint()..color = color);
-      }
+      if (value == null || value <= 0 || maximum <= 0) continue;
+      final x = inset + slot * (i + .5);
+      final baseline = inset + height;
+      final rect = Rect.fromLTRB(
+        x - barWidth / 2,
+        baseline - height * value / maximum * factor,
+        x + barWidth / 2,
+        baseline,
+      );
+      paint.color = i == latest ? color : Color.lerp(color, gridColor, .48)!;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          rect,
+          Radius.circular(math.min(4.0, barWidth / 2)),
+        ),
+        paint,
+      );
     }
-    canvas.drawPath(path, line);
   }
 
   @override

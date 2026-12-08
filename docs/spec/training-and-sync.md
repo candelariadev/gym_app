@@ -3,6 +3,7 @@
 ## Rutinas y sesiones
 
 - Una rutina reúne los días de entrenamiento de una semana y se repite durante su periodo programado. Cada día conserva su propia lista de ejercicios y prescripción. El editor compone una rutina; el servidor resuelve autoría, acceso y cupos.
+- En el catálogo y la sesión, Gymzas usa el video de YouTube del ejercicio cuando está disponible. La alternativa es un carrusel con sus fotos del catálogo. Las imágenes se descargan al mostrarlas y se pueden reutilizar desde la caché del dispositivo.
 - La app permite consultar rutinas descargadas, iniciar y retomar sesiones, registrar series y marcar ejercicios completados sin red. El avance local se conserva al cerrar y reabrir la app. La asignación de rutinas y las comprobaciones de permisos o cuotas del servidor requieren red.
 - Al pausar o finalizar, `syncWorkoutCheckpoint` sincroniza estado y series con la identidad de la operación y la hora original. Si falta el ID remoto, el checkpoint incluye la información de inicio local. El ACK vincula IDs y confirma la operación concreta.
 

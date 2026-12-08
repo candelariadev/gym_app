@@ -76,6 +76,14 @@ void main() {
       List.generate(10, (i) => 'item-${11 - i}'),
     );
 
+    await tester.pumpAndSettle();
+    expect((await h.repo.refreshInbox()).first.isRead, isTrue);
+    expect(find.text('9 notificaciones sin leer'), findsOneWidget);
+    await tester.tap(find.text('Marcar todas como leídas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Estás al día'), findsOneWidget);
+    expect((await h.repo.refreshInbox()).every((item) => item.isRead), isTrue);
+
     h.account = session(scope: 'backend/another-tenant/user');
     h.repo.accountChanged();
     expect(await h.repo.cachedInbox(), isEmpty);

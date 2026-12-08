@@ -220,6 +220,8 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
 
     return showModalBottomSheet<workouts_pkg.WorkoutDay>(
       context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
@@ -240,7 +242,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                   Text(
                     l10n.chooseWorkoutDay,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF7E8396),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -547,6 +549,12 @@ class _WorkoutRoutinesContent extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.medium),
           Text(
+            MaterialLocalizations.of(context).formatFullDate(now),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
             l10n.assignedRoutinesTitle,
             style: Theme.of(
               context,
@@ -830,7 +838,7 @@ class _WorkoutDaySummaryList extends StatelessWidget {
       return Text(
         l10n.noExercisesFound,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: const Color(0xFF7D8396),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       );
     }
@@ -871,10 +879,10 @@ class _WorkoutDaySummaryList extends StatelessWidget {
                     (exercise) => Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        '${l10n.workoutExerciseSetsReps(exercise.exerciseId, exercise.sets, exercise.reps)} · '
+                        '${l10n.workoutExerciseSetsReps(exercise.name.trim().isEmpty ? exercise.exerciseId : exercise.name, exercise.sets, exercise.reps)} · '
                         '${l10n.restSecondsValue(exercise.restSeconds)}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF444A63),
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -885,7 +893,7 @@ class _WorkoutDaySummaryList extends StatelessWidget {
                     child: Text(
                       subtitle,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF444A63),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -897,7 +905,7 @@ class _WorkoutDaySummaryList extends StatelessWidget {
           Text(
             '${l10n.workoutDaysCount(orderedDays.length - visibleDays.length)} más',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF7E8397),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -922,7 +930,7 @@ class _WorkoutDayStartCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -947,7 +955,7 @@ class _WorkoutDayStartCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF6A7386),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1018,20 +1026,20 @@ class _RoutineStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isActive
-        ? const Color(0xFFE6F4EA)
+        ? Theme.of(context).colorScheme.primaryContainer
         : isPaused
-        ? const Color(0xFFFFF4E5)
-        : const Color(0xFFF2F3F7);
+        ? Theme.of(context).colorScheme.tertiaryContainer
+        : Theme.of(context).colorScheme.surfaceContainerHighest;
     final label = isActive
         ? l10n.activeStatus
         : isPaused
         ? l10n.pendingStatus
         : l10n.inactiveStatus;
     final textColor = isActive
-        ? const Color(0xFF20A86B)
+        ? Theme.of(context).colorScheme.onPrimaryContainer
         : isPaused
-        ? const Color(0xFFF3A64E)
-        : const Color(0xFF80869A);
+        ? Theme.of(context).colorScheme.onTertiaryContainer
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1077,7 +1085,9 @@ class _EmptyWorkoutState extends StatelessWidget {
                 ? Icons.error_outline_rounded
                 : Icons.fitness_center_rounded,
             size: 38,
-            color: hasError ? const Color(0xFFD33B2D) : const Color(0xFF565B6E),
+            color: hasError
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: AppSpacing.medium),
           Text(

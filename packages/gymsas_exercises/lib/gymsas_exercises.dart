@@ -10,3 +10,4 @@ export 'src/domain/entities/localized_value.dart';
 export 'src/domain/ports/exercise_catalog_repository.dart';
 export 'src/domain/ports/exercise_access_token_provider.dart';
 export 'src/exercise_catalog_module.dart';
+export 'src/infrastructure/exercise_image_url_resolver.dart';

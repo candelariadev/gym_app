@@ -100,7 +100,6 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
 
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
-        final completedExercises = store.completedExercisesCount;
         final completedSets = store.completedSetsCount;
         final totalSets = store.totalSetsCount;
 
@@ -141,66 +140,49 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                     onBack: _leaveSession,
                   ),
                   const SizedBox(height: AppSpacing.medium),
-                  Center(
-                    child: Text(
-                      session.routineName.isEmpty
-                          ? l10n.todayRoutineTitle
-                          : session.routineName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 18,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.small),
-                  Center(
-                    child: _SessionElapsedTimer(
-                      label: l10n.sessionDurationLabel,
-                      formattedTime: _formatTime(
-                        store.elapsedSessionDuration.inSeconds,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.medium),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: completedExercises / session.totalExercises,
-                            minHeight: 8,
-                            backgroundColor: const Color(0xFFE1E3EA),
-                            valueColor: AlwaysStoppedAnimation(
-                              colorScheme.primary,
-                            ),
+                  GymSurface(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.dayTitle ?? l10n.workoutDayFallback,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.small),
-                      Text(
-                        l10n.exerciseProgress(
-                          completedExercises,
-                          session.totalExercises,
+                        const SizedBox(height: 4),
+                        Text(
+                          session.routineName.isEmpty
+                              ? l10n.todayRoutineTitle
+                              : session.routineName,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: const Color(0xFF7E8397),
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: 12),
+                        _SessionElapsedTimer(
+                          label: l10n.sessionDurationLabel,
+                          formattedTime: _formatTime(
+                            store.elapsedSessionDuration.inSeconds,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  Center(
-                    child: Text(
-                      session.dayTitle ?? l10n.workoutDayFallback,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
+                        const SizedBox(height: 16),
+                        LinearProgressIndicator(
+                          value: totalSets == 0 ? 0 : completedSets / totalSets,
+                          minHeight: 8,
+                          borderRadius: BorderRadius.circular(8),
+                          semanticsLabel: l10n.progressSets,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.setsProgressCount(completedSets, totalSets),
+                          style: theme.textTheme.labelLarge,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.medium),
+                  const SizedBox(height: AppSpacing.large),
                   ...List.generate(session.exercises.length, (exerciseIndex) {
                     final exercise = session.exercises[exerciseIndex];
                     final seriesCompleted = store.seriesFor(exerciseIndex);
@@ -227,15 +209,21 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          ExerciseYoutubeInlinePlayerCard(
-                            primaryColor: colorScheme.primary,
-                            fallbackImageUrl: exercise.imageUrl,
-                            youtubeUrl: exercise.metadata?.youtubeUrl,
-                            actionKey: ValueKey(
-                              'exercise-video-${exercise.exerciseId ?? exerciseIndex}',
+                          if (exercise.imageUrls.isNotEmpty ||
+                              youtubeVideoId(
+                                    exercise.metadata?.youtubeUrl ?? '',
+                                  ) !=
+                                  null) ...[
+                            ExerciseYoutubeInlinePlayerCard(
+                              primaryColor: colorScheme.primary,
+                              fallbackImageUrls: exercise.imageUrls,
+                              youtubeUrl: exercise.metadata?.youtubeUrl,
+                              actionKey: ValueKey(
+                                'exercise-video-${exercise.exerciseId ?? exerciseIndex}',
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.medium),
+                            const SizedBox(height: AppSpacing.medium),
+                          ],
                           _WorkoutExerciseCard(
                             order: exercise.order,
                             totalExercises: session.totalExercises,
@@ -444,6 +432,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
         MaterialPageRoute(
           builder: (_) => WorkoutWallpaperPage(
             summary: summary,
+            justCompleted: true,
             branding: branding,
             sessionId: sessionId,
             access: widget.wallpaperAccess,
@@ -543,19 +532,32 @@ class _WorkoutExerciseCard extends StatelessWidget {
     return GymSurface(
       child: Column(
         children: [
-          Text(
-            l10n.exercisePosition(order, totalExercises),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF7E8397),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          Text(
-            exercise.name,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: theme.colorScheme.primaryContainer,
+                foregroundColor: theme.colorScheme.onPrimaryContainer,
+                child: Text(
+                  '$order',
+                  semanticsLabel: l10n.exercisePosition(order, totalExercises),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  exercise.name,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (isCompleted)
+                Icon(
+                  Icons.check_circle,
+                  color: theme.colorScheme.primary,
+                  semanticLabel: completedLabel,
+                ),
+            ],
           ),
           if (exercise.trainingMethodId case final methodId?) ...[
             const SizedBox(height: AppSpacing.small),
@@ -577,7 +579,7 @@ class _WorkoutExerciseCard extends StatelessWidget {
             Text(
               exercise.focus!,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF7E8397),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -590,7 +592,11 @@ class _WorkoutExerciseCard extends StatelessWidget {
                   label: l10n.setsLabel,
                 ),
               ),
-              Container(width: 1, height: 34, color: const Color(0xFFE4E6EE)),
+              Container(
+                width: 1,
+                height: 34,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               Expanded(
                 child: _WorkoutStat(
                   value: exercise.repetitionRange,
@@ -665,10 +671,10 @@ class _WorkoutExerciseCard extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: canContinue && !isCompleted
                     ? null
-                    : const Color(0xFFD8D9DF),
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: canContinue && !isCompleted
                     ? null
-                    : const Color(0xFF8F95A7),
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               child: Text(
                 isCompleted ? l10n.completedStatus : l10n.completeAndContinue,
@@ -732,14 +738,18 @@ class _WorkoutExerciseMetadataCard extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF4F5FF),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0xFFE4E6FF)),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Text(
                         tag,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF444A63),
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -788,12 +798,12 @@ class _RestTimerCard extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: const Color(0xFFECECFF),
+              color: Theme.of(context).colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.timer_outlined,
-              color: Color(0xFF5B5CF6),
+              color: Theme.of(context).colorScheme.primary,
               size: 32,
             ),
           ),
@@ -810,7 +820,7 @@ class _RestTimerCard extends StatelessWidget {
             formattedTime,
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               fontSize: 40,
-              color: const Color(0xFF5B5CF6),
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: AppSpacing.xSmall),
@@ -1207,7 +1217,7 @@ class _WorkoutStat extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: const Color(0xFF7E8397),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],

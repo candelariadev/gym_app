@@ -6,6 +6,7 @@ import 'package:gymsas_offline/gymsas_offline.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 
 import '../l10n/app_localizations.dart';
+import '../core/appearance/appearance_scope.dart';
 import '../core/branding/tenant_branding_controller.dart';
 import '../core/connectivity/internet_availability_controller.dart';
 import 'app_dependencies.dart';
@@ -23,6 +24,40 @@ class GymApp extends StatefulWidget {
 }
 
 class _GymAppState extends State<GymApp> {
+  static const _appearanceKey = 'device-appearance';
+  ThemeMode _mode = ThemeMode.system;
+  bool _selectedMode = false;
+
+  Future<void> _restoreAppearance() async {
+    try {
+      final saved = await widget.dependencies.appearanceStore?.read(
+        _appearanceKey,
+      );
+      final mode = ThemeMode.values
+          .where((value) => value.name == saved?['mode'])
+          .firstOrNull;
+      if (mounted && !_selectedMode && mode != null && mode != _mode) {
+        setState(() => _mode = mode);
+      }
+    } on Object {
+      // The system theme remains available when device storage is locked.
+    }
+  }
+
+  Future<void> _selectMode(ThemeMode mode) async {
+    _selectedMode = true;
+    setState(() => _mode = mode);
+    try {
+      await widget.dependencies.appearanceStore?.update<void>(_appearanceKey, (
+        document,
+      ) {
+        document['mode'] = mode.name;
+      });
+    } on Object {
+      // Keep the selected appearance available for this session.
+    }
+  }
+
   late final GymRouterDelegate _routerDelegate;
   late final AppLifecycleListener _lifecycle;
 
@@ -32,17 +67,41 @@ class _GymAppState extends State<GymApp> {
     _routerDelegate = GymRouterDelegate(dependencies: widget.dependencies);
     final session = widget.dependencies.sessionController;
     _lifecycle = AppLifecycleListener(onResume: session.checkTenantAccess);
+    session.addListener(_startServicesAfterRestore);
+    session.addListener(_startWorkoutConnectivity);
+    if (!session.isRestoring) {
+      _startServicesAfterRestore();
+      _startWorkoutConnectivity();
+    }
     unawaited(session.restore());
+    unawaited(_restoreAppearance());
+  }
+
+  void _startServicesAfterRestore() {
+    final session = widget.dependencies.sessionController;
+    if (session.isRestoring) return;
+    session.removeListener(_startServicesAfterRestore);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.dependencies.offlineSyncController?.start();
-      widget.dependencies.internetAvailabilityController?.start();
       widget.dependencies.notificationsController?.start();
+    });
+  }
+
+  void _startWorkoutConnectivity() {
+    final session = widget.dependencies.sessionController;
+    if (session.isRestoring || session.session == null) return;
+    session.removeListener(_startWorkoutConnectivity);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.dependencies.internetAvailabilityController?.start();
     });
   }
 
   @override
   void dispose() {
+    final session = widget.dependencies.sessionController;
+    session.removeListener(_startServicesAfterRestore);
+    session.removeListener(_startWorkoutConnectivity);
     _lifecycle.dispose();
     _routerDelegate.dispose();
     widget.dependencies.dispose();
@@ -63,6 +122,13 @@ class _GymAppState extends State<GymApp> {
 
   Widget _buildApp() {
     final tenantBranding = widget.dependencies.brandingController?.branding;
+    final palette = tenantBranding?.toAppColors() ?? AppColors.defaultPalette;
+    final dark = switch (_mode) {
+      ThemeMode.system =>
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+    };
     return MaterialApp.router(
       onGenerateTitle: (context) =>
           tenantBranding?.brandName ?? AppLocalizations.of(context).appTitle,
@@ -70,13 +136,17 @@ class _GymAppState extends State<GymApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(
-        palette: tenantBranding?.toAppColors() ?? AppColors.defaultPalette,
-      ),
+      theme: dark ? null : AppTheme.light(palette: palette),
+      darkTheme: dark ? AppTheme.dark(palette: palette) : null,
+      themeMode: _mode,
       builder: (context, child) {
         child = TenantBrandingScope(
           branding: tenantBranding ?? TenantBranding.defaults,
-          child: child!,
+          child: AppearanceScope(
+            mode: _mode,
+            onChanged: _selectMode,
+            child: child!,
+          ),
         );
         final loadMethods = widget.dependencies.loadTrainingMethods;
         if (loadMethods != null) {

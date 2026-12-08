@@ -6,6 +6,7 @@ import 'package:gymsas_workouts/gymsas_workouts.dart'
     show WorkoutWallpaperAccess;
 
 import '../../../../l10n/app_localizations.dart';
+import '../widgets/training_overview.dart';
 import '../../../auth/presentation/localization/auth_localizations.dart';
 import '../../../settings/presentation/settings_page.dart';
 import '../../../workout/application/my_workouts_controller.dart';
@@ -117,15 +118,27 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         ? widget.gymMembershipController?.membership
         : null;
     final now = DateTime.now();
+    final workouts = widget.myWorkoutsController;
+    final todayItem =
+        workouts.workouts.where((item) => item.hasActiveSession).firstOrNull ??
+        workouts.workouts
+            .where(
+              (item) =>
+                  item.isCurrentMonthPlan == true &&
+                  (item.todayPlan?.exercises.isNotEmpty ?? false),
+            )
+            .firstOrNull;
     final pages = [
       RoleDashboardTemplate(
         appTitle: widget.branding.brandName,
         logoUrl: widget.branding.assets.logoUrl,
+        fallbackLogo: const AssetImage('web/icons/Icon-192.png'),
         dashboardHeroUrl: widget.branding.assets.dashboardHeroUrl,
         logoutTooltip: l10n.logoutTooltip,
         greeting: l10n.greeting(widget.session.displayName),
         roleLabel: l10n.roleLabel(widget.session.role),
-        headline: l10n.advisedHeadline,
+        headline:
+            '${DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag()).format(now)} · ${l10n.advisedHeadline}',
         quickActionsTitle: l10n.quickActionsTitle,
         onLogout: widget.onLogout,
         appBarActions: [
@@ -145,40 +158,100 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
                 onOpenGym: () => setState(() => _selectedTab = 2),
               )
             : null,
-        metrics: [
-          MetricCard(
-            label: l10n.advisedWorkouts,
-            value: '${widget.myWorkoutsController.completedWorkoutsCount}',
-            icon: Icons.calendar_month_rounded,
-            color: const Color(0xFF5B5CF6),
+        accountActions: [
+          if (hasGym)
+            TextButton.icon(
+              onPressed: () => setState(() => _selectedTab = 2),
+              icon: const Icon(Icons.storefront_outlined),
+              label: Text(l10n.myGymTabLabel),
+            ),
+          if (widget.onOpenPlans != null)
+            TextButton.icon(
+              onPressed: widget.onOpenPlans,
+              icon: const Icon(Icons.workspace_premium_outlined),
+              label: Text(l10n.plansTabLabel),
+            ),
+        ],
+        overview: [
+          TrainingOverview(
+            today: now,
+            completedDays: workouts.completedWorkoutDays,
+            loading: workouts.isLoading && workouts.sessions.isEmpty,
+            item: todayItem,
+            onOpen: widget.onOpenTodayWorkout,
           ),
-          MetricCard(
-            label: l10n.advisedWeeklyStreak,
-            value: l10n.metricUnavailable,
-            icon: Icons.local_fire_department_rounded,
-            color: const Color(0xFFF05A47),
-          ),
-          Tooltip(
-            message: l10n.advisedProgressLatestSession,
-            child: MetricCard(
-              label: l10n.advisedProgress,
-              value: completion == null
-                  ? l10n.advisedProgressNoData
-                  : NumberFormat.percentPattern(
-                      Localizations.localeOf(context).toLanguageTag(),
-                    ).format(completion),
-              icon: Icons.trending_up_rounded,
-              color: const Color(0xFF0C9B75),
+          GymSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.myProgressAction,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.myProgressActionDescription,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      onPressed: widget.onOpenMyProgress,
+                    ),
+                  ],
+                ),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final width = bounds.maxWidth < 270
+                        ? bounds.maxWidth
+                        : (bounds.maxWidth - 10) / 2;
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        SizedBox(
+                          width: width,
+                          child: GymCompactMetric(
+                            labelMaxLines: 2,
+                            icon: Icons.calendar_month_rounded,
+                            value: '${workouts.completedWorkoutsCount}',
+                            label: l10n.advisedWorkouts,
+                          ),
+                        ),
+                        Tooltip(
+                          message: l10n.advisedProgressLatestSession,
+                          child: SizedBox(
+                            width: width,
+                            child: GymCompactMetric(
+                              labelMaxLines: 2,
+                              icon: Icons.insights_rounded,
+                              value: completion == null
+                                  ? l10n.advisedProgressNoData
+                                  : NumberFormat.percentPattern(
+                                      Localizations.localeOf(
+                                        context,
+                                      ).toLanguageTag(),
+                                    ).format(completion),
+                              label: l10n.advisedProgress,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                if (completion != null) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(
+                    value: completion,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
+        metrics: const [],
         content: [
-          DashboardActionTile(
-            title: l10n.todayWorkoutAction,
-            subtitle: l10n.todayWorkoutActionDescription,
-            icon: Icons.play_circle_outline_rounded,
-            onTap: widget.onOpenTodayWorkout,
-          ),
           if (widget.onCreateRoutine != null)
             DashboardActionTile(
               title: l10n.selfCreateRoutineAction,
@@ -186,12 +259,6 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
               icon: Icons.edit_calendar_rounded,
               onTap: widget.onCreateRoutine!,
             ),
-          DashboardActionTile(
-            title: l10n.myProgressAction,
-            subtitle: l10n.myProgressActionDescription,
-            icon: Icons.insights_rounded,
-            onTap: widget.onOpenMyProgress,
-          ),
           DashboardActionTile(
             title: l10n.myTrainerAction,
             subtitle: l10n.myTrainerActionDescription,
@@ -206,31 +273,60 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         onLogout: widget.onLogout,
       ),
       if (hasGym)
-        MyGymPage(
-          branding: widget.branding,
-          controller: widget.gymMembershipController!,
+        Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.myGymTabLabel),
+            leading: BackButton(
+              onPressed: () => setState(() => _selectedTab = 0),
+            ),
+          ),
+          body: SafeArea(
+            child: MyGymPage(
+              branding: widget.branding,
+              controller: widget.gymMembershipController!,
+            ),
+          ),
         ),
       SettingsPage(
         username: widget.session.user,
+        roleLabel: l10n.roleLabel(widget.session.role),
+        plan: widget.session.plan,
+        onOpenPlans: widget.onOpenPlans,
+        displayName: widget.session.displayName,
         onRequestAccountDeletion: widget.onRequestAccountDeletion,
         onLogout: widget.onLogout,
         onOpenPushPreferences: widget.onOpenPushPreferences,
         onOpenPasswordChange: widget.onOpenPasswordChange,
       ),
     ];
-    final planIndex = pages.length;
+    final settingsIndex = pages.length - 1;
 
     return Scaffold(
       body: IndexedStack(index: _selectedTab, children: pages),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
-        currentIndex: _selectedTab,
+        currentIndex: _selectedTab == settingsIndex
+            ? 4
+            : _selectedTab == 1
+            ? 3
+            : 0,
         onTap: (index) {
-          if (widget.onOpenPlans != null && index == planIndex) {
-            widget.onOpenPlans?.call();
-            return;
+          switch (index) {
+            case 1:
+              widget.onOpenMyProgress();
+              return;
+            case 2:
+              widget.onOpenTodayWorkout();
+              return;
+            case 3:
+              setState(() => _selectedTab = 1);
+              return;
+            case 4:
+              setState(() => _selectedTab = settingsIndex);
+              return;
+            default:
+              setState(() => _selectedTab = 0);
           }
-          setState(() => _selectedTab = index);
         },
         items: [
           BottomNavigationBarItem(
@@ -238,23 +334,36 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
             label: l10n.homeTabLabel,
           ),
           BottomNavigationBarItem(
+            icon: const Icon(Icons.insights_rounded),
+            label: l10n.progressNavigation,
+          ),
+          BottomNavigationBarItem(
+            icon: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 3,
+                ),
+                child: Icon(
+                  Icons.fitness_center_rounded,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+            label: l10n.trainNavigation,
+          ),
+          BottomNavigationBarItem(
             icon: const Icon(Icons.calendar_today_rounded),
             label: l10n.calendarTabLabel,
           ),
-          if (hasGym)
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.storefront_rounded),
-              label: l10n.myGymTabLabel,
-            ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.settings_outlined),
             label: l10n.settingsTabLabel,
           ),
-          if (widget.onOpenPlans != null)
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.workspace_premium_outlined),
-              label: l10n.plansTabLabel,
-            ),
         ],
       ),
     );

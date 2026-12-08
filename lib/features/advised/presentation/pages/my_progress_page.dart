@@ -197,6 +197,7 @@ class _MyProgressPageState extends State<MyProgressPage> {
                 ),
                 const SizedBox(height: AppSpacing.small),
                 SegmentedButton<ProgressGranularity>(
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(
                       value: ProgressGranularity.day,
@@ -313,6 +314,18 @@ class _MyProgressPageState extends State<MyProgressPage> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.medium),
+                  _PeriodSummary(points: points, locale: locale),
+                  if (progress != null &&
+                      widget.myWorkoutsController != null &&
+                      !controller.loading)
+                    _ExerciseRecords(
+                      sessions: widget.myWorkoutsController!.sessions,
+                      progress: progress,
+                      selected: controller.exerciseId,
+                      names: exercises,
+                    ),
+
                   if (points.any((point) => point.unrecordedSessions > 0))
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -348,6 +361,208 @@ class _MyProgressPageState extends State<MyProgressPage> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PeriodSummary extends StatelessWidget {
+  const _PeriodSummary({required this.points, required this.locale});
+  final List<ProgressPoint> points;
+  final String locale;
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final number = NumberFormat.decimalPattern(locale)
+      ..maximumFractionDigits = 1;
+    final stats = [
+      (
+        Icons.fitness_center_rounded,
+        l10n.progressSessions,
+        points.fold(0, (n, p) => n + p.sessions),
+      ),
+      (
+        Icons.layers_outlined,
+        l10n.progressSets,
+        points.fold(0, (n, p) => n + p.completedSets),
+      ),
+      (
+        Icons.monitor_weight_outlined,
+        l10n.progressVolume,
+        points.fold(0.0, (n, p) => n + p.volumeKg),
+      ),
+      (
+        Icons.calendar_today_outlined,
+        l10n.progressTrainingDays,
+        points.fold(0, (n, p) => n + p.trainingDays),
+      ),
+    ];
+    ProgressPoint? best;
+    for (final point in points) {
+      final weight = point.maxWeightKg;
+      if (weight != null &&
+          weight > 0 &&
+          (best == null || weight > best.maxWeightKg!)) {
+        best = point;
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.periodSummary, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, box) {
+            final single =
+                box.maxWidth < 280 ||
+                MediaQuery.textScalerOf(context).scale(16) > 21;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final stat in stats)
+                  SizedBox(
+                    width: single ? box.maxWidth : (box.maxWidth - 8) / 2,
+                    child: GymSurface(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            stat.$1,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            number.format(stat.$3),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            stat.$2,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (best != null) ...[
+          const SizedBox(height: 10),
+          GymSurface(
+            child: Row(
+              children: [
+                Icon(
+                  Icons.emoji_events_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l10n.periodBest)),
+                Text(
+                  l10n.formattedKilograms(number.format(best.maxWeightKg)),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ExerciseRecords extends StatelessWidget {
+  const _ExerciseRecords({
+    required this.sessions,
+    required this.progress,
+    required this.selected,
+    required this.names,
+  });
+  final List<WorkoutSession> sessions;
+  final WorkoutProgress progress;
+  final String? selected;
+  final Map<String, String> names;
+  @override
+  Widget build(BuildContext context) {
+    final records = <String, ({double kg, DateTime date})>{};
+    for (final session in sessions) {
+      final completed = session.completedAt?.toLocal();
+      if (session.status != 'COMPLETED' || completed == null) continue;
+      final day = DateUtils.dateOnly(completed);
+      if (day.isBefore(progress.from) || day.isAfter(progress.to)) continue;
+      for (final exercise in session.exercises) {
+        final id = exercise.exerciseId;
+        if (selected != null && id != selected) continue;
+        for (final set in exercise.sets) {
+          final kg = set.weightKg;
+          if (!set.completed ||
+              kg == null ||
+              !kg.isFinite ||
+              kg <= 0 ||
+              kg > 10000 ||
+              set.setNumber < 1 ||
+              ((set.reps ?? 0) <= 0 && (set.durationSeconds ?? 0) <= 0)) {
+            continue;
+          }
+          final previous = records[id];
+          if (previous == null ||
+              kg > previous.kg ||
+              (kg == previous.kg && completed.isBefore(previous.date))) {
+            records[id] = (kg: kg, date: completed);
+          }
+        }
+      }
+    }
+    if (records.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final dates = DateFormat.MMMd(l10n.localeName);
+    final weights = NumberFormat.decimalPattern(l10n.localeName)
+      ..maximumFractionDigits = 2;
+    final ordered = records.keys.toList()
+      ..sort((a, b) => (names[a] ?? a).compareTo(names[b] ?? b));
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GymSectionCard(
+        title: l10n.exercisePeriodRecords,
+        child: Column(
+          children: [
+            for (final id in ordered)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.emoji_events_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            names[id] ?? id,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          Text(
+                            dates.format(records[id]!.date),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      l10n.formattedKilograms(weights.format(records[id]!.kg)),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

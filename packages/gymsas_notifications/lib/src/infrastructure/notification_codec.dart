@@ -8,12 +8,14 @@ class NotificationCodec {
     'body': item.body,
     'routineId': item.routineId,
     'createdAt': item.createdAt.toUtc().toIso8601String(),
+    'isRead': item.isRead,
   };
 
   static ReceivedNotification readInboxItem(Map<String, dynamic> d) =>
       ReceivedNotification(
         id: d['id'] as String,
         type: d['type'] as String,
+        isRead: d['isRead'] == true,
         title: d['title'] as String,
         body: d['body'] as String,
         routineId: d['routineId'] as String?,

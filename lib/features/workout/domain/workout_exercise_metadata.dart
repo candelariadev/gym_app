@@ -3,7 +3,7 @@ class WorkoutExerciseMetadata {
     required this.exerciseId,
     this.displayName,
     this.notes,
-    this.imageUrl,
+    this.imageUrls = const [],
     this.youtubeUrl,
     this.force,
     this.level,
@@ -18,7 +18,9 @@ class WorkoutExerciseMetadata {
   final String exerciseId;
   final String? displayName;
   final String? notes;
-  final String? imageUrl;
+  final List<String> imageUrls;
+
+  String? get imageUrl => imageUrls.isEmpty ? null : imageUrls.first;
   final String? youtubeUrl;
   final String? force;
   final String? level;

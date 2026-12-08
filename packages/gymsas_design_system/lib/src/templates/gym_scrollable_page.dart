@@ -5,13 +5,13 @@ class GymScrollablePage extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
-    this.backgroundColor = const Color(0xFFF7F7FB),
+    this.backgroundColor,
     this.bottomNavigationBar,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final Widget? bottomNavigationBar;
 
   @override

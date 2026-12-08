@@ -5,6 +5,7 @@ abstract interface class NotificationsRepository {
   Future<List<RoutineNotification>> history();
   Future<List<ReceivedNotification>> cachedInbox();
   Future<List<ReceivedNotification>> refreshInbox();
+  Future<List<ReceivedNotification>> markInboxRead(Set<String> ids);
   Future<void> rememberConfirmed(ConfirmedRoutineTarget target);
   Future<void> confirm(String targetKey, String language);
   Future<void> retry(String targetKey, {bool acknowledgeDuplicateRisk = false});

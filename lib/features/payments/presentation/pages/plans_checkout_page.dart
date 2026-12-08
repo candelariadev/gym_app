@@ -13,11 +13,13 @@ class PlansCheckoutPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.initialEmail,
+    this.lookupEmail,
   });
 
   static const routeName = '/plans';
   final CheckoutController controller;
   final String? initialEmail;
+  final Future<String?> Function()? lookupEmail;
 
   @override
   State<PlansCheckoutPage> createState() => _PlansCheckoutPageState();
@@ -27,6 +29,7 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
   late final _email = TextEditingController(text: widget.initialEmail?.trim());
   late Future<List<PlanOffer>> _plans;
   String? _language;
+  bool _emailEdited = false;
   bool _invalidEmail = false;
   int _verifiedPurchases = 0;
 
@@ -35,6 +38,20 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
     super.initState();
     _verifiedPurchases = widget.controller.verifiedPurchases;
     widget.controller.addListener(_refreshAfterPurchase);
+    if (widget.initialEmail == null &&
+        !widget.controller.usesStore &&
+        widget.lookupEmail != null) {
+      _prefillEmail(widget.lookupEmail!);
+    }
+  }
+
+  Future<void> _prefillEmail(Future<String?> Function() lookup) async {
+    try {
+      final email = await lookup();
+      if (mounted && !_emailEdited && email != null) _email.text = email.trim();
+    } on Object {
+      // The payer can still enter an address if the identity SDK is offline.
+    }
   }
 
   void _refreshAfterPurchase() {
@@ -171,6 +188,7 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
                 autofillHints: const [AutofillHints.email],
                 enabled: !controller.isPaying,
                 onChanged: (_) {
+                  _emailEdited = true;
                   if (_invalidEmail) setState(() => _invalidEmail = false);
                 },
                 decoration: InputDecoration(

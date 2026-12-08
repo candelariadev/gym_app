@@ -17,7 +17,10 @@ class RoleDashboardTemplate extends StatelessWidget {
     this.appBarActions = const [],
     this.onRefresh,
     this.notice,
+    this.overview = const [],
+    this.accountActions = const [],
     this.logoUrl,
+    this.fallbackLogo,
     this.dashboardHeroUrl,
   });
 
@@ -33,7 +36,10 @@ class RoleDashboardTemplate extends StatelessWidget {
   final List<Widget> appBarActions;
   final Future<void> Function()? onRefresh;
   final Widget? notice;
+  final List<Widget> overview;
+  final List<Widget> accountActions;
   final String? logoUrl;
+  final ImageProvider? fallbackLogo;
   final String? dashboardHeroUrl;
 
   @override
@@ -45,15 +51,18 @@ class RoleDashboardTemplate extends StatelessWidget {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (logoUrl != null && logoUrl!.isNotEmpty) ...[
+            if (logoUrl?.isNotEmpty == true || fallbackLogo != null) ...[
               ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: Image.network(
-                  logoUrl!,
-                  width: 28,
-                  height: 28,
+                borderRadius: BorderRadius.circular(10),
+                child: Image(
+                  image: logoUrl?.isNotEmpty == true
+                      ? NetworkImage(logoUrl!)
+                      : fallbackLogo!,
+                  width: 36,
+                  height: 36,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.fitness_center_rounded),
                 ),
               ),
               const SizedBox(width: AppSpacing.small),
@@ -84,63 +93,40 @@ class RoleDashboardTemplate extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppSpacing.large),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [colorScheme.primary, colorScheme.secondary],
+                    if (dashboardHeroUrl case final url? when url.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.network(
+                            url,
+                            width: double.infinity,
+                            height: 108,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(24),
-                        image:
-                            dashboardHeroUrl == null ||
-                                dashboardHeroUrl!.isEmpty
-                            ? null
-                            : DecorationImage(
-                                image: NetworkImage(dashboardHeroUrl!),
-                                fit: BoxFit.cover,
-                                colorFilter: ColorFilter.mode(
-                                  colorScheme.primary.withValues(alpha: 0.58),
-                                  BlendMode.srcOver,
-                                ),
-                              ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            roleLabel.toUpperCase(),
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: colorScheme.onPrimary.withValues(
-                                alpha: 0.8,
-                              ),
-                              letterSpacing: 1.4,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.small),
-                          Text(
-                            greeting,
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              color: colorScheme.onPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.small),
-                          Text(
-                            headline,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: colorScheme.onPrimary.withValues(
-                                alpha: 0.9,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Text(
+                      roleLabel.toUpperCase(),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.7,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.large),
+                    const SizedBox(height: 4),
+                    Text(greeting, style: theme.textTheme.headlineLarge),
+                    const SizedBox(height: 6),
+                    Text(headline, style: theme.textTheme.bodyMedium),
+                    if (accountActions.isNotEmpty)
+                      Wrap(spacing: 8, children: accountActions),
+                    const SizedBox(height: AppSpacing.medium),
                     if (notice case final dashboardNotice?) ...[
                       dashboardNotice,
                       const SizedBox(height: AppSpacing.large),
                     ],
+                    ...overview,
                     if (metrics.isNotEmpty)
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -163,8 +149,6 @@ class RoleDashboardTemplate extends StatelessWidget {
                                   constraints: BoxConstraints(
                                     minWidth: width,
                                     maxWidth: width,
-                                    minHeight:
-                                        width / (columns == 3 ? 1.3 : 1.05),
                                   ),
                                   child: metric,
                                 ),
