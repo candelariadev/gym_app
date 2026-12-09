@@ -2,7 +2,7 @@ import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('envía una rutina semanal completa al puerto de salida', () async {
+  test('acepta un día con un solo ejercicio', () async {
     final repository = _RecordingRepository();
     final useCase = AssignWorkoutUseCase(repository);
     final command = _validCommand();
@@ -13,27 +13,14 @@ void main() {
     expect(result.routineId, 'routine-1');
   });
 
-  test('rechaza un día con menos de tres ejercicios', () async {
+  test('rechaza un día sin ejercicios', () async {
     final repository = _RecordingRepository();
     final invalid = AssignWorkoutCommand(
       userId: 'client_user',
       name: 'Fuerza',
       startDate: DateTime(2026, 8, 12),
       durationWeeks: 8,
-      days: const [
-        WorkoutDayPlan(
-          day: WorkoutDay.monday,
-          exercises: [
-            WorkoutExercise(
-              exerciseId: 'bench-press',
-              name: 'Press de banca',
-              sets: 4,
-              reps: 8,
-              restSeconds: 90,
-            ),
-          ],
-        ),
-      ],
+      days: const [WorkoutDayPlan(day: WorkoutDay.monday, exercises: [])],
     );
 
     expect(
@@ -66,20 +53,6 @@ AssignWorkoutCommand _validCommand() => AssignWorkoutCommand(
           reps: 8,
           restSeconds: 90,
         ),
-        WorkoutExercise(
-          exerciseId: 'incline-press',
-          name: 'Press inclinado',
-          sets: 3,
-          reps: 10,
-          restSeconds: 60,
-        ),
-        WorkoutExercise(
-          exerciseId: 'chest-fly',
-          name: 'Aperturas',
-          sets: 3,
-          reps: 12,
-          restSeconds: 45,
-        ),
       ],
     ),
   ],
@@ -107,7 +80,9 @@ class _RecordingRepository implements WorkoutRepository {
       const [];
 
   @override
-  Future<WorkoutSession> startWorkoutSession(StartWorkoutSessionCommand command) {
+  Future<WorkoutSession> startWorkoutSession(
+    StartWorkoutSessionCommand command,
+  ) {
     throw UnimplementedError();
   }
 
