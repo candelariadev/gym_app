@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../application/routine_builder_controller.dart';
 import '../../domain/routine_builder_models.dart';
 import '../../../workout/presentation/training_method_fields.dart';
+import '../localization/routine_save_errors.dart';
 import '../widgets/series_targets_editor.dart';
 import '../widgets/training_method_picker.dart';
 import 'coach_assign_routine_page.dart';
@@ -48,6 +49,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
   late final TextEditingController _nameController;
   late final TextEditingController _durationController;
   bool _savingSelf = false;
+  bool _showValidationErrors = false;
   DateTime? _startDate;
 
   @override
@@ -76,25 +78,65 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
   Future<void> _continueToAssignment() async {
     final l10n = AppLocalizations.of(context);
     final draft = _controller.draft;
+    if (!_showValidationErrors) setState(() => _showValidationErrors = true);
     if (draft.name.trim().isEmpty) {
       _message(l10n.createRoutineNameRequired);
       return;
     }
     if (!draft.hasValidDuration) {
       _message(
-        l10n.createRoutineMinimumDuration(RoutineDraft.minimumDurationWeeks),
+        l10n.createRoutineDurationRange(
+          RoutineDraft.minimumDurationWeeks,
+          RoutineDraft.maximumDurationWeeks,
+        ),
       );
       return;
     }
-    final incomplete = draft.daysBelowMinimumExercises;
+    final incomplete = draft.daysWithoutExercises;
     if (incomplete.isNotEmpty) {
+      _controller.selectDay(draft.days.indexOf(incomplete.first));
       _message(
         l10n.createRoutineIncompleteDays(
-          RoutineDraft.minimumExercisesPerDay,
           incomplete.map((day) => _dayLabel(day.day)).join(', '),
         ),
       );
       return;
+    }
+    for (final (dayIndex, day) in draft.days.indexed) {
+      final dayLabel = _dayLabel(day.day);
+      if (day.exercises.length > WorkoutDayPlan.maximumExercises) {
+        _controller.selectDay(dayIndex);
+        _message(
+          l10n.createRoutineTooManyExercises(
+            dayLabel,
+            WorkoutDayPlan.maximumExercises,
+          ),
+        );
+        return;
+      }
+      for (final exercise in day.exercises) {
+        for (final (label, value, limit) in [
+          (l10n.setsLabel, exercise.sets, RoutineExerciseDraft.maximumSets),
+          (l10n.repsLabel, exercise.reps, RoutineExerciseDraft.maximumReps),
+          (
+            '${l10n.restLabel} (s)',
+            exercise.restSeconds,
+            RoutineExerciseDraft.maximumRestSeconds,
+          ),
+        ]) {
+          if (RoutineExerciseDraft.isValidCount(value, limit)) continue;
+          _controller.selectDay(dayIndex);
+          _message(
+            l10n.createRoutineExerciseValueRange(
+              dayLabel,
+              exercise.name,
+              label,
+              limit,
+            ),
+          );
+          return;
+        }
+      }
     }
     if (widget.editing != null) {
       await _saveChanges(draft);
@@ -156,7 +198,9 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
       _message(AppLocalizations.of(context).routineChangesSaved);
       Navigator.of(context).pop(true);
     } on WorkoutException catch (error) {
-      if (mounted) _message(_workoutErrorMessage(error.code));
+      if (mounted) {
+        _message(routineSaveErrorMessage(AppLocalizations.of(context), error));
+      }
     } on Object {
       if (mounted) {
         _message(AppLocalizations.of(context).routineManagementError);
@@ -191,7 +235,9 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
       _message(AppLocalizations.of(context).selfRoutineSaved);
       Navigator.of(context).popUntil((route) => route.isFirst);
     } on WorkoutException catch (error) {
-      if (mounted) _message(_workoutErrorMessage(error.code));
+      if (mounted) {
+        _message(routineSaveErrorMessage(AppLocalizations.of(context), error));
+      }
     } on Object {
       if (mounted) {
         _message(AppLocalizations.of(context).routineAssignmentError);
@@ -201,21 +247,6 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
         setState(() => _savingSelf = false);
       }
     }
-  }
-
-  String _workoutErrorMessage(WorkoutErrorCode code) {
-    final l10n = AppLocalizations.of(context);
-    return switch (code) {
-      WorkoutErrorCode.invalidInput => l10n.routineAssignmentInvalid,
-      WorkoutErrorCode.unauthorized => l10n.routineAssignmentAuth,
-      WorkoutErrorCode.forbidden => l10n.routineAssignmentForbidden,
-      WorkoutErrorCode.conflict => l10n.routineAssignmentConflict,
-      WorkoutErrorCode.quotaExceeded => l10n.routineAssignmentQuota,
-      WorkoutErrorCode.timeout ||
-      WorkoutErrorCode.network ||
-      WorkoutErrorCode.unavailable => l10n.routineAssignmentNetwork,
-      _ => l10n.routineAssignmentError,
-    };
   }
 
   Future<void> _selectExercises() async {
@@ -236,9 +267,9 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
   }
 
   void _message(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _dayLabel(WorkoutDay day) {
@@ -286,8 +317,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
       body: SafeArea(
         child: AnimatedBuilder(
           animation: _controller,
-          child: _buildRoutineFields(l10n),
-          builder: (context, fields) {
+          builder: (context, _) {
             final day = _controller.selectedDay;
             return CustomScrollView(
               slivers: [
@@ -315,7 +345,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
                                 ),
                                 onTap: _savingSelf ? null : _chooseStartDate,
                               ),
-                            fields!,
+                            _buildRoutineFields(l10n),
                             const SizedBox(height: AppSpacing.medium),
                             _buildDaySelector(context),
                             const SizedBox(height: AppSpacing.medium),
@@ -355,7 +385,13 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
             controller: _nameController,
             maxLength: 120,
             onChanged: _controller.updateRoutineName,
-            decoration: InputDecoration(hintText: l10n.newRoutineHint),
+            decoration: InputDecoration(
+              hintText: l10n.newRoutineHint,
+              errorText:
+                  _showValidationErrors && _controller.draft.name.trim().isEmpty
+                  ? l10n.createRoutineNameRequired
+                  : null,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.medium),
@@ -366,7 +402,17 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             onChanged: _controller.updateDurationWeeks,
-            decoration: const InputDecoration(helperText: '4–52'),
+            decoration: InputDecoration(
+              helperText:
+                  '${RoutineDraft.minimumDurationWeeks}–${RoutineDraft.maximumDurationWeeks}',
+              errorText:
+                  _showValidationErrors && !_controller.draft.hasValidDuration
+                  ? l10n.createRoutineDurationRange(
+                      RoutineDraft.minimumDurationWeeks,
+                      RoutineDraft.maximumDurationWeeks,
+                    )
+                  : null,
+            ),
           ),
         ),
       ],
@@ -432,22 +478,11 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
         Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _dayLabel(day.day),
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    l10n.minimumExercisesHint(
-                      RoutineDraft.minimumExercisesPerDay,
-                    ),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+              child: Text(
+                _dayLabel(day.day),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             if (_controller.draft.days.length > 1)
@@ -468,7 +503,13 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
         if (day.exercises.isEmpty)
           Padding(
             padding: const EdgeInsets.all(AppSpacing.large),
-            child: Text(l10n.emptyRoutineDay, textAlign: TextAlign.center),
+            child: Text(
+              l10n.emptyRoutineDay,
+              textAlign: TextAlign.center,
+              style: _showValidationErrors
+                  ? TextStyle(color: theme.colorScheme.error)
+                  : null,
+            ),
           ),
       ],
     );
@@ -491,6 +532,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
           padding: const EdgeInsets.only(bottom: AppSpacing.medium),
           child: _ExercisePrescriptionCard(
             exercise: exercise,
+            showValidationErrors: _showValidationErrors,
             exercisesInDay: exercises,
             index: index,
             total: exercises.length,
@@ -524,6 +566,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
 class _ExercisePrescriptionCard extends StatefulWidget {
   const _ExercisePrescriptionCard({
     required this.exercise,
+    required this.showValidationErrors,
     required this.index,
     required this.total,
     required this.onMoveUp,
@@ -536,6 +579,7 @@ class _ExercisePrescriptionCard extends StatefulWidget {
   });
 
   final RoutineExerciseDraft exercise;
+  final bool showValidationErrors;
   final int index;
   final int total;
   final VoidCallback onMoveUp;
@@ -561,11 +605,15 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
   @override
   void initState() {
     super.initState();
-    _sets = TextEditingController(text: '${widget.exercise.sets}');
-    _reps = TextEditingController(text: '${widget.exercise.reps}');
-    _rest = TextEditingController(text: '${widget.exercise.restSeconds}');
+    _sets = TextEditingController(text: _numberText(widget.exercise.sets));
+    _reps = TextEditingController(text: _numberText(widget.exercise.reps));
+    _rest = TextEditingController(
+      text: _numberText(widget.exercise.restSeconds),
+    );
     _notes = TextEditingController(text: widget.exercise.notes ?? '');
   }
+
+  String _numberText(int value) => value == 0 ? '' : '$value';
 
   @override
   void didUpdateWidget(covariant _ExercisePrescriptionCard oldWidget) {
@@ -660,13 +708,14 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
           ),
           const SizedBox(height: AppSpacing.small),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.exercise.seriesTargets.isEmpty) ...[
                 Expanded(
                   child: _numberField(
                     _sets,
                     l10n.setsLabel,
-                    100,
+                    RoutineExerciseDraft.maximumSets,
                     (value) => widget.onChanged(sets: value),
                   ),
                 ),
@@ -675,7 +724,7 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
                   child: _numberField(
                     _reps,
                     l10n.repsLabel,
-                    1000,
+                    RoutineExerciseDraft.maximumReps,
                     (value) => widget.onChanged(reps: value),
                   ),
                 ),
@@ -685,7 +734,7 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
                 child: _numberField(
                   _rest,
                   '${l10n.restLabel} (s)',
-                  3600,
+                  RoutineExerciseDraft.maximumRestSeconds,
                   (value) => widget.onChanged(restSeconds: value),
                 ),
               ),
@@ -793,14 +842,26 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
     String label,
     int max,
     ValueChanged<int> onChanged,
-  ) => TextField(
-    controller: controller,
-    keyboardType: TextInputType.number,
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    onChanged: (value) {
-      final parsed = int.tryParse(value);
-      if (parsed != null && parsed >= 1 && parsed <= max) onChanged(parsed);
-    },
-    decoration: InputDecoration(labelText: label),
-  );
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = controller.text;
+    final value = int.tryParse(text) ?? 0;
+    final error = switch (text) {
+      '' => l10n.createRoutineFieldRequired,
+      _ when !RoutineExerciseDraft.isValidCount(value, max) =>
+        l10n.createRoutineNumberRange(max),
+      _ => null,
+    };
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: (value) => onChanged(int.tryParse(value) ?? 0),
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: widget.showValidationErrors ? error : null,
+        errorMaxLines: 2,
+      ),
+    );
+  }
 }

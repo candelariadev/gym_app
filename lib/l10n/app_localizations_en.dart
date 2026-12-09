@@ -206,7 +206,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routineAssignmentInvalid =>
-      'Check the routine days, exercises and values.';
+      'Could not save the routine. Try again.';
+
+  @override
+  String routinePlanDayLimit(int limit) {
+    String _temp0 = intl.Intl.pluralLogic(
+      limit,
+      locale: localeName,
+      other: 'Your plan allows up to $limit days per week in each routine.',
+      one: 'Your plan allows up to 1 day per week in each routine.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineStartDateInPast =>
+      'Choose a start date that is today or later.';
+
+  @override
+  String get routineStartDateRequired => 'Choose a start date for the routine.';
+
+  @override
+  String get routineTrainingDayRequired => 'Select at least one training day.';
+
+  @override
+  String get routineExercisePerDayRequired =>
+      'Add an exercise to each training day that is empty.';
+
+  @override
+  String routineExercisePerDayMaximum(int maximum) {
+    return 'Each day allows up to $maximum exercises. Remove the extra exercises.';
+  }
+
+  @override
+  String get routineExerciseUnavailable =>
+      'An exercise is no longer available. Replace it from the exercise library.';
+
+  @override
+  String get routineSelectedMethodUnavailable =>
+      'A selected method is no longer available. Change or remove it to save the routine.';
+
+  @override
+  String get routineSelectedMethodSettingsInvalid =>
+      'Check the method settings and linked exercises, or remove the method to save the routine.';
+
+  @override
+  String get routineSetTargetsInvalid =>
+      'Check the reps, loads and order in the set configuration.';
 
   @override
   String get routineAssignmentAuth => 'Your session expired. Sign in again.';
@@ -1136,14 +1182,37 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add a name before saving the routine.';
 
   @override
-  String createRoutineMinimumDuration(Object count) {
-    return 'The weekly routine must be assigned for at least $count weeks.';
+  String createRoutineDurationRange(int minimum, int maximum) {
+    return 'Enter a duration from $minimum to $maximum weeks.';
   }
 
   @override
-  String createRoutineIncompleteDays(Object count, Object days) {
-    return 'The routine cannot be saved. Each day needs at least $count exercises. Review: $days.';
+  String createRoutineIncompleteDays(Object days) {
+    return 'Add at least one exercise for $days.';
   }
+
+  @override
+  String createRoutineTooManyExercises(String day, int maximum) {
+    return '$day allows up to $maximum exercises. Remove the extra exercises.';
+  }
+
+  @override
+  String createRoutineExerciseValueRange(
+    String day,
+    String exercise,
+    String field,
+    int maximum,
+  ) {
+    return '$day · $exercise. $field must be between 1 and $maximum.';
+  }
+
+  @override
+  String createRoutineNumberRange(int maximum) {
+    return '1 to $maximum';
+  }
+
+  @override
+  String get createRoutineFieldRequired => 'Complete this field.';
 
   @override
   String get saveRoutineAction => 'Save routine';
@@ -1155,13 +1224,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newRoutineHint => 'New routine';
 
   @override
-  String weeklyRoutineRules(Object exercises, Object weeks) {
-    return 'This is saved as a weekly routine. It must last at least $weeks weeks and each day needs at least $exercises exercises.';
-  }
-
-  @override
-  String minimumExercisesHint(Object count) {
-    return 'At least $count exercises are required to save the week.';
+  String weeklyRoutineRules(Object weeks) {
+    return 'The routine must last at least $weeks weeks and include at least one exercise per training day.';
   }
 
   @override
@@ -1216,8 +1280,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeSelectionAction => 'Remove selection';
 
   @override
-  String get emptyRoutineDay =>
-      'There are no exercises on this day yet. Use “Select exercises” to add several at once.';
+  String get emptyRoutineDay => 'Select at least one exercise for this day.';
 
   @override
   String get exerciseLabel => 'Exercise';
@@ -1230,6 +1293,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainingChooseMethod => 'Choose training method';
+
+  @override
+  String get trainingOptionalMethod => 'Training method (optional)';
 
   @override
   String get trainingMethodHowTo => 'How to do it';

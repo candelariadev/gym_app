@@ -14,7 +14,7 @@ class RoutineAssignmentController extends ChangeNotifier {
   final bool Function() _isCurrent;
   final Map<String, ConfirmedRoutineTarget> confirmed = {};
   bool publishing = false, _disposed = false;
-  WorkoutErrorCode? error;
+  WorkoutException? error;
   NotificationErrorCode? notificationError;
   bool get _active => !_disposed && _isCurrent();
   Future<void> publish(
@@ -55,9 +55,9 @@ class RoutineAssignmentController extends ChangeNotifier {
         if (!_active) return;
       }
     } on WorkoutException catch (e) {
-      if (_active) error = e.code;
+      if (_active) error = e;
     } on Object {
-      if (_active) error = WorkoutErrorCode.unexpected;
+      if (_active) error = const WorkoutException(WorkoutErrorCode.unexpected);
     } finally {
       if (_active) {
         publishing = false;

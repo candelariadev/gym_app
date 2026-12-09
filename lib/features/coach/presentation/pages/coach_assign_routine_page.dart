@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/routine_builder_models.dart';
 import '../controllers/trainer_clients_controller.dart';
 import '../localization/client_catalog_localizations.dart';
+import '../localization/routine_save_errors.dart';
 import '../../application/routine_assignment_controller.dart';
 import '../../../notifications/application/notifications_controller.dart';
 import '../../../notifications/presentation/routine_notification_panel.dart';
@@ -107,29 +108,15 @@ class _CoachAssignRoutinePageState extends State<CoachAssignRoutinePage> {
         _assignment.confirmed.containsKey,
       ),
     );
-    final message = _assignment.error == null
+    final error = _assignment.error;
+    final message = error == null
         ? l10n.routinePublished(completed)
         : completed > 0
-        ? l10n.routineAssignmentPartial(completed)
-        : _errorMessage(_assignment.error!);
+        ? '${l10n.routineAssignmentPartial(completed)} ${routineSaveErrorMessage(l10n, error)}'
+        : routineSaveErrorMessage(l10n, error);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  String _errorMessage(WorkoutErrorCode code) {
-    final l = AppLocalizations.of(context);
-    return switch (code) {
-      WorkoutErrorCode.invalidInput => l.routineAssignmentInvalid,
-      WorkoutErrorCode.unauthorized => l.routineAssignmentAuth,
-      WorkoutErrorCode.forbidden => l.routineAssignmentForbidden,
-      WorkoutErrorCode.conflict => l.routineAssignmentConflict,
-      WorkoutErrorCode.quotaExceeded => l.routineAssignmentQuota,
-      WorkoutErrorCode.timeout ||
-      WorkoutErrorCode.network ||
-      WorkoutErrorCode.unavailable => l.routineAssignmentNetwork,
-      _ => l.routineAssignmentError,
-    };
   }
 
   @override

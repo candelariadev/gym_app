@@ -36,7 +36,6 @@ class RoutineDraft {
     ],
   );
 
-  static const int minimumExercisesPerDay = 3;
   static const int minimumDurationWeeks = 4;
   static const int maximumDurationWeeks = 52;
 
@@ -51,9 +50,8 @@ class RoutineDraft {
       durationWeeks >= minimumDurationWeeks &&
       durationWeeks <= maximumDurationWeeks;
 
-  List<RoutineDayDraft> get daysBelowMinimumExercises => days
-      .where((day) => day.exercises.length < minimumExercisesPerDay)
-      .toList(growable: false);
+  List<RoutineDayDraft> get daysWithoutExercises =>
+      days.where((day) => day.exercises.isEmpty).toList(growable: false);
 
   AssignWorkoutCommand toCommand({
     required String userId,
@@ -80,7 +78,9 @@ class RoutineDraft {
                     notes: exercise.notes == '' ? null : exercise.notes,
                     trainingMethodId: exercise.trainingMethodId,
                     seriesTargets: exercise.seriesTargets,
-                    methodSettings: exercise.methodSettings,
+                    methodSettings: exercise.trainingMethodId == null
+                        ? const []
+                        : exercise.methodSettings,
                   ),
                 )
                 .toList(growable: false),
@@ -146,6 +146,13 @@ class RoutineExerciseDraft {
     this.seriesTargets = const [],
     this.methodSettings = const [],
   });
+
+  static const int maximumSets = 100;
+  static const int maximumReps = 1000;
+  static const int maximumRestSeconds = 3600;
+
+  static bool isValidCount(int value, int maximum) =>
+      value >= 1 && value <= maximum;
 
   final String exerciseId;
   final String name;

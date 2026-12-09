@@ -1,5 +1,6 @@
 import '../domain/entities/assign_workout_command.dart';
 import '../domain/entities/workout.dart';
+import '../domain/entities/workout_day_plan.dart';
 import '../domain/ports/workout_repository.dart';
 import '../domain/workout_error.dart';
 
@@ -26,8 +27,8 @@ class AssignWorkoutUseCase {
     final scheduledDays = <Object>{};
     for (final day in command.days) {
       if (!scheduledDays.add(day.day) ||
-          day.exercises.length < 3 ||
-          day.exercises.length > 30) {
+          day.exercises.isEmpty ||
+          day.exercises.length > WorkoutDayPlan.maximumExercises) {
         throw const WorkoutException(WorkoutErrorCode.invalidInput);
       }
       final exerciseIds = <String>{};

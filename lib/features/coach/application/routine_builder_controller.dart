@@ -29,8 +29,7 @@ class RoutineBuilderController extends ChangeNotifier {
   }
 
   void updateDurationWeeks(String value) {
-    final parsed = int.tryParse(value);
-    if (parsed != null) _replaceDraft(durationWeeks: parsed);
+    _replaceDraft(durationWeeks: int.tryParse(value) ?? 0);
   }
 
   void selectDay(int index) {

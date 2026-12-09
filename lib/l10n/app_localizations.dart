@@ -407,8 +407,68 @@ abstract class AppLocalizations {
   /// No description provided for @routineAssignmentInvalid.
   ///
   /// In es, this message translates to:
-  /// **'Revisa los días, ejercicios y valores de la rutina.'**
+  /// **'No se pudo guardar la rutina. Intenta de nuevo.'**
   String get routineAssignmentInvalid;
+
+  /// No description provided for @routinePlanDayLimit.
+  ///
+  /// In es, this message translates to:
+  /// **'{limit, plural, =1 {Tu plan permite hasta 1 día por semana en cada rutina.} other {Tu plan permite hasta {limit} días por semana en cada rutina.}}'**
+  String routinePlanDayLimit(int limit);
+
+  /// No description provided for @routineStartDateInPast.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una fecha de inicio que no haya pasado.'**
+  String get routineStartDateInPast;
+
+  /// No description provided for @routineStartDateRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una fecha de inicio para la rutina.'**
+  String get routineStartDateRequired;
+
+  /// No description provided for @routineTrainingDayRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona al menos un día de entrenamiento.'**
+  String get routineTrainingDayRequired;
+
+  /// No description provided for @routineExercisePerDayRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega un ejercicio en cada día de entrenamiento que esté vacío.'**
+  String get routineExercisePerDayRequired;
+
+  /// No description provided for @routineExercisePerDayMaximum.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada día admite hasta {maximum} ejercicios. Quita los que sobren.'**
+  String routineExercisePerDayMaximum(int maximum);
+
+  /// No description provided for @routineExerciseUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'Un ejercicio ya no está disponible. Reemplázalo desde el catálogo.'**
+  String get routineExerciseUnavailable;
+
+  /// No description provided for @routineSelectedMethodUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'Un método seleccionado ya no está disponible. Cámbialo o quítalo para guardar la rutina.'**
+  String get routineSelectedMethodUnavailable;
+
+  /// No description provided for @routineSelectedMethodSettingsInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa la configuración del método y sus ejercicios vinculados, o quita el método para guardar la rutina.'**
+  String get routineSelectedMethodSettingsInvalid;
+
+  /// No description provided for @routineSetTargetsInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa las repeticiones, las cargas y el orden en la configuración de series.'**
+  String get routineSetTargetsInvalid;
 
   /// No description provided for @routineAssignmentAuth.
   ///
@@ -1976,17 +2036,46 @@ abstract class AppLocalizations {
   /// **'Agrega un nombre antes de guardar la rutina.'**
   String get createRoutineNameRequired;
 
-  /// No description provided for @createRoutineMinimumDuration.
+  /// No description provided for @createRoutineDurationRange.
   ///
   /// In es, this message translates to:
-  /// **'La rutina semanal debe asignarse por al menos {count} semanas.'**
-  String createRoutineMinimumDuration(Object count);
+  /// **'Ingresa una duración de {minimum} a {maximum} semanas.'**
+  String createRoutineDurationRange(int minimum, int maximum);
 
   /// No description provided for @createRoutineIncompleteDays.
   ///
   /// In es, this message translates to:
-  /// **'No se puede guardar. Cada día de la semana debe tener mínimo {count} ejercicios. Revisa: {days}.'**
-  String createRoutineIncompleteDays(Object count, Object days);
+  /// **'Agrega al menos un ejercicio en {days}.'**
+  String createRoutineIncompleteDays(Object days);
+
+  /// No description provided for @createRoutineTooManyExercises.
+  ///
+  /// In es, this message translates to:
+  /// **'{day} admite hasta {maximum} ejercicios. Quita los que sobren.'**
+  String createRoutineTooManyExercises(String day, int maximum);
+
+  /// No description provided for @createRoutineExerciseValueRange.
+  ///
+  /// In es, this message translates to:
+  /// **'{day} · {exercise}. {field} debe estar entre 1 y {maximum}.'**
+  String createRoutineExerciseValueRange(
+    String day,
+    String exercise,
+    String field,
+    int maximum,
+  );
+
+  /// No description provided for @createRoutineNumberRange.
+  ///
+  /// In es, this message translates to:
+  /// **'De 1 a {maximum}'**
+  String createRoutineNumberRange(int maximum);
+
+  /// No description provided for @createRoutineFieldRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa este campo.'**
+  String get createRoutineFieldRequired;
 
   /// No description provided for @saveRoutineAction.
   ///
@@ -2009,14 +2098,8 @@ abstract class AppLocalizations {
   /// No description provided for @weeklyRoutineRules.
   ///
   /// In es, this message translates to:
-  /// **'Se guarda como rutina semanal. Debe durar al menos {weeks} semanas y cada día necesita mínimo {exercises} ejercicios.'**
-  String weeklyRoutineRules(Object exercises, Object weeks);
-
-  /// No description provided for @minimumExercisesHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Mínimo {count} ejercicios para poder guardar la semana.'**
-  String minimumExercisesHint(Object count);
+  /// **'La rutina debe durar al menos {weeks} semanas y tener al menos un ejercicio por día de entrenamiento.'**
+  String weeklyRoutineRules(Object weeks);
 
   /// No description provided for @addExerciseAction.
   ///
@@ -2069,7 +2152,7 @@ abstract class AppLocalizations {
   /// No description provided for @emptyRoutineDay.
   ///
   /// In es, this message translates to:
-  /// **'Todavía no hay ejercicios en este día. Usa «Seleccionar ejercicios» para agregar varios a la vez.'**
+  /// **'Selecciona al menos un ejercicio para este día.'**
   String get emptyRoutineDay;
 
   /// No description provided for @exerciseLabel.
@@ -2095,6 +2178,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Elegir método de entrenamiento'**
   String get trainingChooseMethod;
+
+  /// No description provided for @trainingOptionalMethod.
+  ///
+  /// In es, this message translates to:
+  /// **'Método de entrenamiento (opcional)'**
+  String get trainingOptionalMethod;
 
   /// No description provided for @trainingMethodHowTo.
   ///

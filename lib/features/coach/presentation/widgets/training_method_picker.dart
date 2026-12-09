@@ -72,7 +72,7 @@ class _TrainingMethodPickerState extends State<TrainingMethodPicker> {
           icon: const Icon(Icons.tune_rounded),
           label: Text(
             widget.methodId == null
-                ? l10n.trainingChooseMethod
+                ? l10n.trainingOptionalMethod
                 : l10n.trainingChangeMethod,
           ),
         ),

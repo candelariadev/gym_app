@@ -33,7 +33,7 @@ RoutineDraft draft() => RoutineDraft(
     RoutineDayDraft(
       day: WorkoutDay.monday,
       exercises: List.generate(
-        3,
+        1,
         (i) => RoutineExerciseDraft(
           exerciseId: 'exercise-$i',
           name: 'Exercise',
@@ -128,7 +128,7 @@ void main() {
       addTearDown(c.dispose);
       await c.publish(draft(), clients, DateTime(2026, 10, 20));
       expect(c.confirmed.length, 1);
-      expect(c.error, WorkoutErrorCode.network);
+      expect(c.error?.code, WorkoutErrorCode.network);
       await c.publish(draft(), clients, DateTime(2026, 10, 20));
       expect(c.confirmed.length, 2);
       expect(remote.users, ['client1', 'client2', 'client2']);

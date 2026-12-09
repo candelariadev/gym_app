@@ -44,8 +44,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final choose = language == 'es'
-          ? 'Elegir método de entrenamiento'
-          : 'Choose training method';
+          ? 'Método de entrenamiento (opcional)'
+          : 'Training method (optional)';
       final change = language == 'es' ? 'Cambiar método' : 'Change method';
       final remove = language == 'es' ? 'Quitar método' : 'Remove method';
       final howTo = language == 'es' ? 'Cómo hacerlo' : 'How to do it';
@@ -123,7 +123,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Elegir método de entrenamiento'));
+      await tester.tap(find.text('Método de entrenamiento (opcional)'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Personalizar método'));
       await tester.pumpAndSettle();
