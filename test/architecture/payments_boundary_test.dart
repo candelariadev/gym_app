@@ -35,7 +35,11 @@ void main() {
           );
       expect(androidHostWithoutPush, isNot(contains('MethodChannel')));
       expect(iosHost, isNot(contains('MercadoPago')));
-      expect(iosHost, isNot(contains('FlutterMethodChannel')));
+      final iosHostWithoutPush = iosHost.replaceFirst(
+        RegExp(r'FlutterMethodChannel\(\s*name:\s*"gymsas/push_notifications",'),
+        '',
+      );
+      expect(iosHostWithoutPush, isNot(contains('FlutterMethodChannel')));
       expect(appConfig, isNot(contains('PAYMENT_API_URL')));
       expect(appConfig, isNot(contains('PLANS_API_URL')));
       expect(appConfig, isNot(contains('BFF_API_URL')));
