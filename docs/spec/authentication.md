@@ -8,6 +8,9 @@ En iOS, selecciona **Entrar con correo** y **Crear cuenta individual**. Firebase
 envía un enlace de verificación. Al volver y elegir **Ya confirmé mi correo**, la
 app actualiza el token. Platform Go exige el correo verificado y busca la cuenta
 por el UID de Firebase. Si faltan los datos del perfil, se abre el onboarding.
+Al crear la cuenta y al elegir la contraseña de respaldo, cada campo permite
+mostrar u ocultar lo escrito. El formulario exige que la confirmación coincida
+exactamente antes de enviar los datos.
 Desde la misma pantalla se puede reenviar la verificación, pedir un enlace para
 restablecer la contraseña o eliminar un registro aún sin verificar.
 

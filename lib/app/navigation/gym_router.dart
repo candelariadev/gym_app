@@ -161,10 +161,15 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         ),
       ),
       GymRoutePath.trainer => MaterialPage<void>(
-        key: const ValueKey('trainer'),
+        key: ValueKey((
+          'trainer',
+          session!.ownerId,
+          session.user,
+          session.isIndividualAccount,
+        )),
         name: '/trainer',
         child: TrainerDashboardPage(
-          session: session!,
+          session: session,
           branding:
               _dependencies.brandingController?.branding ??
               TenantBranding.defaults,
@@ -184,10 +189,15 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         ),
       ),
       GymRoutePath.advised => MaterialPage<void>(
-        key: const ValueKey('advised'),
+        key: ValueKey((
+          'advised',
+          session!.ownerId,
+          session.user,
+          session.isIndividualAccount,
+        )),
         name: '/advised',
         child: AdvisedDashboardPage(
-          session: session!,
+          session: session,
           branding:
               _dependencies.brandingController?.branding ??
               TenantBranding.defaults,

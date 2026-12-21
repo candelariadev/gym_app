@@ -197,7 +197,9 @@ void main() {
     expect(find.text('Crear mi rutina'), findsNothing);
     expect(find.text('Planes'), findsNothing);
     expect(find.text('Mi gimnasio'), findsOneWidget);
-
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Planes'), findsNothing);
     await tester.tap(find.text('Mi gimnasio'));
     await tester.pumpAndSettle();
 
@@ -208,6 +210,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('2026'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Mi gimnasio'), findsOneWidget);
   });
 
   testWidgets('muestra la mensualidad en Inicio sin diálogo al desbloquear', (
@@ -299,113 +304,171 @@ void main() {
     expect(find.text('Guardar rutina'), findsOneWidget);
   });
 
-  testWidgets('registro por correo verifica antes de pedir el perfil', (
-    tester,
-  ) async {
-    final emailProvider = _FakeEmailIdentityProvider();
-    await tester.pumpWidget(
-      GymApp(
-        dependencies: _dependencies(
-          UserRole.advised,
-          federatedRole: UserRole.advised,
-          emailIdentityProvider: emailProvider,
+  testWidgets(
+    'registro por correo verifica antes de pedir el perfil',
+    (tester) async {
+      final emailProvider = _FakeEmailIdentityProvider();
+      await tester.pumpWidget(
+        GymApp(
+          dependencies: _dependencies(
+            UserRole.advised,
+            federatedRole: UserRole.advised,
+            emailIdentityProvider: emailProvider,
+          ),
+          locale: const Locale('es'),
         ),
-        locale: const Locale('es'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'Inicia sesión con las credenciales de tu gimnasio o con tu correo.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Continuar con Google'), findsNothing);
-    final openEmail = find.text('Entrar con correo');
-    await tester.ensureVisible(openEmail);
-    await tester.tap(openEmail);
-    await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Inicia sesión con las credenciales de tu gimnasio o con tu correo.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Continuar con Google'), findsNothing);
+      final openEmail = find.text('Entrar con correo');
+      await tester.ensureVisible(openEmail);
+      await tester.tap(openEmail);
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Crear cuenta individual'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      ' user@example.com ',
-    );
-    await tester.enterText(find.byType(TextFormField).at(1), 'LoginPass8!');
-    final confirmation = find.widgetWithText(
-      TextFormField,
-      'Confirma tu contraseña',
-    );
-    final createAccount = find.text('Crear cuenta individual');
-    await tester.enterText(confirmation, 'OtraContraseña8!');
-    await tester.ensureVisible(createAccount);
-    await tester.tap(createAccount);
-    await tester.pumpAndSettle();
-    expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
-    expect(emailProvider.operations, isEmpty);
+      await tester.tap(find.text('Crear cuenta individual'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        ' user@example.com ',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), 'LoginPass8!');
+      final confirmation = find.widgetWithText(
+        TextFormField,
+        'Confirma tu contraseña',
+      );
+      final createAccount = find.text('Crear cuenta individual');
+      await tester.enterText(confirmation, 'OtraContraseña8!');
+      final primary = find.byType(TextFormField).at(1);
+      Finder input(Finder field) =>
+          find.descendant(of: field, matching: find.byType(EditableText));
+      Future<void> toggle(Finder field, String tooltip) async {
+        final eye = find.descendant(
+          of: field,
+          matching: find.byTooltip(tooltip),
+        );
+        final hiddenBefore = tester
+            .widget<EditableText>(input(field))
+            .obscureText;
+        await tester.pumpAndSettle();
+        await Scrollable.ensureVisible(tester.element(eye), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(eye);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(input(field)).obscureText,
+          !hiddenBefore,
+        );
+      }
 
-    await tester.enterText(confirmation, 'LoginPass8!');
-    await tester.ensureVisible(createAccount);
-    await tester.tap(createAccount);
-    await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(input(primary)).obscureText, isTrue);
+      await toggle(primary, 'Mostrar contraseña');
+      expect(tester.widget<EditableText>(input(primary)).obscureText, isFalse);
+      expect(
+        tester.widget<EditableText>(input(confirmation)).obscureText,
+        isTrue,
+      );
+      await toggle(confirmation, 'Mostrar contraseña');
+      expect(
+        tester.widget<EditableText>(input(confirmation)).obscureText,
+        isFalse,
+      );
+      await toggle(primary, 'Ocultar contraseña');
+      expect(
+        tester.widget<EditableText>(input(primary)).controller.text,
+        'LoginPass8!',
+      );
+      await tester.showKeyboard(confirmation);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+      expect(emailProvider.operations, isEmpty);
+      await tester.ensureVisible(createAccount);
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
+      expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+      expect(emailProvider.operations, isEmpty);
 
-    expect(emailProvider.operations, ['create']);
-    expect(confirmation, findsNothing);
-    expect(find.text('Completa tu cuenta individual'), findsNothing);
-    expect(find.text('Ya confirmé mi correo'), findsOneWidget);
-    await tester.tap(find.text('Reenviar verificación'));
-    await tester.pumpAndSettle();
-    expect(emailProvider.operations, ['create', 'resend']);
+      await tester.enterText(confirmation, 'LoginPass8!');
+      await tester.pumpAndSettle();
+      expect(find.text('Las contraseñas no coinciden.'), findsNothing);
+      await tester.ensureVisible(createAccount);
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
 
-    emailProvider.verified = true;
-    await tester.tap(find.text('Ya confirmé mi correo'));
-    await tester.pumpAndSettle();
+      expect(emailProvider.operations, ['create']);
+      expect(confirmation, findsNothing);
+      expect(find.text('Completa tu cuenta individual'), findsNothing);
+      expect(find.text('Ya confirmé mi correo'), findsOneWidget);
+      await tester.tap(find.text('Reenviar verificación'));
+      await tester.pumpAndSettle();
+      expect(emailProvider.operations, ['create', 'resend']);
 
-    expect(emailProvider.operations, ['create', 'resend', 'signIn']);
-    expect(find.text('Completa tu cuenta individual'), findsOneWidget);
-    expect(find.text('user@example.com'), findsOneWidget);
+      emailProvider.verified = true;
+      await tester.tap(find.text('Ya confirmé mi correo'));
+      await tester.pumpAndSettle();
 
-    final role = find.byType(DropdownButton<UserRole>);
-    await tester.tap(role);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Entrenador').last);
-    await tester.pumpAndSettle();
+      expect(emailProvider.operations, ['create', 'resend', 'signIn']);
+      expect(find.text('Completa tu cuenta individual'), findsOneWidget);
+      expect(find.text('user@example.com'), findsOneWidget);
 
-    Future<void> fillProfile(String label, String value) async {
-      final field = find.widgetWithText(TextFormField, label);
-      await tester.ensureVisible(field);
-      await tester.enterText(field, value);
-    }
+      final role = find.byType(DropdownButton<UserRole>);
+      await tester.tap(role);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entrenador').last);
+      await tester.pumpAndSettle();
 
-    await fillProfile('Nickname', 'Usuario Gymzas');
-    await fillProfile('Contraseña local de respaldo', 'GymzasPass8!');
-    await fillProfile('Confirma tu contraseña', 'OtroPassword8!');
-    await fillProfile('Biografía', 'Entrenador de prueba');
-    await fillProfile('Certificaciones separadas por coma', 'Fuerza');
-    await fillProfile('Años de experiencia', '3');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(createAccount);
-    await tester.pumpAndSettle();
-    await tester.tap(createAccount);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(confirmation);
-    expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
-    expect(find.text('Completa tu cuenta individual'), findsOneWidget);
+      Future<void> fillProfile(String label, String value) async {
+        final field = find.widgetWithText(TextFormField, label);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, value);
+      }
 
-    await fillProfile('Confirma tu contraseña', 'GymzasPass8!');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(createAccount);
-    await tester.pumpAndSettle();
-    await tester.tap(createAccount);
-    await tester.pumpAndSettle();
+      await fillProfile('Nickname', 'Usuario Gymzas');
+      await fillProfile('Contraseña local de respaldo', 'GymzasPass8!');
+      await fillProfile('Confirma tu contraseña', 'OtroPassword8!');
+      await toggle(
+        find.widgetWithText(TextFormField, 'Contraseña local de respaldo'),
+        'Mostrar contraseña',
+      );
+      await toggle(confirmation, 'Mostrar contraseña');
+      await fillProfile('Biografía', 'Entrenador de prueba');
+      await fillProfile('Certificaciones separadas por coma', 'Fuerza');
+      await fillProfile('Años de experiencia', '3');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(createAccount);
+      await tester.pumpAndSettle();
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(confirmation);
+      expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+      expect(find.text('Completa tu cuenta individual'), findsOneWidget);
 
-    expect(find.text('Completa tu cuenta individual'), findsNothing);
-    expect(find.text('ASESORADO'), findsOneWidget);
-  });
+      await fillProfile('Confirma tu contraseña', 'GymzasPass8!');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(createAccount);
+      await tester.pumpAndSettle();
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completa tu cuenta individual'), findsNothing);
+      expect(find.text('ASESORADO'), findsOneWidget);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kevin'), findsOneWidget);
+      expect(find.text('oauth-user'), findsNothing);
+      expect(find.text('Mi gimnasio'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets(
     'Google muestra editar y eliminar directamente en la rutina propia',

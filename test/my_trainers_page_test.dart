@@ -32,8 +32,8 @@ void main() {
     expect(find.text('Entrenador de fuerza'), findsOneWidget);
     expect(find.text('NSCA'), findsOneWidget);
     expect(find.text('3 años'), findsOneWidget);
-    expect(find.text('FREE'), findsOneWidget);
-    expect(find.text('ACTIVE'), findsOneWidget);
+    expect(find.text('Plan'), findsNothing);
+    expect(find.text('Estado'), findsNothing);
   });
 
   testWidgets('muestra estado vacío cuando no hay entrenadores asignados', (
@@ -62,8 +62,6 @@ class _TrainerRepository implements AdvisedTrainerRepository {
     AdvisedTrainer(
       name: 'Trainer Demo',
       email: '',
-      plan: 'FREE',
-      status: 'ACTIVE',
       bio: 'Entrenador de fuerza',
       certifications: ['NSCA'],
       experience: 3,

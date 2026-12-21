@@ -78,14 +78,13 @@ class AppDependencies {
     const trace = DeveloperApiTrace();
     final internetAvailabilityController =
         InternetAvailabilityController.production();
-    final firebaseOptions = DefaultFirebaseOptions.currentPlatform;
     final usesEmailOnIos =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
     Future<FirebaseApp>? firebaseInitialization;
     Future<void> initializeFirebase() async {
       if (Firebase.apps.isNotEmpty) return;
       final pending = firebaseInitialization ??= Firebase.initializeApp(
-        options: firebaseOptions,
+        options: usesEmailOnIos ? null : DefaultFirebaseOptions.currentPlatform,
       );
       try {
         await pending;
@@ -109,12 +108,21 @@ class AppDependencies {
         initializeFirebase: initializeFirebase,
       );
     }
+    late final NotificationsModule notificationsModule;
     final authModule = AuthModule.production(
       graphQlEndpoint: config.graphQlUrl,
+      logoutInstallationId: () => notificationsModule.repository.installationId(),
       externalIdentityProvider: firebaseProvider,
       emailIdentityProvider: emailProvider,
       trace: trace,
     );
+    void retryPendingLogouts() {
+      if (internetAvailabilityController.value == true) {
+        unawaited(authModule.retryPendingLogouts());
+      }
+    }
+    internetAvailabilityController.addListener(retryPendingLogouts);
+    unawaited(authModule.retryPendingLogouts());
     NotificationsController? notificationsController;
     final sessionController = SessionController(
       sessionRepository: authModule.sessionRepository,
@@ -184,7 +192,7 @@ class AppDependencies {
       );
     }
 
-    final notificationsModule = NotificationsModule.production(
+    notificationsModule = NotificationsModule.production(
       graphQlEndpoint: config.graphQlUrl,
       store: localStore,
       account: notificationAccount,

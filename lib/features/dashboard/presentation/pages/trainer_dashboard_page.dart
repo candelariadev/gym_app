@@ -5,6 +5,7 @@ import 'package:gymsas_dashboard/gymsas_dashboard.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/presentation/localization/auth_localizations.dart';
+import '../../../membership/presentation/pages/my_gym_page.dart';
 import '../../../settings/presentation/settings_page.dart';
 import '../../../../core/branding/tenant_branding_controller.dart';
 
@@ -69,7 +70,9 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
           fallbackLogo: const AssetImage('web/icons/Icon-192.png'),
           dashboardHeroUrl: widget.branding.assets.dashboardHeroUrl,
           logoutTooltip: l10n.logoutTooltip,
-          greeting: l10n.greeting(widget.session.displayName),
+          greeting: widget.session.nickname?.trim().isNotEmpty == true
+              ? l10n.greeting(widget.session.nickname!.trim())
+              : l10n.homeTabLabel,
           roleLabel: l10n.roleLabel(widget.session.role),
           headline: l10n.trainerHeadline,
           quickActionsTitle: l10n.quickActionsTitle,
@@ -126,10 +129,12 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
         children: [
           home,
           SettingsPage(
-            username: widget.session.user,
             roleLabel: l10n.roleLabel(widget.session.role),
             plan: widget.session.plan,
-            displayName: widget.session.displayName,
+            onOpenGym: widget.session.isIndividualAccount
+                ? null
+                : () => MyGymPage.open(context),
+            nickname: widget.session.nickname,
             onRequestAccountDeletion: widget.onRequestAccountDeletion,
             onLogout: widget.onLogout,
             onOpenPushPreferences: widget.onOpenPushPreferences,

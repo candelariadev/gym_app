@@ -484,6 +484,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get noInternetLabel => 'No internet connection';
+
+  @override
   String get offlineDisconnected =>
       'Cannot reach the server. Local changes will sync when it reconnects.';
 

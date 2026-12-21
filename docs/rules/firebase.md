@@ -13,7 +13,8 @@ mediante GraphQL.
 ```text
 Firebase project ID:    gymza-f1837
 Android applicationId: com.gymsas.app
-iOS bundle ID:         com.gymsas.app
+iOS Release/Profile:    com.gymzas.app
+iOS Debug:              com.gymzas.app.debug
 Proveedores:            Google (Android), Email/Password (iOS)
 ```
 
@@ -138,9 +139,17 @@ antes de compilar:
 lib/firebase_options.dart
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+ios/Runner/GoogleService-Info-Debug.plist
 ```
 
-Es configuración para el SDK cliente. El proyecto mantiene esos tres archivos
+Descarga las dos configuraciones iOS desde la raíz de la app con una cuenta con acceso a Firebase.
+
+```bash
+firebase apps:sdkconfig IOS 1:1009842544133:ios:ff6455661bf2d68608866c --project gymza-f1837 --out ios/Runner/GoogleService-Info.plist
+firebase apps:sdkconfig IOS 1:1009842544133:ios:0d2bf3aad016e87708866c --project gymza-f1837 --out ios/Runner/GoogleService-Info-Debug.plist
+```
+
+Es configuración para el SDK cliente. El proyecto mantiene estos archivos
 fuera de Git. Consulta [Seguridad](security.md) para distinguirlos de
 una cuenta de servicio.
 
@@ -275,7 +284,8 @@ consultar o modificar las apps registradas.
 ```bash
 flutterfire configure \
   --project=gymza-f1837 \
-  --platforms=android,ios
+  --platforms=android,ios \
+  --ios-bundle-id=com.gymzas.app
 ```
 
 Después:
@@ -349,11 +359,9 @@ administrador registró las huellas de tu equipo en `com.gymsas.app`.
 Si OAuth está en `Testing`, solicita que agreguen ese correo en **Google Auth
 Platform -> Audience -> Test users**. Esto es independiente del rol IAM.
 
-### iOS no vuelve a la app
+### iOS no inicia sesión con correo
 
-Comprueba que `GoogleService-Info.plist` pertenezca a `Runner`, que el bundle ID
-sea `com.gymsas.app`, que `Info.plist` tenga `GIDClientID` y que URL Types incluya
-el `REVERSED_CLIENT_ID`. El deployment target mínimo es iOS 15.
+Comprueba que Correo/Contraseña esté habilitado en Firebase Authentication. Xcode verifica que el plist de Firebase coincida con el identificador de la compilación. El deployment target mínimo es iOS 15.
 
 ### Platform Go rechaza el ID token
 

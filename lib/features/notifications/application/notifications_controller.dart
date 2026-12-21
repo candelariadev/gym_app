@@ -99,6 +99,7 @@ class NotificationsController extends ChangeNotifier
       }
     }());
     _startTimer();
+    unawaited(_requestInitialPermission());
     unawaited(_tick());
   }
 
@@ -137,7 +138,9 @@ class NotificationsController extends ChangeNotifier
     _boundToken = null;
     _boundScope = null;
     _quotaAt = null;
+    permission = PushPermission.notDetermined;
     _notify();
+    if (_started) unawaited(_requestInitialPermission());
     unawaited(() async {
       await reloadLocal();
       await _tick();
@@ -181,7 +184,7 @@ class NotificationsController extends ChangeNotifier
           }
           entries = rows;
           quota = cached;
-          pushEnabled = enabled;
+          pushEnabled = enabled == true;
           deviceRemovalPending = removal;
           error = null;
         } on NotificationException catch (e) {
@@ -312,6 +315,17 @@ class NotificationsController extends ChangeNotifier
     }
   }
 
+  Future<void> _requestInitialPermission() async {
+    final a = account(), epoch = _epoch;
+    if (!supported || a == null || _disposed) return;
+    try {
+      final preference = await repository.pushEnabled();
+      if (preference == null && _current(a.scope, epoch)) await enablePush();
+    } on Object {
+      // Preferences may be temporarily unavailable while device storage is locked.
+    }
+  }
+
   Future<void> enablePush() async {
     if (!supported || registering || _cleaningUp || account() == null) return;
     final a = account()!, epoch = _epoch;
@@ -400,8 +414,7 @@ class NotificationsController extends ChangeNotifier
   Future<void> _cleanup({required bool disablePreference}) async {
     final a = account();
     if (a == null || _cleaningUp) return;
-    final needsCleanup = pushEnabled || pushRegistered || deviceRemovalPending;
-    if (!needsCleanup) return;
+    if (disablePreference && !(pushEnabled || pushRegistered || deviceRemovalPending)) return;
     _cleaningUp = true;
     _epoch++;
     final epoch = _epoch;

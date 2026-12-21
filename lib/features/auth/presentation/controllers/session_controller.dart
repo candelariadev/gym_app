@@ -215,7 +215,11 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> logout() async {
+  Future<void>? _logoutInFlight;
+  Future<void> logout() =>
+      _logoutInFlight ??= _logout().whenComplete(() => _logoutInFlight = null);
+
+  Future<void> _logout() async {
     final previous = _session;
     _isLoggingOut = true;
     _tenantExpiryTimer?.cancel();
@@ -225,17 +229,11 @@ class SessionController extends ChangeNotifier {
       } on Object {
         _trace.record('push_cleanup_deferred', const {});
       }
-      await _logoutUseCase();
+      await _logoutUseCase(session: previous, isCurrent: () => identical(previous, _session));
     } finally {
-      final current = _session;
-      if (identical(previous, current) ||
-          previous != null &&
-              current != null &&
-              previous.ownerId == current.ownerId &&
-              previous.user == current.user) {
-        _session = null;
-      }
+      if (identical(previous, _session)) _session = null;
       _isLoggingOut = false;
+      if (_session != null) checkTenantAccess();
       _trace.record('session_logout_completed', const {});
       _notifyListeners();
     }

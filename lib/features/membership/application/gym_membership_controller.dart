@@ -9,6 +9,7 @@ class GymMembershipController extends ChangeNotifier {
   bool _loading = false;
   bool _failed = false;
   bool _disposed = false;
+  int _accountVersion = 0;
 
   GymMembership? get membership => _membership;
   bool get loading => _loading;
@@ -16,20 +17,25 @@ class GymMembershipController extends ChangeNotifier {
 
   Future<void> load() async {
     if (_loading) return;
+    final version = _accountVersion;
     _loading = true;
     _failed = false;
     _notify();
     try {
-      _membership = await _getMembership();
+      final result = await _getMembership();
+      if (version == _accountVersion) _membership = result;
     } on Object {
-      _failed = true;
+      if (version == _accountVersion) _failed = true;
     } finally {
-      _loading = false;
-      _notify();
+      if (version == _accountVersion) {
+        _loading = false;
+        _notify();
+      }
     }
   }
 
   void accountChanged() {
+    _accountVersion++;
     _membership = null;
     _failed = false;
     _loading = false;

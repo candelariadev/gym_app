@@ -35,7 +35,7 @@ class CheckedInternetReachability implements InternetReachability {
 }
 
 class InternetAvailabilityController extends ChangeNotifier
-    implements ValueListenable<bool> {
+    implements ValueListenable<bool?> {
   InternetAvailabilityController({required InternetReachability reachability})
     : _reachability = reachability;
 
@@ -47,13 +47,13 @@ class InternetAvailabilityController extends ChangeNotifier
   final InternetReachability _reachability;
   StreamSubscription<bool>? _subscription;
   AppLifecycleListener? _lifecycle;
-  bool _online = false;
+  bool? _online;
   bool _active = false;
   bool _started = false;
   bool _disposed = false;
 
   @override
-  bool get value => _online;
+  bool? get value => _online;
 
   void start() {
     if (_started || _disposed) return;
@@ -93,10 +93,10 @@ class InternetAvailabilityController extends ChangeNotifier
     final subscription = _subscription;
     _subscription = null;
     if (subscription != null) unawaited(subscription.cancel());
-    _setOnline(false);
+    _setOnline(null);
   }
 
-  void _setOnline(bool online) {
+  void _setOnline(bool? online) {
     if (_disposed || _online == online) return;
     _online = online;
     notifyListeners();
@@ -117,17 +117,18 @@ class InternetAvailabilityController extends ChangeNotifier
 }
 
 class InternetAvailabilityScope
-    extends InheritedNotifier<ValueListenable<bool>> {
+    extends InheritedNotifier<ValueListenable<bool?>> {
   const InternetAvailabilityScope({
     super.key,
-    required ValueListenable<bool> availability,
+    required ValueListenable<bool?> availability,
     required super.child,
   }) : super(notifier: availability);
 
-  static bool isOnline(BuildContext context) =>
+  static bool isOnline(BuildContext context) => statusOf(context) == true;
+
+  static bool? statusOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<InternetAvailabilityScope>()
           ?.notifier
-          ?.value ??
-      false;
+          ?.value;
 }

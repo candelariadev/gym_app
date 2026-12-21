@@ -142,6 +142,7 @@
   "@routineAssignmentPartial": {"placeholders": {"count": {"type": "int"}}},
   "offlinePending": "{count} changes saved on this device, waiting to sync.",
   "@offlinePending": {"placeholders": {"count": {"type": "int"}}},
+  "noInternetLabel": "No internet connection",
   "offlineDisconnected": "Cannot reach the server. Local changes will sync when it reconnects.",
   "offlineSyncing": "Syncing your routines and workouts…",
   "offlineAuthRequired": "You can use local data. Sign in again to sync.",

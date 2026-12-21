@@ -144,6 +144,7 @@
   "@routineAssignmentPartial": {"placeholders": {"count": {"type": "int"}}},
   "offlinePending": "{count} cambios guardados en este dispositivo, pendientes de sincronizar.",
   "@offlinePending": {"placeholders": {"count": {"type": "int"}}},
+  "noInternetLabel": "Sin conexión a internet",
   "offlineDisconnected": "Sin conexión con el servidor. Los cambios locales se enviarán al reconectar.",
   "offlineSyncing": "Sincronizando tus rutinas y entrenamientos…",
   "offlineAuthRequired": "Puedes usar tus datos locales. Inicia sesión de nuevo para sincronizar.",

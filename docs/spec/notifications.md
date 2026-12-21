@@ -91,12 +91,11 @@ comprobar Firebase y el dispositivo por separado.
 
 ## Dispositivo y navegación
 
-No se solicita permiso automáticamente. El usuario activa la recepción desde
-Notificaciones. Se registra un ID de instalación aleatorio estable con el token
+Al entrar con una sesión en iOS o Android, la app solicita el permiso del sistema si la cuenta todavía no tiene una decisión guardada en ese dispositivo. Rechazarlo permite continuar y conserva la recepción desactivada. El usuario puede cambiar su elección desde Notificaciones. Se registra un ID de instalación aleatorio estable con el token
 actual, se procesa su rotación y se revalida permiso al volver a primer plano.
-Desactivar/logout intenta desregistrar en servidor y borrar el token SDK. Si
-no hay red, persiste una baja pendiente que se procesa al recuperar una sesión
-válida de esa cuenta; la UI no presenta esa baja como confirmada en servidor.
+Al cerrar sesión, la app solicita la baja de la instalación con la credencial de la cuenta saliente y elimina el token de FCM del dispositivo. En iOS también borra los avisos entregados, los pendientes y el contador del icono, incluso si Firebase falla al inicializarse.
+Cada inicio tiene un identificador propio que se conserva al renovar los tokens. La API revoca esa sesión y el servicio de notificaciones excluye los registros push asociados. Las demás sesiones de la misma cuenta siguen activas.
+Sin conexión, la app guarda el comprobante de cierre en almacenamiento protegido. Reintenta al abrir la app o recuperar conexión con el mismo backend, incluso desde la pantalla de acceso. La baja explícita de la instalación también queda pendiente para la próxima sesión de esa cuenta.
 Un mensaje ya aceptado por FCM no puede retractarse con este procedimiento.
 
 El payload sólo se interpreta si contiene `type=routine_ready`, `routine_id` y

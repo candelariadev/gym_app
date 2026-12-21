@@ -39,7 +39,8 @@ configura Firebase si utilizarás el inicio de sesión con Google.
 ```text
 Firebase project:       gymza-f1837
 Android applicationId:  com.gymsas.app
-iOS bundle ID:          com.gymsas.app
+iOS Release/Profile:    com.gymzas.app
+iOS Debug:              com.gymzas.app.debug
 ```
 
 Estos valores deben coincidir con los registros Android e iOS de Firebase.

@@ -7,13 +7,90 @@ import '../../../../l10n/app_localizations.dart';
 import '../../application/gym_membership_controller.dart';
 
 class MyGymPage extends StatelessWidget {
-  const MyGymPage({
-    super.key,
-    required this.branding,
-    required this.controller,
-  });
+  const MyGymPage({super.key, this.controller});
 
-  final TenantBranding branding;
+  final GymMembershipController? controller;
+
+  static void open(
+    BuildContext context, {
+    GymMembershipController? membership,
+  }) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => MyGymPage(controller: membership)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final branding = TenantBrandingScope.of(context);
+    final membership = controller;
+    final list = ListView(
+      key: const Key('my-gym-list'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(AppSpacing.large),
+      children: [
+        Text(l10n.myGymTitle, style: Theme.of(context).textTheme.headlineSmall),
+        if (membership != null) ...[
+          const SizedBox(height: AppSpacing.small),
+          Text(
+            l10n.myGymDescription,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.large),
+        GymSurface(
+          child: Row(
+            children: [
+              _GymLogo(branding: branding),
+              const SizedBox(width: AppSpacing.medium),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      identical(branding, TenantBranding.defaults)
+                          ? l10n.valueNotAvailable
+                          : branding.brandName,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.gymMembershipTenantLabel,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (membership != null) ...[
+          const SizedBox(height: AppSpacing.medium),
+          ListenableBuilder(
+            listenable: membership,
+            builder: (_, _) => _MembershipCard(controller: membership),
+          ),
+        ],
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.myGymTabLabel)),
+      body: SafeArea(
+        child: membership == null
+            ? list
+            : RefreshIndicator(onRefresh: membership.load, child: list),
+      ),
+    );
+  }
+}
+
+class _MembershipCard extends StatelessWidget {
+  const _MembershipCard({required this.controller});
   final GymMembershipController controller;
 
   @override
@@ -29,47 +106,62 @@ class MyGymPage extends StatelessWidget {
           ).format(expiresOn);
     final colors = Theme.of(context).colorScheme;
 
-    return RefreshIndicator(
-      onRefresh: controller.load,
-      child: ListView(
-        key: const Key('my-gym-list'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.large),
-        children: [
-          Text(
-            l10n.myGymTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: AppSpacing.small),
-          Text(
-            l10n.myGymDescription,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: AppSpacing.large),
-          GymSurface(
-            child: Row(
+    return GymSectionCard(
+      title: l10n.gymMembershipTitle,
+      subtitle: l10n.gymMembershipDescription,
+      child: controller.loading && membership == null
+          ? GymStatusMessage(label: l10n.gymMembershipLoading, busy: true)
+          : controller.failed && membership == null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _GymLogo(branding: branding),
+                GymStatusMessage(
+                  label: l10n.gymMembershipLoadError,
+                  warning: true,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                GymPrimaryButton(
+                  label: l10n.gymMembershipRetry,
+                  onPressed: controller.load,
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: expired
+                      ? colors.errorContainer
+                      : colors.primaryContainer,
+                  foregroundColor: expired
+                      ? colors.onErrorContainer
+                      : colors.onPrimaryContainer,
+                  child: Icon(
+                    expired
+                        ? Icons.event_busy_rounded
+                        : Icons.event_available_rounded,
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.medium),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        branding.brandName,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        dateLabel,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
-                        l10n.gymMembershipTenantLabel,
+                        expiresOn == null
+                            ? l10n.gymMembershipAskGym
+                            : expired
+                            ? l10n.gymMembershipExpired
+                            : l10n.gymMembershipActive,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                          color: expired
+                              ? colors.error
+                              : colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -77,75 +169,6 @@ class MyGymPage extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          GymSectionCard(
-            title: l10n.gymMembershipTitle,
-            subtitle: l10n.gymMembershipDescription,
-            child: controller.loading && membership == null
-                ? GymStatusMessage(label: l10n.gymMembershipLoading, busy: true)
-                : controller.failed && membership == null
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      GymStatusMessage(
-                        label: l10n.gymMembershipLoadError,
-                        warning: true,
-                      ),
-                      const SizedBox(height: AppSpacing.medium),
-                      GymPrimaryButton(
-                        label: l10n.gymMembershipRetry,
-                        onPressed: controller.load,
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: expired
-                            ? colors.errorContainer
-                            : colors.primaryContainer,
-                        foregroundColor: expired
-                            ? colors.onErrorContainer
-                            : colors.onPrimaryContainer,
-                        child: Icon(
-                          expired
-                              ? Icons.event_busy_rounded
-                              : Icons.event_available_rounded,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.medium),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              dateLabel,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              expiresOn == null
-                                  ? l10n.gymMembershipAskGym
-                                  : expired
-                                  ? l10n.gymMembershipExpired
-                                  : l10n.gymMembershipActive,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: expired
-                                        ? colors.error
-                                        : colors.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ],
-      ),
     );
   }
 }

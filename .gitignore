@@ -72,6 +72,7 @@ app.*.map.json
 /lib/firebase_options.dart
 /android/app/google-services.json
 /ios/Runner/GoogleService-Info.plist
+/ios/Runner/GoogleService-Info-Debug.plist
 /macos/Runner/GoogleService-Info.plist
 **/firebase_app_id_file.json
 

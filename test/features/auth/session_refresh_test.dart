@@ -6,6 +6,35 @@ import 'package:gymsas_api_client/gymsas_api_client.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
 
 void main() {
+  test('un cierre pendiente conserva el nuevo login de la misma cuenta', () async {
+    final previous = _session('first');
+    final next = _session('second');
+    final sessions = _MemorySessions(previous);
+    final entered = Completer<void>(), acknowledged = Completer<void>();
+    final controller = SessionController(
+      sessionRepository: sessions,
+      logoutUseCase: LogoutUseCase(sessions, null, (outgoing) async {
+        expect(outgoing, same(previous));
+        entered.complete();
+        await acknowledged.future;
+      }),
+      refreshSessionUseCase: RefreshSessionUseCase(
+        authRepository: _RefreshAuthRepository(), sessionRepository: sessions,
+      ),
+      trace: const NoopApiTrace(),
+    );
+    addTearDown(controller.dispose);
+    controller.authenticated(previous);
+    final logout = controller.logout();
+    await entered.future;
+    await sessions.save(next);
+    controller.authenticated(next);
+    acknowledged.complete();
+    await logout;
+    expect(controller.session, same(next));
+    expect(sessions.value, same(next));
+  });
+
   test('comparte un solo refresh entre solicitudes concurrentes', () async {
     final current = _session('expired-token');
     final sessions = _MemorySessions(current);

@@ -4,16 +4,19 @@ import '../domain/notification_repository.dart';
 import 'notification_codec.dart';
 
 class GraphQlNotificationRemote implements NotificationRemote {
-  GraphQlNotificationRemote(this.client);
+  GraphQlNotificationRemote(this.client, {GraphQlClient? removalClient})
+    : _removalClient = removalClient ?? client;
+  final GraphQlClient _removalClient;
   final GraphQlClient client;
   static const _fields = 'id status updatedAt providerAccepted failureCode';
   Future<Map<String, dynamic>> _call(
     String document,
     Map<String, dynamic> variables,
-    String token,
-  ) async {
+    String token, [
+    GraphQlClient? transport,
+  ]) async {
     try {
-      return await client.execute(
+      return await (transport ?? client).execute(
         document: document,
         variables: variables,
         accessToken: token,
@@ -168,6 +171,7 @@ class GraphQlNotificationRemote implements NotificationRemote {
       'mutation UnregisterPushDevice(\$id: ID!) { unregisterPushDevice(deviceId: \$id) }',
       {'id': id},
       token,
+      _removalClient,
     );
     if (result['unregisterPushDevice'] != true) {
       throw const NotificationException(NotificationErrorCode.invalidResponse);

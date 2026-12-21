@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import 'auth_password_field.dart';
 
 class PasswordConfirmationField extends StatelessWidget {
   const PasswordConfirmationField({
@@ -17,12 +18,8 @@ class PasswordConfirmationField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return TextFormField(
+    return AuthPasswordField(
       enabled: enabled,
-      obscureText: true,
-      autocorrect: false,
-      enableSuggestions: false,
-      autofillHints: const [AutofillHints.newPassword],
       textInputAction: onSubmitted == null
           ? TextInputAction.next
           : TextInputAction.done,

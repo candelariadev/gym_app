@@ -1,11 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/core/connectivity/internet_availability_controller.dart';
 import 'package:gym_app/features/coach/presentation/pages/coach_exercise_library_page.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 
 void main() {
+  testWidgets('avisa sin internet y recupera el catálogo al reconectar', (tester) async {
+    final online = ValueNotifier<bool?>(null);
+    addTearDown(online.dispose);
+    final repository = _CatalogRepository()..unavailable = true;
+    await tester.pumpWidget(InternetAvailabilityScope(
+      availability: online,
+      child: _host(const Locale('es'), repository),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Sin conexión a internet'), findsNothing);
+    online.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Sin conexión a internet'), findsOneWidget);
+    repository.unavailable = false;
+    online.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text('Sin conexión a internet'), findsNothing);
+    expect(find.text('Press de banca'), findsOneWidget);
+    online.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Press de banca'), findsOneWidget);
+    expect(find.text('Sin conexión a internet'), findsOneWidget);
+  });
+
   testWidgets('muestra nombre y taxonomia en español', (tester) async {
     final repository = _CatalogRepository();
     await tester.pumpWidget(_host(const Locale('es'), repository));
@@ -127,6 +152,7 @@ Widget _host(
 }
 
 class _CatalogRepository implements ExerciseCatalogRepository {
+  bool unavailable = false;
   ExerciseCatalogRequest? lastRequest;
   String? updatedExerciseId;
   String? updatedYoutubeUrl;
@@ -134,6 +160,7 @@ class _CatalogRepository implements ExerciseCatalogRepository {
   @override
   Future<ExerciseCatalogPage> getPage(ExerciseCatalogRequest request) async {
     lastRequest = request;
+    if (unavailable) throw const ExerciseCatalogException(ExerciseCatalogErrorCode.network);
     return ExerciseCatalogPage(
       items: const [
         ExerciseCatalogItem(

@@ -7,6 +7,10 @@
 - El directorio web permite crear un acceso con contraseña temporal. Se retiró la acción de restablecer de las filas. La mutación heredada de la API sigue disponible para administradores sobre los perfiles que el servidor permite y rechaza el restablecimiento de clientes del gimnasio.
 - Google en Android y correo verificado en iOS usan un ID token de Firebase. Una identidad nueva completa perfil y rol, y recibe una suscripción `free` al terminar el alta. Las cuentas personales pueden crear rutinas propias para su usuario autenticado. En gimnasios, el entrenador asigna a sus clientes según las relaciones autorizadas.
 
+## Mi gimnasio y perfil del entrenador
+
+En Ajustes, las cuentas vinculadas a un gimnasio pueden consultar su nombre y logo. El cliente también ve su propia mensualidad; el entrenador ve la identidad del gimnasio. Las cuentas individuales de correo o Google conservan sus ajustes personales. El perfil del entrenador asignado muestra su información profesional y omite su plan y estado de cuenta.
+
 ## Vencimiento del contrato de gimnasio
 
 Operaciones registra una fecha de fin para cada contrato nuevo o renovado de

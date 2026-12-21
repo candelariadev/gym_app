@@ -12,7 +12,7 @@ class FirebasePushDevice implements PushDevice {
 
   final FirebaseMessaging? _provided;
   final Future<void> Function()? _initialize;
-  static const _androidNotifications = MethodChannel(
+  static const _notificationsChannel = MethodChannel(
     'gymsas/push_notifications',
   );
 
@@ -70,7 +70,7 @@ class FirebasePushDevice implements PushDevice {
   @override
   Future<void> presentForeground(PushForegroundMessage message) async {
     if (!supported || defaultTargetPlatform != TargetPlatform.android) return;
-    final posted = await _androidNotifications.invokeMethod<bool>('show', {
+    final posted = await _notificationsChannel.invokeMethod<bool>('show', {
       'id': message.notificationId,
       'title': message.title,
       'body': message.body,
@@ -165,20 +165,23 @@ class FirebasePushDevice implements PushDevice {
   @override
   Future<void> deleteToken() async {
     if (!supported) return;
-    final messaging = await _messaging();
     try {
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        await _androidNotifications.invokeMethod<void>('clear');
-      } else {
-        await messaging.setForegroundNotificationPresentationOptions(
-          alert: false,
-          badge: false,
-          sound: false,
-        );
-      }
+      await _notificationsChannel.invokeMethod<void>('clear');
     } finally {
-      await messaging.setAutoInitEnabled(false);
-      await messaging.deleteToken();
+      final messaging = await _messaging();
+      try {
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          await messaging.setForegroundNotificationPresentationOptions(
+            alert: false, badge: false, sound: false,
+          );
+        }
+      } finally {
+        try {
+          await messaging.setAutoInitEnabled(false);
+        } finally {
+          await messaging.deleteToken();
+        }
+      }
     }
   }
 

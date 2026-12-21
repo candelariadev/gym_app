@@ -19,6 +19,10 @@ void main() {
         locale: const Locale('es'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => TenantBrandingScope(
+          branding: TenantBranding.fromJson({'brandName': 'Level Up'}),
+          child: child!,
+        ),
         home: TrainerDashboardPage(
           branding: TenantBranding.defaults,
           session: AuthSession(
@@ -61,6 +65,10 @@ void main() {
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.notifications_outlined), findsNothing);
+    await tester.tap(find.widgetWithText(ListTile, 'Mi gimnasio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Level Up'), findsOneWidget);
+    expect(find.text('Vencimiento de mensualidad'), findsNothing);
     expect(repository.calls, 2);
   });
 }

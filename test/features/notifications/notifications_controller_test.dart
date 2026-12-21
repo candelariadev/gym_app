@@ -59,6 +59,16 @@ Future<void> waitFor(bool Function() condition) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('logout limpia el teléfono incluso antes de leer la preferencia push', () async {
+    final h = Harness()..online();
+    final push = FakePush();
+    final c = NotificationsController(repository: h.repo, account: () => h.account, push: push);
+    addTearDown(() async { c.dispose(); h.repo.dispose(); await push.close(); });
+    await c.beforeLogout();
+    expect(h.remote.removals, 1);
+    expect(push.deletes, 1);
+  });
+
   test(
     'actualiza cuota después de confirmar el envío, no antes de reservar',
     () async {
@@ -91,7 +101,7 @@ void main() {
     },
   );
   test(
-    'no solicita permiso sin acción y registra únicamente tras consentimiento',
+    'solicita permiso al entrar y registra únicamente tras consentimiento',
     () async {
       final h = Harness()..online(), push = FakePush();
       final c = NotificationsController(
@@ -104,11 +114,12 @@ void main() {
         h.repo.dispose();
         await push.close();
       });
+      push.permissionGate = Completer();
       c.start();
-      await c.reloadLocal();
-      expect(push.requests, 0);
+      await waitFor(() => push.requests == 1);
       expect(h.remote.registrations, 0);
-      await c.enablePush();
+      push.permissionGate!.complete(PushPermission.allowed);
+      await waitFor(() => c.pushRegistered);
       expect(push.requests, 1);
       expect(c.pushRegistered, true);
       expect(h.remote.registrations, 1);
@@ -133,8 +144,12 @@ void main() {
         h.repo.dispose();
         await push.close();
       });
-      await c.enablePush();
+      c.start();
+      await waitFor(() => push.requests == 1 && !c.registering);
       expect(c.permission, PushPermission.denied);
+      c.accountChanged();
+      await c.reloadLocal();
+      expect(push.requests, 1);
       expect(c.pushEnabled, false);
       expect(h.remote.registrations, 0);
     },

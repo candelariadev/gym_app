@@ -11,8 +11,6 @@ void main() {
           {
             'name': 'Ana Trainer',
             'email': 'ana@gymsas.test',
-            'plan': 'FREE',
-            'status': 'ACTIVE',
             'profile': {
               'bio': 'Entrenadora de fuerza',
               'certifications': ['NSCA'],
@@ -33,8 +31,7 @@ void main() {
       expect(trainer.name, 'Ana Trainer');
       expect(trainer.email, 'ana@gymsas.test');
       expect(trainer.initials, 'AT');
-      expect(trainer.plan, 'FREE');
-      expect(trainer.status, 'ACTIVE');
+      expect(client.document, isNot(contains(RegExp(r'\b(plan|status)\b'))));
       expect(trainer.bio, 'Entrenadora de fuerza');
       expect(trainer.certifications, ['NSCA']);
       expect(trainer.experience, 3);
@@ -47,8 +44,6 @@ void main() {
         {
           'name': 'Sin Email',
           'email': null,
-          'plan': 'FREE',
-          'status': 'ACTIVE',
           'profile': {
             'bio': 'Entrenador',
             'certifications': <String>[],

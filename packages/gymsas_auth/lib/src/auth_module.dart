@@ -16,6 +16,7 @@ import 'infrastructure/mappers/jwt_claims_mapper.dart';
 import 'infrastructure/repositories/auth_repository_impl.dart';
 import 'infrastructure/repositories/federated_auth_repository_impl.dart';
 import 'infrastructure/repositories/secure_session_repository.dart';
+import 'infrastructure/repositories/pending_session_revocations.dart';
 
 class AuthModule {
   AuthModule._({
@@ -24,6 +25,7 @@ class AuthModule {
     required this.changeMyPassword,
     required this.requestAccountDeletion,
     required this.logoutUseCase,
+    required this.retryPendingLogouts,
     required this.refreshSessionUseCase,
     required this.sessionRepository,
     this.signInWithGoogleUseCase,
@@ -36,6 +38,7 @@ class AuthModule {
     required String graphQlEndpoint,
     ExternalIdentityProvider? externalIdentityProvider,
     EmailPasswordIdentityProvider? emailIdentityProvider,
+    Future<String> Function()? logoutInstallationId,
     ApiTrace trace = const DeveloperApiTrace(),
   }) {
     final graphQlClient = HttpGraphQlClient(
@@ -46,6 +49,12 @@ class AuthModule {
       aOptions: AndroidOptions(encryptedSharedPreferences: true),
     );
     const sessionRepository = SecureSessionRepository(storage);
+    final revocations = PendingSessionRevocations(
+      storage,
+      graphQlClient,
+      graphQlEndpoint,
+      installationId: logoutInstallationId,
+    );
     final dataSource = AuthGraphQlDataSource(graphQlClient);
     final authRepository = AuthRepositoryImpl(
       dataSource: dataSource,
@@ -70,7 +79,12 @@ class AuthModule {
           authRepository.completeRequiredPasswordChange,
       changeMyPassword: authRepository.changeMyPassword,
       requestAccountDeletion: dataSource.requestAccountDeletion,
-      logoutUseCase: LogoutUseCase(sessionRepository, firebaseSession),
+      logoutUseCase: LogoutUseCase(
+        sessionRepository,
+        firebaseSession,
+        revocations.revoke,
+      ),
+      retryPendingLogouts: revocations.retry,
       refreshSessionUseCase: RefreshSessionUseCase(
         authRepository: authRepository,
         sessionRepository: sessionRepository,
@@ -106,6 +120,7 @@ class AuthModule {
   final Future<bool> Function(String, String, String) changeMyPassword;
   final Future<String> Function(String) requestAccountDeletion;
   final LogoutUseCase logoutUseCase;
+  final Future<void> Function() retryPendingLogouts;
   final RefreshSessionUseCase refreshSessionUseCase;
   final SessionRepository sessionRepository;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;

@@ -5,6 +5,7 @@ import 'package:gymsas_design_system/gymsas_design_system.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../controllers/federated_auth_controller.dart';
 import '../localization/auth_localizations.dart';
+import '../widgets/auth_password_field.dart';
 import '../widgets/password_confirmation_field.dart';
 
 class IndividualOnboardingPage extends StatefulWidget {
@@ -150,6 +151,7 @@ class _IndividualOnboardingPageState extends State<IndividualOnboardingPage> {
                   constraints: const BoxConstraints(maxWidth: 520),
                   child: Form(
                     key: _form,
+                    autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -180,9 +182,9 @@ class _IndividualOnboardingPageState extends State<IndividualOnboardingPage> {
                           ),
                           validator: _required,
                         ),
-                        TextFormField(
+                        AuthPasswordField(
                           controller: _password,
-                          obscureText: true,
+                          enabled: !widget.controller.isLoading,
                           textInputAction: TextInputAction.next,
                           decoration: InputDecoration(
                             labelText: l10n.onboardingBackupPasswordLabel,

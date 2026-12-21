@@ -20,7 +20,8 @@ BLOCKED_NAMES = {
     ".DS_Store", ".npmrc", ".pypirc", ".netrc",
     "credentials.json", "application_default_credentials.json",
     "google-services.json", "GoogleService-Info.plist", "firebase_options.dart",
-    "firebase_app_id_file.json", "key.properties", "local.properties",
+    "GoogleService-Info-Debug.plist", "firebase_app_id_file.json",
+    "key.properties", "local.properties",
 }
 BLOCKED_PATTERNS = (
     "*.pem", "*.key", "*.p8", "*.p12", "*.pfx", "*.jks", "*.keystore",

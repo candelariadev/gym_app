@@ -26,6 +26,19 @@ class Client implements GraphQlClient {
 
 void main() {
   test(
+    'la baja usa el token de salida aunque el cliente autenticado esté bloqueado',
+    () async {
+      final normal = Client();
+      final removal = Client()..result = {'unregisterPushDevice': true};
+      final remote = GraphQlNotificationRemote(normal, removalClient: removal);
+      await remote.unregisterDevice('iphone', 'outgoing-session');
+      expect(normal.document, isNull);
+      expect(removal.token, 'outgoing-session');
+      expect(removal.variables, {'id': 'iphone'});
+    },
+  );
+
+  test(
     'registro y baja requieren ACK verdadero, no sólo HTTP exitoso',
     () async {
       final c = Client(), remote = GraphQlNotificationRemote(Client());

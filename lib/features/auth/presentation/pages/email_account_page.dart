@@ -5,6 +5,7 @@ import 'package:gymsas_design_system/gymsas_design_system.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../controllers/federated_auth_controller.dart';
 import '../localization/auth_localizations.dart';
+import '../widgets/auth_password_field.dart';
 import '../widgets/password_confirmation_field.dart';
 
 class EmailAccountPage extends StatefulWidget {
@@ -163,6 +164,8 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
                       onDisposeAction: AutofillContextAction.cancel,
                       child: Form(
                         key: _form,
+                        autovalidateMode:
+                            AutovalidateMode.onUserInteractionIfError,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -185,20 +188,16 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
                                   : l10n.emailAccountInvalidAddress,
                             ),
                             const SizedBox(height: AppSpacing.medium),
-                            TextFormField(
+                            AuthPasswordField(
+                              key: ValueKey(_createAccount),
                               controller: _password,
                               enabled: !busy,
-                              obscureText: true,
                               textInputAction: _createAccount
                                   ? TextInputAction.next
                                   : TextInputAction.done,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              autofillHints: [
-                                _createAccount
-                                    ? AutofillHints.newPassword
-                                    : AutofillHints.password,
-                              ],
+                              autofillHint: _createAccount
+                                  ? AutofillHints.newPassword
+                                  : AutofillHints.password,
                               onFieldSubmitted: _createAccount
                                   ? null
                                   : (_) => _submit(),

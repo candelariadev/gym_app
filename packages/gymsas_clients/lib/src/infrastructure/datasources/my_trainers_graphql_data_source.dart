@@ -10,8 +10,6 @@ class MyTrainersGraphQlDataSource {
       myTrainers {
         name
         email
-        plan
-        status
         profile {
           bio
           certifications

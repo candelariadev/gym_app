@@ -33,6 +33,21 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
   late final ExerciseCatalogController _controller;
   final TextEditingController _searchController = TextEditingController();
   final Map<String, ExerciseCatalogItem> _selectedExercises = {};
+  bool? _online;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final online = InternetAvailabilityScope.statusOf(context);
+    final reconnected = _online == false && online == true;
+    _online = online;
+    if (reconnected &&
+        (_controller.isLoading ||
+         _controller.errorCode == ExerciseCatalogErrorCode.network ||
+         _controller.errorCode == ExerciseCatalogErrorCode.timeout)) {
+      _controller.retry();
+    }
+  }
 
   @override
   void initState() {
@@ -143,6 +158,23 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
                 ],
               ),
             ),
+            if (_online == false)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.medium,
+                  vertical: 4,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      l10n.noInternetLabel,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                ),
+              ),
             Expanded(child: _buildContent(context)),
           ],
         ),

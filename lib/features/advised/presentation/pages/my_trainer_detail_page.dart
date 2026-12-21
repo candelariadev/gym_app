@@ -37,25 +37,9 @@ class MyTrainerDetailPage extends StatelessWidget {
             const SizedBox(height: AppSpacing.medium),
             GymSectionCard(
               title: l10n.trainerSummaryDetailsTitle,
-              child: Column(
-                children: [
-                  GymLabelValue(
-                    label: l10n.trainerSummaryPlanLabel,
-                    value: trainer.plan,
-                  ),
-                  const SizedBox(height: AppSpacing.small),
-                  GymLabelValue(
-                    label: l10n.trainerSummaryStatusLabel,
-                    value: trainer.status,
-                  ),
-                  const SizedBox(height: AppSpacing.small),
-                  GymLabelValue(
-                    label: l10n.trainerSummaryExperienceLabel,
-                    value: l10n.trainerSummaryExperienceYears(
-                      trainer.experience,
-                    ),
-                  ),
-                ],
+              child: GymLabelValue(
+                label: l10n.trainerSummaryExperienceLabel,
+                value: l10n.trainerSummaryExperienceYears(trainer.experience),
               ),
             ),
             const SizedBox(height: AppSpacing.medium),

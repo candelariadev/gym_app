@@ -6,8 +6,37 @@ import 'package:gymsas_firebase_messaging/gymsas_firebase_messaging.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart'
     hide RemoteNotification;
 
+class _LogoutMessaging extends Fake implements FirebaseMessaging {
+  final calls = <String>[];
+  @override
+  Future<void> setForegroundNotificationPresentationOptions({bool alert = false, bool badge = false, bool sound = false}) async {
+    calls.add('foreground:$alert/$badge/$sound');
+  }
+  @override
+  Future<void> setAutoInitEnabled(bool enabled) async => calls.add('auto:$enabled');
+  @override
+  Future<void> deleteToken() async => calls.add('delete');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('iOS limpia el centro de notificaciones aunque Firebase falle', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('gymsas/push_notifications');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async { calls.add(call.method); });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final push = FirebasePushDevice(initialize: () async { throw StateError('offline'); });
+    await expectLater(push.deleteToken(), throwsStateError);
+    expect(calls, ['clear']);
+    final sdk = _LogoutMessaging();
+    await FirebasePushDevice(messaging: sdk).deleteToken();
+    expect(calls, ['clear','clear']);
+    expect(sdk.calls, ['foreground:false/false/false', 'auto:false', 'delete']);
+  });
+
 
   test(
     'convierte sólo referencias mínimas y seguras, sin filtrar el SDK al dominio',

@@ -13,7 +13,8 @@ abstract interface class NotificationsRepository {
   Future<NotificationQuota> refreshQuota();
   Future<void> synchronize();
   Future<void> setPushEnabled(bool value);
-  Future<bool> pushEnabled();
+  /// Null until this account has made a choice on this installation.
+  Future<bool?> pushEnabled();
   Future<void> deferDeviceRemoval();
   Future<bool> deviceRemovalPending();
   Future<void> flushDeviceRemoval();

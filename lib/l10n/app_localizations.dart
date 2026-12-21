@@ -824,6 +824,12 @@ abstract class AppLocalizations {
   /// **'{count} cambios guardados en este dispositivo, pendientes de sincronizar.'**
   String offlinePending(int count);
 
+  /// No description provided for @noInternetLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión a internet'**
+  String get noInternetLabel;
+
   /// No description provided for @offlineDisconnected.
   ///
   /// In es, this message translates to:

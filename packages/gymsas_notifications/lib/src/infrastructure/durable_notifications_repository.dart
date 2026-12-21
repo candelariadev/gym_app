@@ -493,10 +493,10 @@ class DurableNotificationsRepository implements NotificationsRepository {
   }
 
   @override
-  Future<bool> pushEnabled() async {
+  Future<bool?> pushEnabled() async {
     final a = account();
-    if (a == null) return false;
-    return (await _read(a, _epoch))['pushEnabled'] == true;
+    if (a == null) return null;
+    return (await _read(a, _epoch))['pushEnabled'] as bool?;
   }
 
   @override

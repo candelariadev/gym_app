@@ -10,8 +10,6 @@ class MyTrainerDto {
 
   String get name => _requiredString(_json['name']);
   String get email => _optionalString(_json['email']) ?? '';
-  String get plan => _requiredString(_json['plan']);
-  String get status => _requiredString(_json['status']);
 
   Map<String, dynamic> get _profile {
     final raw = _json['profile'];
@@ -44,8 +42,6 @@ class MyTrainerDto {
   AdvisedTrainer toDomain() => AdvisedTrainer(
     name: name,
     email: email,
-    plan: plan,
-    status: status,
     bio: bio,
     certifications: certifications,
     experience: experience,

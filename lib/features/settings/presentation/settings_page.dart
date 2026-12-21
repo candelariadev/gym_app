@@ -9,22 +9,22 @@ class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
     required this.onLogout,
-    this.username,
-    this.displayName,
+    this.nickname,
     this.roleLabel,
     this.plan,
     this.onOpenPlans,
+    this.onOpenGym,
     this.onRequestAccountDeletion,
     this.onOpenPushPreferences,
     this.onOpenPasswordChange,
   });
 
   final VoidCallback onLogout;
-  final String? username;
-  final String? displayName;
+  final String? nickname;
   final String? roleLabel;
   final String? plan;
   final VoidCallback? onOpenPlans;
+  final VoidCallback? onOpenGym;
   final Future<String> Function()? onRequestAccountDeletion;
   final VoidCallback? onOpenPushPreferences;
   final VoidCallback? onOpenPasswordChange;
@@ -33,13 +33,15 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final appearance = AppearanceScope.maybeOf(context);
+    final name = nickname?.trim();
+    final hasName = name != null && name.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTabLabel)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.medium),
           children: [
-            if (username case final user?)
+            if (hasName || roleLabel != null)
               GymSurface(
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -50,24 +52,15 @@ class SettingsPage extends StatelessWidget {
                     foregroundColor: Theme.of(
                       context,
                     ).colorScheme.onPrimaryContainer,
-                    child: Text(
-                      (displayName ?? user).characters
-                          .take(1)
-                          .toString()
-                          .toUpperCase(),
-                    ),
+                    child: hasName
+                        ? Text(name.characters.first.toUpperCase())
+                        : const Icon(Icons.person_outline),
                   ),
                   title: Text(
-                    displayName ?? l10n.accountUsername,
+                    hasName ? name : roleLabel!,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (roleLabel != null) Text(roleLabel!),
-                      if (user != displayName) SelectableText(user),
-                    ],
-                  ),
+                  subtitle: hasName && roleLabel != null ? Text(roleLabel!) : null,
                 ),
               ),
             const SizedBox(height: AppSpacing.medium),
@@ -75,6 +68,13 @@ class SettingsPage extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
+                  if (onOpenGym != null)
+                    ListTile(
+                      leading: const Icon(Icons.storefront_outlined),
+                      title: Text(l10n.myGymTabLabel),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: onOpenGym,
+                    ),
                   if (onOpenPlans != null || plan?.isNotEmpty == true)
                     ListTile(
                       leading: const Icon(Icons.workspace_premium_outlined),

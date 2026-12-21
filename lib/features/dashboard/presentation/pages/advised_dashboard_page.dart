@@ -101,6 +101,9 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
     super.dispose();
   }
 
+  void _openGym() =>
+      MyGymPage.open(context, membership: widget.gymMembershipController);
+
   void _refreshView() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
@@ -111,9 +114,7 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final completion = widget.myWorkoutsController.latestRecordedSetCompletion;
-    final hasGym =
-        !widget.session.isIndividualAccount &&
-        widget.gymMembershipController != null;
+    final hasGym = !widget.session.isIndividualAccount;
     final membership = hasGym
         ? widget.gymMembershipController?.membership
         : null;
@@ -135,7 +136,9 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         fallbackLogo: const AssetImage('web/icons/Icon-192.png'),
         dashboardHeroUrl: widget.branding.assets.dashboardHeroUrl,
         logoutTooltip: l10n.logoutTooltip,
-        greeting: l10n.greeting(widget.session.displayName),
+        greeting: widget.session.nickname?.trim().isNotEmpty == true
+              ? l10n.greeting(widget.session.nickname!.trim())
+              : l10n.homeTabLabel,
         roleLabel: l10n.roleLabel(widget.session.role),
         headline:
             '${DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag()).format(now)} · ${l10n.advisedHeadline}',
@@ -155,13 +158,13 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
                 expiresOn: membership.expiresOn!,
                 days: membership.daysUntilExpirationAt(now)!,
                 brandName: widget.branding.brandName,
-                onOpenGym: () => setState(() => _selectedTab = 2),
+                onOpenGym: _openGym,
               )
             : null,
         accountActions: [
           if (hasGym)
             TextButton.icon(
-              onPressed: () => setState(() => _selectedTab = 2),
+              onPressed: _openGym,
               icon: const Icon(Icons.storefront_outlined),
               label: Text(l10n.myGymTabLabel),
             ),
@@ -272,27 +275,12 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         wallpaperAccess: widget.wallpaperAccess,
         onLogout: widget.onLogout,
       ),
-      if (hasGym)
-        Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.myGymTabLabel),
-            leading: BackButton(
-              onPressed: () => setState(() => _selectedTab = 0),
-            ),
-          ),
-          body: SafeArea(
-            child: MyGymPage(
-              branding: widget.branding,
-              controller: widget.gymMembershipController!,
-            ),
-          ),
-        ),
       SettingsPage(
-        username: widget.session.user,
         roleLabel: l10n.roleLabel(widget.session.role),
-        plan: widget.session.plan,
+        plan: widget.session.isIndividualAccount ? widget.session.plan : null,
+        onOpenGym: hasGym ? _openGym : null,
         onOpenPlans: widget.onOpenPlans,
-        displayName: widget.session.displayName,
+        nickname: widget.session.nickname,
         onRequestAccountDeletion: widget.onRequestAccountDeletion,
         onLogout: widget.onLogout,
         onOpenPushPreferences: widget.onOpenPushPreferences,
