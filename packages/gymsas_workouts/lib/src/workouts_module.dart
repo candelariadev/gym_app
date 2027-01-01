@@ -4,6 +4,9 @@ import 'infrastructure/offline/offline_workout_repository.dart';
 import 'domain/ports/workout_repository.dart';
 import 'domain/entities/training_method.dart';
 import 'infrastructure/repositories/training_method_catalog.dart';
+import 'infrastructure/repositories/routine_calculations.dart';
+import 'infrastructure/repositories/training_tour.dart';
+import 'infrastructure/repositories/body_measurements.dart';
 import 'domain/ports/workout_wallpaper_access.dart';
 import 'infrastructure/repositories/workout_wallpaper_repository.dart';
 import 'application/get_workout_progress.dart';
@@ -26,6 +29,9 @@ class WorkoutsModule {
     required this.assignWorkout,
     required this.manageWorkouts,
     required this.loadTrainingMethods,
+    required this.routineCalculations,
+    required this.loadTrainingTour,
+    required this.bodyMeasurements,
     required this.saveTrainingMethod,
     required this.trainingMethodsAccountChanged,
     required this.wallpaperAccess,
@@ -86,6 +92,9 @@ class WorkoutsModule {
     );
     return WorkoutsModule._(
       loadTrainingMethods: catalog.load,
+      bodyMeasurements: GraphQlBodyMeasurements(client, accessTokenProvider),
+      loadTrainingTour: TrainingTourCatalog(client, accessTokenProvider).load,
+      routineCalculations: RoutineCalculations(client, accessTokenProvider),
       saveTrainingMethod: catalog.save,
       trainingMethodsAccountChanged: catalog.accountChanged,
       assignWorkout: AssignWorkoutUseCase(repository),
@@ -118,6 +127,9 @@ class WorkoutsModule {
   final AssignWorkoutUseCase assignWorkout;
   final WorkoutManagementPort manageWorkouts;
   final LoadTrainingMethods loadTrainingMethods;
+  final RoutineCalculations routineCalculations;
+  final LoadTrainingTour loadTrainingTour;
+  final BodyMeasurements bodyMeasurements;
   final SaveTrainingMethod saveTrainingMethod;
   final void Function() trainingMethodsAccountChanged;
   final WorkoutWallpaperAccess wallpaperAccess;

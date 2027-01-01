@@ -9,6 +9,298 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get bodySummaryWeight => 'Peso corporal';
+
+  @override
+  String get bodySummaryTab => 'Resumen';
+
+  @override
+  String get bodyMetricsTab => 'Métricas';
+
+  @override
+  String get bodyMonthChange => 'Cambio del mes';
+
+  @override
+  String get bodyFirstRecord =>
+      'Primera medición del mes. Con otra podrás comparar el cambio.';
+
+  @override
+  String get bodyFatShort => 'Grasa estimada';
+
+  @override
+  String bodyPoints(String value) {
+    return '$value p. p.';
+  }
+
+  @override
+  String get bodyRecords => 'Registros del mes';
+
+  @override
+  String get bodyOpenMetrics => 'Ir a Métricas';
+
+  @override
+  String bodyComparisonDates(String start, String end) {
+    return 'Del $start al $end';
+  }
+
+  @override
+  String get bodyRecorded => 'Medición registrada';
+
+  @override
+  String get bodyTitle => 'Mediciones corporales';
+
+  @override
+  String get bodyDescription => 'Peso, pliegues y evolución por fecha';
+
+  @override
+  String get bodyLoadError =>
+      'No se pudo consultar el calendario de tu cuenta.';
+
+  @override
+  String get bodyEmptyDay => 'Aún no hay una medición para este día.';
+
+  @override
+  String get bodyEmptyMonth => 'Aún no hay mediciones este mes.';
+
+  @override
+  String get bodyNoEstimate => 'Sin estimación de grasa';
+
+  @override
+  String get bodyOutside =>
+      'Medidas guardadas. Fuera del rango de estimación del método.';
+
+  @override
+  String bodyEstimated(String value) {
+    return 'Grasa corporal estimada · $value %';
+  }
+
+  @override
+  String get bodyMethodNote =>
+      'Jackson–Pollock de tres pliegues y conversión de Siri. Estimación para hombres de 18–61 años o mujeres de 18–55, con suma de hasta 120 mm.';
+
+  @override
+  String bodySite(String site) {
+    String _temp0 = intl.Intl.selectLogic(site, {
+      'CHEST': 'Pectoral',
+      'ABDOMEN': 'Abdominal',
+      'THIGH': 'Muslo anterior',
+      'TRICEPS': 'Tríceps',
+      'SUPRAILIAC': 'Suprailíaco',
+      'GLUTEAL': 'Glúteo',
+      'FLANK': 'Flanco',
+      'ADDUCTOR': 'Aductor',
+      'other': 'Pliegue',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyAdd => 'Registrar medición';
+
+  @override
+  String get bodyEdit => 'Editar medición';
+
+  @override
+  String get bodySave => 'Guardar medición';
+
+  @override
+  String get bodyWeight => 'Peso (kg)';
+
+  @override
+  String get bodyAge => 'Edad el día de la medición (años)';
+
+  @override
+  String get bodyProtocol => 'Método de registro';
+
+  @override
+  String bodyProtocolName(String protocol) {
+    String _temp0 = intl.Intl.selectLogic(protocol, {
+      'JP3_MEN': 'Tres pliegues · hombres',
+      'JP3_WOMEN': 'Tres pliegues · mujeres',
+      'other': 'Solo registro',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyOptional => 'Otros pliegues (opcional)';
+
+  @override
+  String bodyInvalid(int max) {
+    return 'Introduce un valor mayor que cero y hasta $max.';
+  }
+
+  @override
+  String get bodyConflict =>
+      'Esta medición cambió en otro dispositivo. Vuelve a cargarla para editar la versión actual.';
+
+  @override
+  String get bodyReload => 'Cargar versión actual';
+
+  @override
+  String get bodyMonthlyLimitReached =>
+      'Se alcanzó el límite de mediciones para ese mes. Puedes editar un registro existente.';
+
+  @override
+  String get bodyRetryAccess => 'Reintentar acceso a mediciones';
+
+  @override
+  String get bodySaveError =>
+      'No se pudo guardar. Revisa la conexión y vuelve a intentarlo.';
+
+  @override
+  String get trainingTourTitle => 'Guía de la rutina';
+
+  @override
+  String tourStep(int current, int total) {
+    return 'Paso $current de $total';
+  }
+
+  @override
+  String tourPrescription(int sets, String reps) {
+    return '$sets series · $reps reps';
+  }
+
+  @override
+  String get tourYourRoutine => 'En tu rutina';
+
+  @override
+  String get tourPrevious => 'Anterior';
+
+  @override
+  String get tourNext => 'Siguiente';
+
+  @override
+  String get tourFinish => 'Volver a la rutina';
+
+  @override
+  String get tourEmpty => 'La guía todavía no está disponible.';
+
+  @override
+  String get tourLoadError =>
+      'No se pudo cargar la guía. Puedes volver a tu rutina o reintentar.';
+
+  @override
+  String get routineCalcReference => '1RM de referencia';
+
+  @override
+  String get routineCalcVolume => 'Volumen semanal';
+
+  @override
+  String get routineCalcVolumeHint =>
+      'Series equivalentes por músculo, con una sesión por cada día programado.';
+
+  @override
+  String routineCalcUnknown(int count) {
+    return '$count series sin coeficiente quedan fuera del desglose.';
+  }
+
+  @override
+  String get routineCalcLoadError =>
+      'No se pudo cargar. Comprueba la conexión y vuelve a intentarlo.';
+
+  @override
+  String get routineCalcRetry => 'Reintentar';
+
+  @override
+  String routineCalcMuscle(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'quads': 'Cuádriceps',
+      'hamstrings': 'Isquiotibiales',
+      'glutes': 'Glúteos',
+      'chest': 'Pecho',
+      'shoulders': 'Hombros',
+      'back': 'Espalda',
+      'rearDelts': 'Deltoides posteriores',
+      'traps': 'Trapecios',
+      'biceps': 'Bíceps',
+      'triceps': 'Tríceps',
+      'calves': 'Gemelos',
+      'abs': 'Abdomen',
+      'forearms': 'Antebrazos',
+      'adductors': 'Aductores',
+      'abductors': 'Abductores',
+      'neck': 'Cuello',
+      'other': 'Otro grupo',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get routineMusclesSubtitle =>
+      'Series por semana según el músculo principal';
+
+  @override
+  String get routineMusclesFront => 'Cuerpo de frente';
+
+  @override
+  String get routineMusclesBack => 'Cuerpo de espalda';
+
+  @override
+  String get routineMusclesLoading => 'Cargando los músculos de la rutina…';
+
+  @override
+  String get routineMusclesUnavailable =>
+      'No se pudieron cargar los músculos de esta rutina. Comprueba la conexión y vuelve a intentarlo.';
+
+  @override
+  String get routineMusclesUnclassified =>
+      'El catálogo no indica qué músculos trabajan estos ejercicios.';
+
+  @override
+  String routineMusclesPartial(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count ejercicios no aparecen aquí porque falta su músculo principal.',
+      one: '1 ejercicio no aparece aquí porque falta su músculo principal.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String routineMuscleSets(String muscle, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count series',
+      one: '1 serie',
+    );
+    return '$muscle: $_temp0';
+  }
+
+  @override
+  String routineMusclesRange(int min, int max) {
+    return '$min–$max series';
+  }
+
+  @override
+  String routineMusclesRangeFrom(int min) {
+    return '$min o más series';
+  }
+
+  @override
+  String get routineCalcLoad => 'Calcular cargas';
+
+  @override
+  String get routineCalcPercent => 'Porcentaje inicial del 1RM';
+
+  @override
+  String get routineCalcStep => 'Cambio por serie (puntos porcentuales)';
+
+  @override
+  String get routineCalcHint =>
+      'Usa 0 para repetir la carga o un valor negativo para reducirla.';
+
+  @override
+  String get routineCalcRange =>
+      'Revisa la referencia y los porcentajes de las series.';
+
+  @override
+  String get routineCalcSubmit => 'Calcular';
+
+  @override
   String get exercisePeriodRecords => 'Récords por ejercicio del periodo';
 
   @override
@@ -1454,6 +1746,119 @@ class AppLocalizationsEs extends AppLocalizations {
   String get usePreviousSet => 'Usar valores anteriores';
 
   @override
+  String sessionElapsedValue(String time) {
+    return '$time de sesión';
+  }
+
+  @override
+  String sessionSetsValue(int completed, int total) {
+    return '$completed de $total series';
+  }
+
+  @override
+  String get finishWorkoutShortAction => 'Finalizar';
+
+  @override
+  String get weightUnitShort => 'kg';
+
+  @override
+  String get repsUnitShort => 'reps';
+
+  @override
+  String setLoadValue(String weight, int reps) {
+    return '$weight kg × $reps';
+  }
+
+  @override
+  String finishSetAction(int number) {
+    return 'Terminé la serie $number';
+  }
+
+  @override
+  String startSetAction(int number) {
+    return 'Empezar serie $number';
+  }
+
+  @override
+  String restUpcoming(String time) {
+    return 'Al terminar empieza un descanso de $time';
+  }
+
+  @override
+  String restNextSet(int number) {
+    return 'Sigue la serie $number';
+  }
+
+  @override
+  String restGoToSet(int number) {
+    return 'A la serie $number';
+  }
+
+  @override
+  String restEndedAgo(String time) {
+    return 'El descanso terminó hace $time';
+  }
+
+  @override
+  String get restLessLabel => '−15 s';
+
+  @override
+  String get restMoreLabel => '+15 s';
+
+  @override
+  String get restLessSemantics => 'Quitar 15 segundos de descanso';
+
+  @override
+  String get restMoreSemantics => 'Añadir 15 segundos de descanso';
+
+  @override
+  String get skipRestShortLabel => 'Saltar';
+
+  @override
+  String restRemainingSemantics(String time) {
+    return 'Quedan $time de descanso';
+  }
+
+  @override
+  String get restAlertMute => 'Silenciar el aviso del descanso';
+
+  @override
+  String get restAlertUnmute => 'Activar el aviso del descanso';
+
+  @override
+  String get restAlertTitle => 'Se acabó el descanso';
+
+  @override
+  String restAlertBody(int number, String exercise) {
+    return 'Te toca la serie $number de $exercise';
+  }
+
+  @override
+  String get restAlertDelayedMessage =>
+      'Con el teléfono bloqueado, el aviso puede llegar tarde.';
+
+  @override
+  String get restAlertDelayedAction => 'Permitir alarmas';
+
+  @override
+  String get restAlertBlockedMessage =>
+      'Con el teléfono bloqueado no recibirás el aviso. Activa las notificaciones.';
+
+  @override
+  String get restAlertBlockedAction => 'Ajustes';
+
+  @override
+  String get upcomingExercisesLabel => 'Después';
+
+  @override
+  String get finishedExercisesLabel => 'Terminados';
+
+  @override
+  String previousSetLabel(String value) {
+    return 'Anterior: $value';
+  }
+
+  @override
   String get sessionDurationLabel => 'Tiempo de sesión';
 
   @override
@@ -2260,6 +2665,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get workoutWallpaperDownload => 'Descargar imagen';
 
   @override
+  String get workoutWallpaperFull => 'Completa';
+
+  @override
+  String get workoutWallpaperCompact => 'Sin ejercicios';
+
+  @override
   String get workoutWallpaperSaved => 'Imagen guardada.';
 
   @override
@@ -2681,4 +3092,126 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get seriesPumpInvalid => 'Elige un nivel entre 1 y 10.';
+
+  @override
+  String get productsTitle => 'Productos';
+
+  @override
+  String productsActionDescription(String brandName) {
+    return 'Mira lo que vende $brandName';
+  }
+
+  @override
+  String get productsSearchHint => 'Buscar';
+
+  @override
+  String get productsFilters => 'Filtros';
+
+  @override
+  String get productsAll => 'Todo';
+
+  @override
+  String productsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count productos',
+      one: '1 producto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsCategory => 'Categoría';
+
+  @override
+  String get productsType => 'Tipo';
+
+  @override
+  String get productsMaxPrice => 'Precio máximo';
+
+  @override
+  String get productsNoLimit => 'Sin límite';
+
+  @override
+  String productsUpTo(String price) {
+    return 'Hasta $price';
+  }
+
+  @override
+  String get productsSort => 'Ordenar';
+
+  @override
+  String get productsSortRecent => 'Recientes';
+
+  @override
+  String get productsSortLowest => 'Menor precio';
+
+  @override
+  String get productsSortHighest => 'Mayor precio';
+
+  @override
+  String get productsClear => 'Borrar';
+
+  @override
+  String productsShow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ver $count productos',
+      one: 'Ver 1 producto',
+      zero: 'Sin resultados',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsShowAny => 'Ver productos';
+
+  @override
+  String get productsEmptyTitle => 'Ningún producto coincide';
+
+  @override
+  String get productsEmptyDescription =>
+      'Prueba con otra palabra o quita los filtros.';
+
+  @override
+  String get productsRemoveFilters => 'Quitar filtros';
+
+  @override
+  String productsRemoveFilter(String filter) {
+    return 'Quitar filtro: $filter';
+  }
+
+  @override
+  String productsAskAtDesk(String brandName) {
+    return 'Pregunta por él en la recepción de $brandName.';
+  }
+
+  @override
+  String get productsLoadError =>
+      'No se pudieron cargar los productos. Revisa tu conexión.';
+
+  @override
+  String get productsRetry => 'Reintentar';
+
+  @override
+  String bodyFoldValue(String site, String value) {
+    return '$site · $value mm';
+  }
+
+  @override
+  String bodyRecordSummary(String weight, String estimate) {
+    return '$weight kg · $estimate';
+  }
+
+  @override
+  String productPriceMxn(String price) {
+    return '$price MXN';
+  }
+
+  @override
+  String bodyWeightValue(String weight) {
+    return '$weight kg';
+  }
 }

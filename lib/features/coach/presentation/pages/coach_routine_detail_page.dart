@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../workout/application/workout_exercise_metadata_resolver.dart';
+import '../../../workout/domain/workout_exercise_metadata.dart';
 import '../../../workout/presentation/widgets/training_method_caption.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_exercises/gymsas_exercises.dart'
+    show GetExercisesUseCase;
 import 'package:gymsas_workouts/gymsas_workouts.dart'
     show WorkoutManagementPort, WorkoutSetTarget;
 
@@ -20,17 +24,53 @@ class CoachRoutineDetailArgs {
   final String clientName;
 }
 
-class CoachRoutineDetailPage extends StatelessWidget {
+class CoachRoutineDetailPage extends StatefulWidget {
   const CoachRoutineDetailPage({
     super.key,
     this.manageWorkouts,
     this.trainerUserId,
+    this.getExercisesUseCase,
   });
 
   final WorkoutManagementPort? manageWorkouts;
   final String? trainerUserId;
+  final GetExercisesUseCase? getExercisesUseCase;
 
   static const routeName = '/coach/routine-detail';
+
+  @override
+  State<CoachRoutineDetailPage> createState() => _CoachRoutineDetailPageState();
+}
+
+class _CoachRoutineDetailPageState extends State<CoachRoutineDetailPage> {
+  Map<String, WorkoutExerciseMetadata> _exercises = const {};
+  AssignedWorkout? _requested;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is CoachRoutineDetailArgs &&
+        !identical(args.workout, _requested)) {
+      _requested = args.workout;
+      _loadExercises(args.workout);
+    }
+  }
+
+  Future<void> _loadExercises(AssignedWorkout workout) async {
+    final getExercises = widget.getExercisesUseCase;
+    if (getExercises == null) return;
+    final exercises =
+        await WorkoutExerciseMetadataResolver(
+          getExercisesUseCase: getExercises,
+        ).resolve({
+          for (final day in workout.days)
+            for (final exercise in day.exercises) exercise.exerciseId,
+        });
+    if (mounted && identical(workout, _requested)) {
+      setState(() => _exercises = exercises);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,12 +88,12 @@ class CoachRoutineDetailPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.routineDetailTitle),
         actions: [
-          if (manageWorkouts != null &&
-              trainerUserId != null &&
-              workout.callerId == trainerUserId)
+          if (widget.manageWorkouts != null &&
+              widget.trainerUserId != null &&
+              workout.callerId == widget.trainerUserId)
             RoutineManagementActions(
               workout: managedAssignedWorkout(workout),
-              management: manageWorkouts!,
+              management: widget.manageWorkouts!,
               onChanged: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -88,6 +128,7 @@ class CoachRoutineDetailPage extends StatelessWidget {
               _RoutineDay(
                 day: workout.days[dayIndex],
                 initiallyExpanded: dayIndex == 0,
+                exercises: _exercises,
               ),
             ],
           ],
@@ -187,10 +228,15 @@ class _RoutineHeader extends StatelessWidget {
 }
 
 class _RoutineDay extends StatelessWidget {
-  const _RoutineDay({required this.day, required this.initiallyExpanded});
+  const _RoutineDay({
+    required this.day,
+    required this.initiallyExpanded,
+    required this.exercises,
+  });
 
   final WorkoutDayPlan day;
   final bool initiallyExpanded;
+  final Map<String, WorkoutExerciseMetadata> exercises;
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +249,7 @@ class _RoutineDay extends StatelessWidget {
           .map(
             (entry) => GymWorkoutExerciseTile(
               position: entry.$1 + 1,
-              title: entry.$2.exerciseId,
+              title: exercises.nameFor(entry.$2.exerciseId),
               setsLabel: l10n.setsLabel,
               setsValue: entry.$2.sets?.toString() ?? l10n.metricUnavailable,
               repsLabel: l10n.repsLabel,

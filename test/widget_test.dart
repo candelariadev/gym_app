@@ -1,3 +1,6 @@
+import 'package:gymsas_products/gymsas_products.dart';
+import 'package:gym_app/features/products/application/product_availability_controller.dart';
+import 'package:gym_app/features/products/presentation/pages/products_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/app/app_dependencies.dart';
@@ -566,86 +569,103 @@ void main() {
     expect(find.text('Guardar rutina'), findsOneWidget);
   });
 
-  testWidgets(
-    'tocar una rutina abre su detalle y el inicio requiere el botón',
-    (tester) async {
-      final started = <StartWorkoutSessionCommand>[];
-      const exercise = WorkoutExercise(
-        exerciseId: 'squat',
-        name: 'Sentadilla',
-        sets: 3,
-        reps: 10,
-        restSeconds: 60,
-      );
-      final repository = _FakeWorkoutRepository(
-        workouts: const [
-          Workout(
-            routineId: 'gym-routine',
-            userId: 'advised_demo',
-            callerId: 'coach-demo',
-            name: 'Rutina semanal',
-            status: 'ACTIVE',
-            days: [
-              WorkoutDayPlan(day: WorkoutDay.monday, exercises: [exercise]),
-              WorkoutDayPlan(day: WorkoutDay.thursday, exercises: [exercise]),
-            ],
+  for (final singleDay in [false, true]) {
+    testWidgets(
+      'tocar una rutina abre su detalle y el inicio requiere elegir día (un solo día: $singleDay)',
+      (tester) async {
+        final started = <StartWorkoutSessionCommand>[];
+        const exercise = WorkoutExercise(
+          exerciseId: 'squat',
+          name: 'Sentadilla',
+          sets: 3,
+          reps: 10,
+          restSeconds: 60,
+        );
+        final repository = _FakeWorkoutRepository(
+          workouts: [
+            Workout(
+              routineId: 'gym-routine',
+              userId: 'advised_demo',
+              callerId: 'coach-demo',
+              name: 'Rutina semanal',
+              status: 'ACTIVE',
+              days: [
+                if (!singleDay)
+                  const WorkoutDayPlan(
+                    day: WorkoutDay.monday,
+                    exercises: [exercise],
+                  ),
+                const WorkoutDayPlan(
+                  day: WorkoutDay.thursday,
+                  exercises: [exercise],
+                ),
+              ],
+            ),
+          ],
+          onStart: (command) {
+            started.add(command);
+            return WorkoutSession(
+              id: 'session-1',
+              routineId: command.routineId,
+              userId: 'advised_demo',
+              status: 'IN_PROGRESS',
+              scheduledDay: command.scheduledDay,
+            );
+          },
+        );
+        await tester.pumpWidget(
+          GymApp(
+            dependencies: _dependencies(
+              UserRole.advised,
+              workoutRepository: repository,
+            ),
+            locale: const Locale('es'),
           ),
-        ],
-        onStart: (command) {
-          started.add(command);
-          return WorkoutSession(
-            id: 'session-1',
-            routineId: command.routineId,
-            userId: 'advised_demo',
-            status: 'IN_PROGRESS',
-            scheduledDay: command.scheduledDay,
-          );
-        },
-      );
-      await tester.pumpWidget(
-        GymApp(
-          dependencies: _dependencies(
-            UserRole.advised,
-            workoutRepository: repository,
-          ),
-          locale: const Locale('es'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(0), 'advised_demo');
-      await tester.enterText(find.byType(TextFormField).at(1), '123456');
-      await tester.tap(find.text('Iniciar sesión'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Entrenamiento de hoy'));
-      await tester.tap(find.text('Entrenamiento de hoy'));
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'advised_demo',
+        );
+        await tester.enterText(find.byType(TextFormField).at(1), '123456');
+        await tester.tap(find.text('Iniciar sesión'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Entrenamiento de hoy'));
+        await tester.tap(find.text('Entrenamiento de hoy'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Iniciar entrenamiento'), findsOneWidget);
-      await tester.tap(find.text('Rutina semanal'));
-      await tester.pumpAndSettle();
-      expect(find.text('Detalle de rutina'), findsOneWidget);
-      expect(started, isEmpty);
+        expect(find.text('Iniciar entrenamiento'), findsOneWidget);
+        await tester.tap(find.text('Rutina semanal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Detalle de rutina'), findsOneWidget);
+        expect(started, isEmpty);
 
-      final start = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('Iniciar entrenamiento'),
-      );
-      await tester.tap(start);
-      await tester.pumpAndSettle();
-      expect(find.text('Elige el día que vas a entrenar.'), findsOneWidget);
-      expect(started, isEmpty);
+        final start = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Iniciar entrenamiento'),
+        );
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(find.text('Elige el día que vas a entrenar.'), findsOneWidget);
+        expect(started, isEmpty);
 
-      final day = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('Jueves'),
-      );
-      await tester.tap(day);
-      await tester.pumpAndSettle();
-      expect(started.single.routineId, 'gym-routine');
-      expect(started.single.scheduledDay, 'THURSDAY');
-    },
-  );
+        await tester.tapAt(const Offset(8, 8));
+        await tester.pumpAndSettle();
+        expect(started, isEmpty);
+        await tester.tap(find.text('Iniciar entrenamiento'));
+        await tester.pumpAndSettle();
 
+        final day = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Jueves'),
+        );
+        await tester.tap(day);
+        await tester.pumpAndSettle();
+        expect(started.single.routineId, 'gym-routine');
+        expect(started.single.scheduledDay, 'THURSDAY');
+      },
+    );
+  }
   testWidgets('el calendario abre el resumen de un entrenamiento terminado', (
     tester,
   ) async {
@@ -900,6 +920,62 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (available, individual) in [
+    (true, false),
+    (false, false),
+    (true, true),
+  ]) {
+    testWidgets(
+      'Inicio ofrece Productos (catálogo: $available, individual: $individual)',
+      (tester) async {
+        final products = _FakeGymProducts(available);
+        await tester.pumpWidget(
+          GymApp(
+            dependencies: _dependencies(
+              UserRole.advised,
+              federatedRole: individual ? UserRole.advised : null,
+              gymProducts: products,
+            ),
+            locale: const Locale('es'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (individual) {
+          await tester.ensureVisible(find.text('Continuar con Google'));
+          await tester.tap(find.text('Continuar con Google'));
+        } else {
+          await tester.enterText(
+            find.byType(TextFormField).at(0),
+            'advised_demo',
+          );
+          await tester.enterText(find.byType(TextFormField).at(1), 'secret');
+          await tester.tap(find.text('Iniciar sesión'));
+        }
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Mi entrenador'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(products.requested, !individual);
+        final access = find.text('Productos', skipOffstage: false);
+        if (!available || individual) {
+          expect(access, findsNothing);
+          return;
+        }
+        expect(
+          find.text('Mira lo que vende Gymzas', skipOffstage: false),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(access);
+        await tester.pumpAndSettle();
+        await tester.tap(access);
+        await tester.pumpAndSettle();
+        expect(find.byType(ProductsPage), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('una ruta profunda no omite el guard de sesion', (tester) async {
     await tester.pumpWidget(
       GymApp(
@@ -949,6 +1025,7 @@ AppDependencies _dependencies(
   WorkoutManagementPort? manageWorkouts,
   NotificationsController? notificationsController,
   Future<bool> Function(String, String, String)? changeMyPassword,
+  GymProducts? gymProducts,
   void Function()? onDispose,
 }) {
   final sessions = _MemorySessionRepository();
@@ -962,6 +1039,10 @@ AppDependencies _dependencies(
           needsOnboarding: emailIdentityProvider != null,
         );
   return AppDependencies(
+    gymProducts: gymProducts,
+    productAvailabilityController: gymProducts == null
+        ? null
+        : ProductAvailabilityController(gymProducts),
     appearanceStore: appearanceStore,
     changeMyPassword: changeMyPassword,
     manageWorkouts: manageWorkouts,
@@ -1314,6 +1395,28 @@ class _FakeAuthRepository implements AuthRepository {
       role: role,
     );
   }
+}
+
+class _FakeGymProducts implements GymProducts {
+  _FakeGymProducts(this.available);
+
+  final bool available;
+  bool requested = false;
+
+  @override
+  Future<GymProductCatalog> catalog() async {
+    requested = true;
+    return GymProductCatalog(available: available);
+  }
+
+  @override
+  Future<int> count(GymProductFilter filter) async => 0;
+
+  @override
+  Future<GymProductPage> search(
+    GymProductFilter filter, {
+    int page = 0,
+  }) async => const GymProductPage(items: [], total: 0, hasNext: false);
 }
 
 class _MemorySessionRepository implements SessionRepository {

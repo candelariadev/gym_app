@@ -35,6 +35,7 @@ class AscendingLoadFields extends StatelessWidget {
           const SizedBox(height: AppSpacing.small),
           TextFormField(
             controller: initial,
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             keyboardType: keyboard,
             decoration: InputDecoration(
               labelText: l10n.seriesAscendingInitial,
@@ -46,6 +47,7 @@ class AscendingLoadFields extends StatelessWidget {
           const SizedBox(height: AppSpacing.small),
           TextFormField(
             controller: increment,
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             keyboardType: keyboard,
             decoration: InputDecoration(
               labelText: l10n.seriesAscendingIncrement,

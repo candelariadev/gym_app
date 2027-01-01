@@ -13,8 +13,13 @@ class SecureSessionRepository implements SessionRepository {
   static const _sessionKey = 'auth_session';
   final FlutterSecureStorage _storage;
 
+  /// The keychain filters deletions by accessibility, so a session saved by a
+  /// previous version is only removed when no accessibility is requested.
   @override
-  Future<void> clear() => _storage.delete(key: _sessionKey);
+  Future<void> clear() => _storage.delete(
+    key: _sessionKey,
+    iOptions: const IOSOptions(accessibility: null),
+  );
 
   @override
   Future<AuthSession?> read() async {

@@ -38,6 +38,7 @@ packages/
 ├── gymsas_exercises/
 ├── gymsas_membership/     # Consulta de la mensualidad del cliente
 ├── gymsas_payments/      # Dominio de pago, puertos y adaptadores nativos
+├── gymsas_products/       # Catálogo de productos del gimnasio, solo consulta
 ├── gymsas_offline/       # Persistencia cifrada y consultas locales opt-in
 ├── gymsas_workouts/      # Rutinas, sesiones y outbox offline
 ├── gymsas_notifications/ # Decisiones durables, cuota y seguimiento vía BFF

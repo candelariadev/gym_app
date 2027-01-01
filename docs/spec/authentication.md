@@ -95,22 +95,48 @@ clientes.
 
 ## Renovación de sesión
 
-El access token dura una hora y el refresh token dura 24 horas por defecto. La
-app intenta renovar 30 segundos antes del vencimiento y vuelve a intentarlo una
-sola vez cuando una operación autenticada recibe `401`. Las solicitudes
-concurrentes comparten el mismo refresh; nunca se registran los tokens ni se
-reintenta indefinidamente.
+En la app y en el panel, el access token dura 24 horas. La sesión sigue abierta
+30 días desde el último uso y termina siempre a los 90 días del inicio de sesión.
+Core aplica los tres plazos (`jwt.expiration`, `jwt.refresh-expiration` y
+`jwt.absolute-expiration`); Platform Go usa los dos primeros al emitir sesiones
+de Firebase. El vencimiento del gimnasio puede acortarlos.
+
+La app intenta renovar 30 segundos antes del vencimiento, y al abrirse después de
+varios días. Vuelve a intentarlo una sola vez cuando una operación autenticada
+recibe `401`. Las solicitudes concurrentes comparten el mismo refresh; nunca se
+registran los tokens ni se reintenta indefinidamente.
 
 Si la llamada de refresh falla por red, timeout o indisponibilidad `5xx`, se
 reintenta con backoff exponencial acotado de 200 ms, 400 ms y 800 ms. Un
-`401/403` del refresh es definitivo y no se reintenta. La petición de negocio
-original solo se repite una vez después de obtener un access token nuevo, para
-no duplicar mutaciones sin garantías de idempotencia.
+`401/403` del refresh es definitivo y no se reintenta. Un `429` conserva la
+sesión. La petición de negocio original solo se repite una vez después de obtener
+un access token nuevo, para no duplicar mutaciones sin garantías de idempotencia.
 
-La mutación pública `refreshSession` recibe únicamente el refresh token. El
-backend valida firma, expiración y `tokenType=REFRESH_TOKEN`, vuelve a consultar
-al usuario por `ownerId` y `user`, comprueba que continúe activo y emite un par
-nuevo con los claims actuales de tenant, rol, plan, source y cuenta individual.
+La mutación pública `refreshSession` valida firma, expiración y
+`tokenType=REFRESH_TOKEN`, vuelve a consultar al usuario por `ownerId` y `user`,
+comprueba que continúe activo y emite un par nuevo con los claims actuales. En
+sesiones de Firebase también pregunta a Platform Go si la cuenta sigue vigente;
+si Firebase no responde, la sesión se conserva.
+
+Cada refresh sirve una vez. `auth_sessions` guarda por sesión el identificador
+vigente y el anterior, sin tokens ni datos de la persona. El refresh anterior
+devuelve el mismo sucesor mientras nadie haya usado el par nuevo, o durante los 60
+segundos posteriores a la rotación, para que un reintento o dos renovaciones
+simultáneas no cierren la sesión. Fuera de esos casos se considera reutilizado y
+se revoca la sesión completa. Las sesiones anteriores a esta versión se registran
+en su primera renovación y su tope de 90 días cuenta desde ese momento.
+
+Core comprueba en cada solicitud la cuenta, su rol, la revisión de credenciales y
+la revocación de la sesión, por lo que un cierre o un cambio de rol no espera las
+24 horas. El claim `plan` sí puede tardar hasta la siguiente renovación. Los
+módulos de Platform Go solo validan firma y vigencia; dependen de que el tráfico
+externo entre por Core.
+
+En iOS la sesión se guarda en el llavero con `unlocked_this_device`, sin pasar a
+otro teléfono por copia de seguridad.
+
+Pruebas: `LongSessionGraphQlTest` y `RefreshSessionUseCaseImplTest` en Core,
+`session_status_test.go` en Platform Go y `session_refresh_test.dart` en la app.
 
 Los refresh tokens emitidos antes de que incluyeran `user` y `source` no se
 pueden migrar de forma segura para tenants con varios usuarios. Después de

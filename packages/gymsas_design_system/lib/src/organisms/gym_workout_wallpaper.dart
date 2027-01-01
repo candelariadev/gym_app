@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// A fixed canvas that exports at 1080 × 1920 with a pixel ratio of two.
+/// A fixed canvas that exports at 1080 × 1920 with a pixel ratio of two, or at
+/// 1080 × 1080 without the exercise list when [compact].
 class GymWorkoutWallpaper extends StatelessWidget {
   const GymWorkoutWallpaper({
     super.key,
@@ -14,11 +15,14 @@ class GymWorkoutWallpaper extends StatelessWidget {
     required this.logo,
     required this.signature,
     required this.brandColor,
+    this.companyLogo,
+    this.compact = false,
     this.remainingExercises,
   });
 
   static const width = 540.0;
   static const height = 960.0;
+  static const compactHeight = 540.0;
 
   final String company;
   final String completionLabel;
@@ -30,7 +34,11 @@ class GymWorkoutWallpaper extends StatelessWidget {
   final ImageProvider logo;
   final String signature;
   final Color brandColor;
+
+  /// Decoded before capture by the caller. Without it the header uses an accent.
+  final ImageProvider? companyLogo;
   final String? remainingExercises;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +49,7 @@ class GymWorkoutWallpaper extends StatelessWidget {
     final line = accent.withValues(alpha: .23);
     return SizedBox(
       width: width,
-      height: height,
+      height: compact ? compactHeight : height,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -52,7 +60,9 @@ class GymWorkoutWallpaper extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(44, 112, 44, 100),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(44, 52, 44, 44)
+              : const EdgeInsets.fromLTRB(44, 112, 44, 100),
           child: DefaultTextStyle(
             style: const TextStyle(color: ink, height: 1.08, fontSize: 18),
             child: Column(
@@ -60,8 +70,22 @@ class GymWorkoutWallpaper extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(width: 22, height: 4, color: accent),
-                    const SizedBox(width: 12),
+                    if (companyLogo case final companyLogo?) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image(
+                          image: companyLogo,
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                    ] else ...[
+                      Container(width: 22, height: 4, color: accent),
+                      const SizedBox(width: 12),
+                    ],
                     Expanded(
                       child: Text(
                         company,
@@ -150,7 +174,7 @@ class GymWorkoutWallpaper extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (exercises.isNotEmpty) ...[
+                if (!compact && exercises.isNotEmpty) ...[
                   const SizedBox(height: 30),
                   Text(
                     exerciseLabel,

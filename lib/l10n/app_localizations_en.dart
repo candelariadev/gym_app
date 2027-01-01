@@ -9,6 +9,297 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get bodySummaryWeight => 'Body weight';
+
+  @override
+  String get bodySummaryTab => 'Summary';
+
+  @override
+  String get bodyMetricsTab => 'Metrics';
+
+  @override
+  String get bodyMonthChange => 'Monthly change';
+
+  @override
+  String get bodyFirstRecord =>
+      'First measurement this month. Add another to compare changes.';
+
+  @override
+  String get bodyFatShort => 'Estimated body fat';
+
+  @override
+  String bodyPoints(String value) {
+    return '$value pp';
+  }
+
+  @override
+  String get bodyRecords => 'Monthly records';
+
+  @override
+  String get bodyOpenMetrics => 'Go to Metrics';
+
+  @override
+  String bodyComparisonDates(String start, String end) {
+    return 'From $start to $end';
+  }
+
+  @override
+  String get bodyRecorded => 'Measurement recorded';
+
+  @override
+  String get bodyTitle => 'Body measurements';
+
+  @override
+  String get bodyDescription => 'Weight, skinfolds and changes by date';
+
+  @override
+  String get bodyLoadError => 'Could not load your measurement calendar.';
+
+  @override
+  String get bodyEmptyDay => 'No measurement for this day yet.';
+
+  @override
+  String get bodyEmptyMonth => 'No measurements this month yet.';
+
+  @override
+  String get bodyNoEstimate => 'No body fat estimate';
+
+  @override
+  String get bodyOutside =>
+      'Measurements saved. Outside the estimation range for this method.';
+
+  @override
+  String bodyEstimated(String value) {
+    return 'Estimated body fat · $value%';
+  }
+
+  @override
+  String get bodyMethodNote =>
+      'Jackson–Pollock three-site estimate with Siri conversion. Ages 18–61 for men or 18–55 for women, with a skinfold sum up to 120 mm.';
+
+  @override
+  String bodySite(String site) {
+    String _temp0 = intl.Intl.selectLogic(site, {
+      'CHEST': 'Chest',
+      'ABDOMEN': 'Abdomen',
+      'THIGH': 'Anterior thigh',
+      'TRICEPS': 'Triceps',
+      'SUPRAILIAC': 'Suprailiac',
+      'GLUTEAL': 'Gluteal',
+      'FLANK': 'Flank',
+      'ADDUCTOR': 'Adductor',
+      'other': 'Skinfold',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyAdd => 'Add measurement';
+
+  @override
+  String get bodyEdit => 'Edit measurement';
+
+  @override
+  String get bodySave => 'Save measurement';
+
+  @override
+  String get bodyWeight => 'Weight (kg)';
+
+  @override
+  String get bodyAge => 'Age on measurement date (years)';
+
+  @override
+  String get bodyProtocol => 'Recording method';
+
+  @override
+  String bodyProtocolName(String protocol) {
+    String _temp0 = intl.Intl.selectLogic(protocol, {
+      'JP3_MEN': 'Three sites · men',
+      'JP3_WOMEN': 'Three sites · women',
+      'other': 'Track only',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyOptional => 'Other skinfolds (optional)';
+
+  @override
+  String bodyInvalid(int max) {
+    return 'Enter a value greater than zero and up to $max.';
+  }
+
+  @override
+  String get bodyConflict =>
+      'This measurement changed on another device. Reload it to edit the current version.';
+
+  @override
+  String get bodyReload => 'Reload current version';
+
+  @override
+  String get bodyMonthlyLimitReached =>
+      'The measurement limit for that month has been reached. You can edit an existing entry.';
+
+  @override
+  String get bodyRetryAccess => 'Retry access to measurements';
+
+  @override
+  String get bodySaveError =>
+      'Could not save. Check your connection and try again.';
+
+  @override
+  String get trainingTourTitle => 'Routine walkthrough';
+
+  @override
+  String tourStep(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String tourPrescription(int sets, String reps) {
+    return '$sets sets · $reps reps';
+  }
+
+  @override
+  String get tourYourRoutine => 'In your routine';
+
+  @override
+  String get tourPrevious => 'Previous';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourFinish => 'Return to routine';
+
+  @override
+  String get tourEmpty => 'The walkthrough is not available yet.';
+
+  @override
+  String get tourLoadError =>
+      'The walkthrough could not load. You can return to your routine or try again.';
+
+  @override
+  String get routineCalcReference => 'Reference 1RM';
+
+  @override
+  String get routineCalcVolume => 'Weekly volume';
+
+  @override
+  String get routineCalcVolumeHint =>
+      'Equivalent sets per muscle, with one session per scheduled day.';
+
+  @override
+  String routineCalcUnknown(int count) {
+    return '$count sets have no coefficient and are excluded from the breakdown.';
+  }
+
+  @override
+  String get routineCalcLoadError =>
+      'Unable to load. Check your connection and try again.';
+
+  @override
+  String get routineCalcRetry => 'Retry';
+
+  @override
+  String routineCalcMuscle(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'quads': 'Quads',
+      'hamstrings': 'Hamstrings',
+      'glutes': 'Glutes',
+      'chest': 'Chest',
+      'shoulders': 'Shoulders',
+      'back': 'Back',
+      'rearDelts': 'Rear delts',
+      'traps': 'Traps',
+      'biceps': 'Biceps',
+      'triceps': 'Triceps',
+      'calves': 'Calves',
+      'abs': 'Abs',
+      'forearms': 'Forearms',
+      'adductors': 'Adductors',
+      'abductors': 'Abductors',
+      'neck': 'Neck',
+      'other': 'Other',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get routineMusclesSubtitle => 'Weekly sets by primary muscle';
+
+  @override
+  String get routineMusclesFront => 'Front of the body';
+
+  @override
+  String get routineMusclesBack => 'Back of the body';
+
+  @override
+  String get routineMusclesLoading => 'Loading the routine\'s muscles…';
+
+  @override
+  String get routineMusclesUnavailable =>
+      'Couldn\'t load this routine\'s muscles. Check your connection and try again.';
+
+  @override
+  String get routineMusclesUnclassified =>
+      'The catalog doesn\'t say which muscles these exercises work.';
+
+  @override
+  String routineMusclesPartial(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count exercises aren\'t shown here because their primary muscle is missing.',
+      one:
+          '1 exercise isn\'t shown here because its primary muscle is missing.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String routineMuscleSets(String muscle, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets',
+      one: '1 set',
+    );
+    return '$muscle: $_temp0';
+  }
+
+  @override
+  String routineMusclesRange(int min, int max) {
+    return '$min–$max sets';
+  }
+
+  @override
+  String routineMusclesRangeFrom(int min) {
+    return '$min or more sets';
+  }
+
+  @override
+  String get routineCalcLoad => 'Calculate loads';
+
+  @override
+  String get routineCalcPercent => 'Starting percentage of 1RM';
+
+  @override
+  String get routineCalcStep => 'Change per set (percentage points)';
+
+  @override
+  String get routineCalcHint =>
+      'Use 0 to repeat the load or a negative number to reduce it.';
+
+  @override
+  String get routineCalcRange =>
+      'Check the reference and the percentages for the sets.';
+
+  @override
+  String get routineCalcSubmit => 'Calculate';
+
+  @override
   String get exercisePeriodRecords => 'Exercise records for this period';
 
   @override
@@ -1442,6 +1733,119 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usePreviousSet => 'Use previous values';
 
   @override
+  String sessionElapsedValue(String time) {
+    return '$time elapsed';
+  }
+
+  @override
+  String sessionSetsValue(int completed, int total) {
+    return '$completed of $total sets';
+  }
+
+  @override
+  String get finishWorkoutShortAction => 'Finish';
+
+  @override
+  String get weightUnitShort => 'kg';
+
+  @override
+  String get repsUnitShort => 'reps';
+
+  @override
+  String setLoadValue(String weight, int reps) {
+    return '$weight kg × $reps';
+  }
+
+  @override
+  String finishSetAction(int number) {
+    return 'Set $number done';
+  }
+
+  @override
+  String startSetAction(int number) {
+    return 'Start set $number';
+  }
+
+  @override
+  String restUpcoming(String time) {
+    return 'A $time rest starts when you finish';
+  }
+
+  @override
+  String restNextSet(int number) {
+    return 'Next: set $number';
+  }
+
+  @override
+  String restGoToSet(int number) {
+    return 'On to set $number';
+  }
+
+  @override
+  String restEndedAgo(String time) {
+    return 'Rest ended $time ago';
+  }
+
+  @override
+  String get restLessLabel => '−15 s';
+
+  @override
+  String get restMoreLabel => '+15 s';
+
+  @override
+  String get restLessSemantics => 'Remove 15 seconds of rest';
+
+  @override
+  String get restMoreSemantics => 'Add 15 seconds of rest';
+
+  @override
+  String get skipRestShortLabel => 'Skip';
+
+  @override
+  String restRemainingSemantics(String time) {
+    return '$time of rest left';
+  }
+
+  @override
+  String get restAlertMute => 'Mute the rest alert';
+
+  @override
+  String get restAlertUnmute => 'Turn on the rest alert';
+
+  @override
+  String get restAlertTitle => 'Rest is over';
+
+  @override
+  String restAlertBody(int number, String exercise) {
+    return 'Time for set $number of $exercise';
+  }
+
+  @override
+  String get restAlertDelayedMessage =>
+      'With the phone locked, the alert may arrive late.';
+
+  @override
+  String get restAlertDelayedAction => 'Allow alarms';
+
+  @override
+  String get restAlertBlockedMessage =>
+      'You won\'t get the alert with the phone locked. Turn on notifications.';
+
+  @override
+  String get restAlertBlockedAction => 'Settings';
+
+  @override
+  String get upcomingExercisesLabel => 'Up next';
+
+  @override
+  String get finishedExercisesLabel => 'Finished';
+
+  @override
+  String previousSetLabel(String value) {
+    return 'Previous: $value';
+  }
+
+  @override
   String get sessionDurationLabel => 'Session time';
 
   @override
@@ -2245,6 +2649,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutWallpaperDownload => 'Download image';
 
   @override
+  String get workoutWallpaperFull => 'Full';
+
+  @override
+  String get workoutWallpaperCompact => 'No exercises';
+
+  @override
   String get workoutWallpaperSaved => 'Image saved.';
 
   @override
@@ -2661,4 +3071,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seriesPumpInvalid => 'Choose a level from 1 to 10.';
+
+  @override
+  String get productsTitle => 'Products';
+
+  @override
+  String productsActionDescription(String brandName) {
+    return 'See what $brandName sells';
+  }
+
+  @override
+  String get productsSearchHint => 'Search';
+
+  @override
+  String get productsFilters => 'Filters';
+
+  @override
+  String get productsAll => 'All';
+
+  @override
+  String productsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsCategory => 'Category';
+
+  @override
+  String get productsType => 'Type';
+
+  @override
+  String get productsMaxPrice => 'Maximum price';
+
+  @override
+  String get productsNoLimit => 'No limit';
+
+  @override
+  String productsUpTo(String price) {
+    return 'Up to $price';
+  }
+
+  @override
+  String get productsSort => 'Sort';
+
+  @override
+  String get productsSortRecent => 'Newest';
+
+  @override
+  String get productsSortLowest => 'Lowest price';
+
+  @override
+  String get productsSortHighest => 'Highest price';
+
+  @override
+  String get productsClear => 'Clear';
+
+  @override
+  String productsShow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count products',
+      one: 'Show 1 product',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsShowAny => 'Show products';
+
+  @override
+  String get productsEmptyTitle => 'No products match';
+
+  @override
+  String get productsEmptyDescription =>
+      'Try another word or remove the filters.';
+
+  @override
+  String get productsRemoveFilters => 'Remove filters';
+
+  @override
+  String productsRemoveFilter(String filter) {
+    return 'Remove filter: $filter';
+  }
+
+  @override
+  String productsAskAtDesk(String brandName) {
+    return 'Ask about it at the $brandName front desk.';
+  }
+
+  @override
+  String get productsLoadError =>
+      'Could not load the products. Check your connection.';
+
+  @override
+  String get productsRetry => 'Try again';
+
+  @override
+  String bodyFoldValue(String site, String value) {
+    return '$site · $value mm';
+  }
+
+  @override
+  String bodyRecordSummary(String weight, String estimate) {
+    return '$weight kg · $estimate';
+  }
+
+  @override
+  String productPriceMxn(String price) {
+    return '$price MXN';
+  }
+
+  @override
+  String bodyWeightValue(String weight) {
+    return '$weight kg';
+  }
 }

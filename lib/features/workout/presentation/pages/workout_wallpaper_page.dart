@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,6 +13,8 @@ import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/workout_share_summary.dart';
 import '../../../advised/presentation/pages/my_progress_page.dart';
+
+enum _WallpaperVersion { full, compact }
 
 class WorkoutWallpaperPage extends StatefulWidget {
   const WorkoutWallpaperPage({
@@ -37,12 +40,21 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
   static const _logo = AssetImage('web/icons/Icon-192.png');
   static const _platform = MethodChannel('gymsas/workout_wallpaper');
   static const _visibleExercises = 5;
+  static const _tenantLogoTimeout = Duration(seconds: 8);
 
   final _artwork = GlobalKey();
-  Uint8List? _png;
+  final _pngs = <_WallpaperVersion, Uint8List>{};
+  var _version = _WallpaperVersion.full;
   WorkoutWallpaperQuota? _quota;
   bool _exporting = false;
   bool _loadingQuota = false;
+  ImageProvider? _tenantLogo;
+  Future<void>? _tenantLogoLoad;
+
+  String? get _tenantLogoUrl {
+    final url = widget.branding.assets.logoUrl?.trim();
+    return url == null || url.isEmpty ? null : url;
+  }
 
   bool get _canExport =>
       widget.access != null &&
@@ -70,6 +82,26 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
     if (_canExport) _loadQuota();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ensureTenantLogo();
+  }
+
+  Future<void> _ensureTenantLogo() => _tenantLogoLoad ??= _loadTenantLogo()
+      .whenComplete(() => _tenantLogoLoad = null);
+
+  /// Shows the logo only once decoded, so the exported image never captures it
+  /// half loaded. A failure leaves the summary usable and is retried on export.
+  Future<void> _loadTenantLogo() async {
+    final url = _tenantLogoUrl;
+    if (url == null || _tenantLogo != null) return;
+    final logo = CachedNetworkImageProvider(url);
+    var loaded = true;
+    await precacheImage(logo, context, onError: (_, _) => loaded = false);
+    if (mounted && loaded) setState(() => _tenantLogo = logo);
+  }
+
   Future<void> _loadQuota() async {
     _loadingQuota = true;
     try {
@@ -82,6 +114,8 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
   }
 
   Future<Uint8List> _generatePng() async {
+    await _ensureTenantLogo().timeout(_tenantLogoTimeout, onTimeout: () {});
+    if (!mounted) throw StateError('Artwork closed');
     await precacheImage(_logo, context);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) throw StateError('Artwork closed');
@@ -102,8 +136,11 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
     setState(() => _exporting = true);
     final l10n = AppLocalizations.of(context);
     try {
-      final png = _png ??= await _generatePng();
+      // The selector is locked while exporting, so the preview matches it.
+      final png = _pngs[_version] ?? await _generatePng();
       if (!mounted) return;
+      // Without the tenant logo, the next export tries to load it again.
+      if (_tenantLogoUrl == null || _tenantLogo != null) _pngs[_version] = png;
       if (_currentQuota?.authorized != true) {
         final quota = await widget.access!.authorize(widget.sessionId);
         if (!mounted) return;
@@ -236,6 +273,19 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
                     GymSurface(
                       child: Column(
                         children: [
+                          if (_tenantLogo case final logo?) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image(
+                                image: logo,
+                                width: 80,
+                                height: 80,
+                                fit: BoxFit.contain,
+                                semanticLabel: branding.brandName,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                           Icon(
                             Icons.check_circle_rounded,
                             size: 40,
@@ -274,6 +324,25 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
                     _quotaDetails(context, l10n),
                     const SizedBox(height: AppSpacing.small),
                   ],
+                  SegmentedButton<_WallpaperVersion>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: _WallpaperVersion.full,
+                        label: Text(l10n.workoutWallpaperFull),
+                      ),
+                      ButtonSegment(
+                        value: _WallpaperVersion.compact,
+                        label: Text(l10n.workoutWallpaperCompact),
+                      ),
+                    ],
+                    selected: {_version},
+                    onSelectionChanged: _exporting
+                        ? null
+                        : (selected) =>
+                              setState(() => _version = selected.single),
+                  ),
+                  const SizedBox(height: AppSpacing.medium),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: FittedBox(
@@ -282,6 +351,8 @@ class _WorkoutWallpaperPageState extends State<WorkoutWallpaperPage> {
                         child: MediaQuery.withNoTextScaling(
                           child: GymWorkoutWallpaper(
                             company: branding.brandName,
+                            companyLogo: _tenantLogo,
+                            compact: _version == _WallpaperVersion.compact,
                             completionLabel: l10n.workoutWallpaperCompleted,
                             routine: summary.routineName.trim().isEmpty
                                 ? l10n.todayRoutineTitle

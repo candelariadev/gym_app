@@ -1,6 +1,8 @@
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:gymsas_clients/gymsas_clients.dart' as clients;
 
+import '../../workout/domain/workout_exercise_metadata.dart';
+
 class RoutineDraft {
   const RoutineDraft({
     required this.name,
@@ -109,7 +111,7 @@ Workout managedAssignedWorkout(clients.AssignedWorkout workout) => Workout(
             for (final exercise in day.exercises)
               WorkoutExercise(
                 exerciseId: exercise.exerciseId,
-                name: exercise.exerciseId,
+                name: readableExerciseId(exercise.exerciseId),
                 sets: exercise.sets ?? 3,
                 reps: exercise.reps ?? 10,
                 restSeconds: exercise.restSeconds ?? 60,
@@ -166,6 +168,7 @@ class RoutineExerciseDraft {
   final List<WorkoutMethodSetting> methodSettings;
 
   RoutineExerciseDraft copyWith({
+    String? name,
     int? sets,
     int? reps,
     int? restSeconds,
@@ -176,7 +179,7 @@ class RoutineExerciseDraft {
     List<WorkoutMethodSetting>? methodSettings,
   }) => RoutineExerciseDraft(
     exerciseId: exerciseId,
-    name: name,
+    name: name ?? this.name,
     focus: focus,
     sets: seriesTargets?.isNotEmpty == true
         ? seriesTargets!.length

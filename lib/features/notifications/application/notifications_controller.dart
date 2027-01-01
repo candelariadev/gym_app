@@ -217,6 +217,7 @@ class NotificationsController extends ChangeNotifier
                   const Duration(minutes: 1))) {
         await refreshQuota();
       }
+      await _restoreSystemPermission(a.scope, epoch);
       if (_current(a.scope, epoch) && pushEnabled) await _register();
     } on NotificationException catch (e) {
       if (_current(a.scope, epoch)) {
@@ -326,6 +327,26 @@ class NotificationsController extends ChangeNotifier
     }
   }
 
+  /// Activa la recepción si el permiso rechazado se concedió después en Ajustes.
+  /// No modifica la decisión de quien desactivó los avisos dentro de la app.
+  Future<void> _restoreSystemPermission(String scope, int epoch) async {
+    bool ready() =>
+        _current(scope, epoch) && !pushEnabled && !registering && !_cleaningUp;
+    if (!supported || !ready()) return;
+    if (!await repository.pushDeniedBySystem() || !ready()) return;
+    final PushPermission value;
+    try {
+      value = await push!.permission();
+    } on Object {
+      return; // Se vuelve a comprobar en el siguiente ciclo.
+    }
+    if (!ready()) return;
+    permission = value;
+    if (value != PushPermission.allowed) return;
+    await repository.setPushEnabled(true);
+    if (_current(scope, epoch) && !_cleaningUp) pushEnabled = true;
+  }
+
   Future<void> enablePush() async {
     if (!supported || registering || _cleaningUp || account() == null) return;
     final a = account()!, epoch = _epoch;
@@ -336,7 +357,10 @@ class NotificationsController extends ChangeNotifier
       final p = await push!.requestPermission();
       if (!_current(a.scope, epoch)) return;
       permission = p;
-      await repository.setPushEnabled(p == PushPermission.allowed);
+      await repository.setPushEnabled(
+        p == PushPermission.allowed,
+        deniedBySystem: p != PushPermission.allowed,
+      );
       if (!_current(a.scope, epoch)) return;
       pushEnabled = p == PushPermission.allowed;
     } on Object {

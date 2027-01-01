@@ -6,8 +6,11 @@ import 'package:gym_app/features/coach/presentation/pages/coach_routine_detail_p
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gymsas_clients/gymsas_clients.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_exercises/gymsas_exercises.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart'
     show AssignWorkoutCommand, Workout, WorkoutManagementPort;
+
+import '../../../../support/fake_exercise_names.dart';
 
 void main() {
   testWidgets('muestra clientes y rutinas reales en español', (tester) async {
@@ -23,7 +26,9 @@ void main() {
         onGenerateRoute: (settings) => MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => settings.name == CoachRoutineDetailPage.routeName
-              ? const CoachRoutineDetailPage()
+              ? CoachRoutineDetailPage(
+                  getExercisesUseCase: GetExercisesUseCase(FakeExerciseNames()),
+                )
               : CoachClientProfilePage(
                   trainerUserId: 'trainer-1',
                   manageWorkouts: _Management(),
@@ -54,7 +59,8 @@ void main() {
     expect(find.text('Detalle de rutina'), findsOneWidget);
     expect(find.text('Plan semanal'), findsOneWidget);
     expect(find.text('Lunes'), findsOneWidget);
-    expect(find.text('bench-press'), findsOneWidget);
+    expect(find.text('Press de banca'), findsOneWidget);
+    expect(find.text('bench-press'), findsNothing);
     expect(find.text('Series'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
     expect(find.text('Descanso'), findsOneWidget);

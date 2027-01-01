@@ -91,7 +91,7 @@ comprobar Firebase y el dispositivo por separado.
 
 ## Dispositivo y navegación
 
-Al entrar con una sesión en iOS o Android, la app solicita el permiso del sistema si la cuenta todavía no tiene una decisión guardada en ese dispositivo. Rechazarlo permite continuar y conserva la recepción desactivada. El usuario puede cambiar su elección desde Notificaciones. Se registra un ID de instalación aleatorio estable con el token
+Al entrar con una sesión en iOS o Android, la app solicita el permiso del sistema si la cuenta todavía no tiene una decisión guardada en ese dispositivo. Rechazarlo permite continuar y conserva la recepción desactivada. El usuario puede cambiar su elección desde Notificaciones. Si concede después el permiso en los Ajustes del sistema, la app activa la recepción y registra el dispositivo al volver a primer plano. No reactiva los avisos que el usuario desactivó dentro de la app. Se registra un ID de instalación aleatorio estable con el token
 actual, se procesa su rotación y se revalida permiso al volver a primer plano.
 Al cerrar sesión, la app solicita la baja de la instalación con la credencial de la cuenta saliente y elimina el token de FCM del dispositivo. En iOS también borra los avisos entregados, los pendientes y el contador del icono, incluso si Firebase falla al inicializarse.
 Cada inicio tiene un identificador propio que se conserva al renovar los tokens. La API revoca esa sesión y el servicio de notificaciones excluye los registros push asociados. Las demás sesiones de la misma cuenta siguen activas.

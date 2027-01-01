@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 
+import '../../workout/domain/workout_exercise_metadata.dart';
 import '../domain/routine_builder_models.dart';
 
 class RoutineBuilderController extends ChangeNotifier {
@@ -23,6 +24,26 @@ class RoutineBuilderController extends ChangeNotifier {
   List<WorkoutDay> get availableDays => WorkoutDay.values
       .where((day) => !_draft.days.any((scheduled) => scheduled.day == day))
       .toList(growable: false);
+
+  void applyExerciseNames(Map<String, WorkoutExerciseMetadata> metadata) {
+    if (metadata.isEmpty) return;
+    _replaceDraft(
+      days: [
+        for (final day in _draft.days)
+          day.copyWith(
+            exercises: [
+              for (final exercise in day.exercises)
+                exercise.copyWith(
+                  name: metadata.nameFor(
+                    exercise.exerciseId,
+                    current: exercise.name,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
 
   void updateRoutineName(String value) {
     _replaceDraft(name: value);

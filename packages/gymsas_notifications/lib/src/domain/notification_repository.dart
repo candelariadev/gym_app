@@ -12,7 +12,10 @@ abstract interface class NotificationsRepository {
   Future<NotificationQuota?> cachedQuota();
   Future<NotificationQuota> refreshQuota();
   Future<void> synchronize();
-  Future<void> setPushEnabled(bool value);
+  /// [deniedBySystem] distinguishes a rejected system permission from an
+  /// explicit opt-out inside the app.
+  Future<void> setPushEnabled(bool value, {bool deniedBySystem = false});
+  Future<bool> pushDeniedBySystem();
   /// Null until this account has made a choice on this installation.
   Future<bool?> pushEnabled();
   Future<void> deferDeviceRemoval();

@@ -12,6 +12,9 @@
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		4D381E44A10F420EB32B7C78 /* WorkoutWallpaperExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB553BBD5974431C8309AF7F /* WorkoutWallpaperExport.swift */; };
+		A1D0C3E25B7F4A1190E6F202 /* RestAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C3E25B7F4A1190E6F201 /* RestAlert.swift */; };
+		A1D0C3E25B7F4A1190E6F204 /* rest_finished.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C3E25B7F4A1190E6F203 /* rest_finished.wav */; };
+		A1D0C3E25B7F4A1190E6F206 /* rest_tick.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C3E25B7F4A1190E6F205 /* rest_tick.wav */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		8004B17DF75BB86C15569D6B /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 46FFD76A368F09F73B6B6C2B /* Pods_RunnerTests.framework */; };
@@ -72,6 +75,9 @@
 		D1E334BFDABEB83CAC6925A9 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		D65087194EDF0BFBDC95794A /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		EB553BBD5974431C8309AF7F /* WorkoutWallpaperExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutWallpaperExport.swift; sourceTree = "<group>"; };
+		A1D0C3E25B7F4A1190E6F201 /* RestAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestAlert.swift; sourceTree = "<group>"; };
+		A1D0C3E25B7F4A1190E6F203 /* rest_finished.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rest_finished.wav; sourceTree = "<group>"; };
+		A1D0C3E25B7F4A1190E6F205 /* rest_tick.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rest_tick.wav; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -149,6 +155,9 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				EB553BBD5974431C8309AF7F /* WorkoutWallpaperExport.swift */,
+				A1D0C3E25B7F4A1190E6F201 /* RestAlert.swift */,
+				A1D0C3E25B7F4A1190E6F203 /* rest_finished.wav */,
+				A1D0C3E25B7F4A1190E6F205 /* rest_tick.wav */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -283,6 +292,8 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				B9AF10D322CD4489A5C39DE1 /* PrivacyInfo.xcprivacy in Resources */,
+				A1D0C3E25B7F4A1190E6F204 /* rest_finished.wav in Resources */,
+				A1D0C3E25B7F4A1190E6F206 /* rest_tick.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -415,6 +426,7 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				4D381E44A10F420EB32B7C78 /* WorkoutWallpaperExport.swift in Sources */,
+				A1D0C3E25B7F4A1190E6F202 /* RestAlert.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -695,8 +707,10 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
+				APS_ENVIRONMENT = development;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 8SRWY6G9R7;

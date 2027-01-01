@@ -1,4 +1,140 @@
 {
+  "bodySummaryWeight": "Body weight",
+  "bodySummaryTab": "Summary",
+  "bodyMetricsTab": "Metrics",
+  "bodyMonthChange": "Monthly change",
+  "bodyFirstRecord": "First measurement this month. Add another to compare changes.",
+  "bodyFatShort": "Estimated body fat",
+  "bodyPoints": "{value} pp",
+  "bodyRecords": "Monthly records",
+  "bodyOpenMetrics": "Go to Metrics",
+  "bodyComparisonDates": "From {start} to {end}",
+  "@bodyComparisonDates": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyRecorded": "Measurement recorded",
+  "bodyTitle": "Body measurements",
+  "bodyDescription": "Weight, skinfolds and changes by date",
+  "bodyLoadError": "Could not load your measurement calendar.",
+  "bodyEmptyDay": "No measurement for this day yet.",
+  "bodyEmptyMonth": "No measurements this month yet.",
+  "bodyNoEstimate": "No body fat estimate",
+  "bodyOutside": "Measurements saved. Outside the estimation range for this method.",
+  "bodyEstimated": "Estimated body fat · {value}%",
+  "@bodyEstimated": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyMethodNote": "Jackson–Pollock three-site estimate with Siri conversion. Ages 18–61 for men or 18–55 for women, with a skinfold sum up to 120 mm.",
+  "bodySite": "{site, select, CHEST{Chest} ABDOMEN{Abdomen} THIGH{Anterior thigh} TRICEPS{Triceps} SUPRAILIAC{Suprailiac} GLUTEAL{Gluteal} FLANK{Flank} ADDUCTOR{Adductor} other{Skinfold}}",
+  "bodyAdd": "Add measurement",
+  "bodyEdit": "Edit measurement",
+  "bodySave": "Save measurement",
+  "bodyWeight": "Weight (kg)",
+  "bodyAge": "Age on measurement date (years)",
+  "bodyProtocol": "Recording method",
+  "bodyProtocolName": "{protocol, select, JP3_MEN{Three sites · men} JP3_WOMEN{Three sites · women} other{Track only}}",
+  "bodyOptional": "Other skinfolds (optional)",
+  "bodyInvalid": "Enter a value greater than zero and up to {max}.",
+  "@bodyInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyConflict": "This measurement changed on another device. Reload it to edit the current version.",
+  "bodyReload": "Reload current version",
+  "bodyMonthlyLimitReached": "The measurement limit for that month has been reached. You can edit an existing entry.",
+  "bodyRetryAccess": "Retry access to measurements",
+  "bodySaveError": "Could not save. Check your connection and try again.",
+  "trainingTourTitle": "Routine walkthrough",
+  "tourStep": "Step {current} of {total}",
+  "@tourStep": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tourPrescription": "{sets} sets · {reps} reps",
+  "@tourPrescription": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "String"
+      }
+    }
+  },
+  "tourYourRoutine": "In your routine",
+  "tourPrevious": "Previous",
+  "tourNext": "Next",
+  "tourFinish": "Return to routine",
+  "tourEmpty": "The walkthrough is not available yet.",
+  "tourLoadError": "The walkthrough could not load. You can return to your routine or try again.",
+  "routineCalcReference": "Reference 1RM",
+  "routineCalcVolume": "Weekly volume",
+  "routineCalcVolumeHint": "Equivalent sets per muscle, with one session per scheduled day.",
+  "routineCalcUnknown": "{count} sets have no coefficient and are excluded from the breakdown.",
+  "@routineCalcUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineCalcLoadError": "Unable to load. Check your connection and try again.",
+  "routineCalcRetry": "Retry",
+  "routineCalcMuscle": "{key, select, quads{Quads} hamstrings{Hamstrings} glutes{Glutes} chest{Chest} shoulders{Shoulders} back{Back} rearDelts{Rear delts} traps{Traps} biceps{Biceps} triceps{Triceps} calves{Calves} abs{Abs} forearms{Forearms} adductors{Adductors} abductors{Abductors} neck{Neck} other{Other}}",
+  "@routineCalcMuscle": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "routineMusclesSubtitle": "Weekly sets by primary muscle",
+  "routineMusclesFront": "Front of the body",
+  "routineMusclesBack": "Back of the body",
+  "routineMusclesLoading": "Loading the routine's muscles…",
+  "routineMusclesUnavailable": "Couldn't load this routine's muscles. Check your connection and try again.",
+  "routineMusclesUnclassified": "The catalog doesn't say which muscles these exercises work.",
+  "routineMusclesPartial": "{count, plural, =1{1 exercise isn't shown here because its primary muscle is missing.} other{{count} exercises aren't shown here because their primary muscle is missing.}}",
+  "@routineMusclesPartial": {"placeholders": {"count": {"type": "int"}}},
+  "routineMuscleSets": "{muscle}: {count, plural, =1{1 set} other{{count} sets}}",
+  "@routineMuscleSets": {"placeholders": {"muscle": {"type": "String"}, "count": {"type": "int"}}},
+  "routineMusclesRange": "{min}–{max} sets",
+  "@routineMusclesRange": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "routineMusclesRangeFrom": "{min} or more sets",
+  "@routineMusclesRangeFrom": {"placeholders": {"min": {"type": "int"}}},
+  "routineCalcLoad": "Calculate loads",
+  "routineCalcPercent": "Starting percentage of 1RM",
+  "routineCalcStep": "Change per set (percentage points)",
+  "routineCalcHint": "Use 0 to repeat the load or a negative number to reduce it.",
+  "routineCalcRange": "Check the reference and the percentages for the sets.",
+  "routineCalcSubmit": "Calculate",
   "exercisePeriodRecords": "Exercise records for this period",
   "kilogramSymbol": "kg",
   "formattedKilograms": "{weight} kg",
@@ -437,6 +573,69 @@
     "placeholders": { "weight": { "type": "String" }, "reps": { "type": "int" } }
   },
   "usePreviousSet": "Use previous values",
+  "sessionElapsedValue": "{time} elapsed",
+  "@sessionElapsedValue": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "sessionSetsValue": "{completed} of {total} sets",
+  "@sessionSetsValue": {
+    "placeholders": { "completed": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "finishWorkoutShortAction": "Finish",
+  "weightUnitShort": "kg",
+  "repsUnitShort": "reps",
+  "setLoadValue": "{weight} kg × {reps}",
+  "@setLoadValue": {
+    "placeholders": { "weight": { "type": "String" }, "reps": { "type": "int" } }
+  },
+  "finishSetAction": "Set {number} done",
+  "@finishSetAction": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "startSetAction": "Start set {number}",
+  "@startSetAction": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "restUpcoming": "A {time} rest starts when you finish",
+  "@restUpcoming": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "restNextSet": "Next: set {number}",
+  "@restNextSet": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "restGoToSet": "On to set {number}",
+  "@restGoToSet": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "restEndedAgo": "Rest ended {time} ago",
+  "@restEndedAgo": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "restLessLabel": "−15 s",
+  "restMoreLabel": "+15 s",
+  "restLessSemantics": "Remove 15 seconds of rest",
+  "restMoreSemantics": "Add 15 seconds of rest",
+  "skipRestShortLabel": "Skip",
+  "restRemainingSemantics": "{time} of rest left",
+  "@restRemainingSemantics": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "restAlertMute": "Mute the rest alert",
+  "restAlertUnmute": "Turn on the rest alert",
+  "restAlertTitle": "Rest is over",
+  "restAlertBody": "Time for set {number} of {exercise}",
+  "@restAlertBody": {
+    "placeholders": { "number": { "type": "int" }, "exercise": { "type": "String" } }
+  },
+  "restAlertDelayedMessage": "With the phone locked, the alert may arrive late.",
+  "restAlertDelayedAction": "Allow alarms",
+  "restAlertBlockedMessage": "You won't get the alert with the phone locked. Turn on notifications.",
+  "restAlertBlockedAction": "Settings",
+  "upcomingExercisesLabel": "Up next",
+  "finishedExercisesLabel": "Finished",
+  "previousSetLabel": "Previous: {value}",
+  "@previousSetLabel": { "placeholders": { "value": { "type": "String" } } },
   "sessionDurationLabel": "Session time",
   "workoutCompleted": "You completed today's routine",
   "workoutCompletedDescription": "Great work. You can return to the exercise list.",
@@ -663,6 +862,8 @@
   "workoutWallpaperSeconds": "{seconds} s",
   "workoutWallpaperShare": "Share",
   "workoutWallpaperDownload": "Download image",
+  "workoutWallpaperFull": "Full",
+  "workoutWallpaperCompact": "No exercises",
   "workoutWallpaperSaved": "Image saved.",
   "workoutWallpaperExportError": "Could not export the image. Try again.",
   "@workoutWallpaperSets": {
@@ -907,6 +1108,99 @@
       "level": {
         "type": "String"
       }
+    }
+  },
+  "productsTitle": "Products",
+  "productsActionDescription": "See what {brandName} sells",
+  "@productsActionDescription": {
+    "placeholders": {
+      "brandName": {
+        "type": "String"
+      }
+    }
+  },
+  "productsSearchHint": "Search",
+  "productsFilters": "Filters",
+  "productsAll": "All",
+  "productsCount": "{count, plural, one{1 product} other{{count} products}}",
+  "@productsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsCategory": "Category",
+  "productsType": "Type",
+  "productsMaxPrice": "Maximum price",
+  "productsNoLimit": "No limit",
+  "productsUpTo": "Up to {price}",
+  "@productsUpTo": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "productsSort": "Sort",
+  "productsSortRecent": "Newest",
+  "productsSortLowest": "Lowest price",
+  "productsSortHighest": "Highest price",
+  "productsClear": "Clear",
+  "productsShow": "{count, plural, =0{No results} one{Show 1 product} other{Show {count} products}}",
+  "@productsShow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsShowAny": "Show products",
+  "productsEmptyTitle": "No products match",
+  "productsEmptyDescription": "Try another word or remove the filters.",
+  "productsRemoveFilters": "Remove filters",
+  "productsRemoveFilter": "Remove filter: {filter}",
+  "@productsRemoveFilter": {
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "productsAskAtDesk": "Ask about it at the {brandName} front desk.",
+  "@productsAskAtDesk": {
+    "placeholders": {
+      "brandName": {
+        "type": "String"
+      }
+    }
+  },
+  "productsLoadError": "Could not load the products. Check your connection.",
+  "productsRetry": "Try again",
+  "bodyFoldValue": "{site} · {value} mm",
+  "@bodyFoldValue": {
+    "placeholders": {
+      "site": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "bodyRecordSummary": "{weight} kg · {estimate}",
+  "@bodyRecordSummary": {
+    "placeholders": {
+      "weight": {"type": "String"},
+      "estimate": {"type": "String"}
+    }
+  },
+  "productPriceMxn": "{price} MXN",
+  "@productPriceMxn": {
+    "placeholders": {
+      "price": {"type": "String"}
+    }
+  },
+  "bodyWeightValue": "{weight} kg",
+  "@bodyWeightValue": {
+    "placeholders": {
+      "weight": {"type": "String"}
     }
   }
 }

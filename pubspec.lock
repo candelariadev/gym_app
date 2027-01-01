@@ -441,6 +441,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  gymsas_products:
+    dependency: "direct main"
+    description:
+      path: "packages/gymsas_products"
+      relative: true
+    source: path
+    version: "0.1.0"
   gymsas_workouts:
     dependency: "direct main"
     description:

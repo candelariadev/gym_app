@@ -7,6 +7,7 @@ class GymScrollablePage extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
     this.backgroundColor,
     this.bottomNavigationBar,
+    this.header,
   });
 
   final Widget child;
@@ -14,13 +15,28 @@ class GymScrollablePage extends StatelessWidget {
   final Color? backgroundColor;
   final Widget? bottomNavigationBar;
 
+  /// Contenido que permanece visible encima del desplazamiento.
+  final Widget? header;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: backgroundColor,
       bottomNavigationBar: bottomNavigationBar,
       body: SafeArea(
-        child: SingleChildScrollView(padding: padding, child: child),
+        child: header == null
+            ? SingleChildScrollView(padding: padding, child: child)
+            : Column(
+                children: [
+                  header!,
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: padding,
+                      child: child,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

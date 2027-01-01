@@ -15,6 +15,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val notificationManager get() = getSystemService(NotificationManager::class.java)
     private val workoutWallpaper by lazy { WorkoutWallpaperExport(this) }
+    private val restAlert by lazy { RestAlert(applicationContext) }
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,9 +30,20 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        restAlert.onVisible()
+    }
+
+    override fun onStop() {
+        restAlert.onHidden()
+        super.onStop()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         workoutWallpaper.register(flutterEngine.dartExecutor.binaryMessenger)
+        restAlert.register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gymsas/push_notifications")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

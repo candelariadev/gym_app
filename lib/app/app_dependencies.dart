@@ -7,6 +7,7 @@ import 'package:gymsas_dashboard/gymsas_dashboard.dart';
 import 'package:gymsas_membership/gymsas_membership.dart';
 import 'package:gymsas_exercises/gymsas_exercises.dart';
 import 'package:gymsas_payments/gymsas_payments.dart';
+import 'package:gymsas_products/gymsas_products.dart';
 import 'package:gymsas_firebase_auth/gymsas_firebase_auth.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:gymsas_offline/gymsas_offline_flutter.dart';
@@ -24,8 +25,10 @@ import '../features/workout/application/my_workouts_controller.dart';
 import '../features/workout/application/workout_exercise_metadata_resolver.dart';
 import '../features/auth/presentation/controllers/session_controller.dart';
 import '../features/workout/application/workout_session_store.dart';
+import '../features/workout/infrastructure/platform_rest_alert.dart';
 import '../features/payments/application/checkout_controller.dart';
 import '../features/membership/application/gym_membership_controller.dart';
+import '../features/products/application/product_availability_controller.dart';
 import '../firebase_options.dart';
 
 class AppDependencies {
@@ -44,12 +47,17 @@ class AppDependencies {
     this.getWorkoutProgress,
     this.manageWorkouts,
     this.loadTrainingMethods,
+    this.routineCalculations,
+    this.loadTrainingTour,
+    this.bodyMeasurements,
     this.saveTrainingMethod,
     this.workoutWallpaperAccess,
     this.offlineSyncController,
     this.notificationsController,
     this.brandingController,
     this.gymMembershipController,
+    this.gymProducts,
+    this.productAvailabilityController,
     this.internetAvailabilityController,
     this.getConfirmedWorkout,
     this.signInWithGoogleUseCase,
@@ -111,7 +119,8 @@ class AppDependencies {
     late final NotificationsModule notificationsModule;
     final authModule = AuthModule.production(
       graphQlEndpoint: config.graphQlUrl,
-      logoutInstallationId: () => notificationsModule.repository.installationId(),
+      logoutInstallationId: () =>
+          notificationsModule.repository.installationId(),
       externalIdentityProvider: firebaseProvider,
       emailIdentityProvider: emailProvider,
       trace: trace,
@@ -121,6 +130,7 @@ class AppDependencies {
         unawaited(authModule.retryPendingLogouts());
       }
     }
+
     internetAvailabilityController.addListener(retryPendingLogouts);
     unawaited(authModule.retryPendingLogouts());
     NotificationsController? notificationsController;
@@ -244,6 +254,15 @@ class AppDependencies {
     final membershipController = GymMembershipController(
       membershipModule.getMyMembership,
     );
+    final productsModule = GymProductsModule.production(
+      accessTokenProvider: () => sessionController.session?.accessToken,
+      graphQlClient: authenticatedClient(
+        sessionScope: () => (accountIdentity()?.scope, accountGeneration),
+      ),
+    );
+    final productAvailability = ProductAvailabilityController(
+      productsModule.products,
+    );
     final workoutsModule = WorkoutsModule.production(
       graphQlEndpoint: config.graphQlUrl,
       accessTokenProvider: () => sessionController.session?.accessToken,
@@ -263,6 +282,7 @@ class AppDependencies {
     );
     final workoutStore = WorkoutSessionStore(
       recordPerformance: workoutsModule.recordWorkoutPerformance,
+      restAlert: PlatformRestAlert(preferences: localStore),
     );
     final myWorkouts = MyWorkoutsController(
       getMyWorkouts: workoutsModule.getMyWorkouts,
@@ -313,6 +333,7 @@ class AppDependencies {
       notificationsController!.accountChanged();
       brandingController.accountChanged();
       membershipController.accountChanged();
+      productAvailability.accountChanged();
     }
 
     sessionController.addListener(onAccountChanged);
@@ -329,6 +350,8 @@ class AppDependencies {
       notificationsController: notificationsController,
       brandingController: brandingController,
       gymMembershipController: membershipController,
+      gymProducts: productsModule.products,
+      productAvailabilityController: productAvailability,
       internetAvailabilityController: internetAvailabilityController,
       getConfirmedWorkout: workoutsModule.getConfirmedWorkout,
       paymentsModule: payments,
@@ -341,6 +364,9 @@ class AppDependencies {
       assignWorkoutUseCase: workoutsModule.assignWorkout,
       manageWorkouts: workoutsModule.manageWorkouts,
       loadTrainingMethods: workoutsModule.loadTrainingMethods,
+      routineCalculations: workoutsModule.routineCalculations,
+      loadTrainingTour: workoutsModule.loadTrainingTour,
+      bodyMeasurements: workoutsModule.bodyMeasurements,
       saveTrainingMethod: workoutsModule.saveTrainingMethod,
       workoutWallpaperAccess: workoutsModule.wallpaperAccess,
       myWorkoutsController: myWorkouts,
@@ -366,6 +392,7 @@ class AppDependencies {
         authModule.dispose();
         brandingController.dispose();
         membershipModule.dispose();
+        productsModule.dispose();
       },
     );
   }
@@ -388,12 +415,17 @@ class AppDependencies {
   final GetWorkoutProgress? getWorkoutProgress;
   final WorkoutManagementPort? manageWorkouts;
   final LoadTrainingMethods? loadTrainingMethods;
+  final RoutineCalculations? routineCalculations;
+  final LoadTrainingTour? loadTrainingTour;
+  final BodyMeasurements? bodyMeasurements;
   final SaveTrainingMethod? saveTrainingMethod;
   final WorkoutWallpaperAccess? workoutWallpaperAccess;
   final OfflineSyncController? offlineSyncController;
   final NotificationsController? notificationsController;
   final TenantBrandingController? brandingController;
   final GymMembershipController? gymMembershipController;
+  final GymProducts? gymProducts;
+  final ProductAvailabilityController? productAvailabilityController;
   final InternetAvailabilityController? internetAvailabilityController;
   final GetConfirmedWorkoutUseCase? getConfirmedWorkout;
   final SignInWithGoogleUseCase? signInWithGoogleUseCase;
@@ -422,6 +454,7 @@ class AppDependencies {
     workoutSessionStore.dispose();
     myWorkoutsController.dispose();
     gymMembershipController?.dispose();
+    productAvailabilityController?.dispose();
     internetAvailabilityController?.dispose();
     paymentsModule.dispose();
     _onDispose?.call();

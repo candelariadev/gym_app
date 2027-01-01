@@ -98,6 +98,408 @@ abstract class AppLocalizations {
     Locale('es'),
   ];
 
+  /// No description provided for @bodySummaryWeight.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso corporal'**
+  String get bodySummaryWeight;
+
+  /// No description provided for @bodySummaryTab.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen'**
+  String get bodySummaryTab;
+
+  /// No description provided for @bodyMetricsTab.
+  ///
+  /// In es, this message translates to:
+  /// **'Métricas'**
+  String get bodyMetricsTab;
+
+  /// No description provided for @bodyMonthChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio del mes'**
+  String get bodyMonthChange;
+
+  /// No description provided for @bodyFirstRecord.
+  ///
+  /// In es, this message translates to:
+  /// **'Primera medición del mes. Con otra podrás comparar el cambio.'**
+  String get bodyFirstRecord;
+
+  /// No description provided for @bodyFatShort.
+  ///
+  /// In es, this message translates to:
+  /// **'Grasa estimada'**
+  String get bodyFatShort;
+
+  /// No description provided for @bodyPoints.
+  ///
+  /// In es, this message translates to:
+  /// **'{value} p. p.'**
+  String bodyPoints(String value);
+
+  /// No description provided for @bodyRecords.
+  ///
+  /// In es, this message translates to:
+  /// **'Registros del mes'**
+  String get bodyRecords;
+
+  /// No description provided for @bodyOpenMetrics.
+  ///
+  /// In es, this message translates to:
+  /// **'Ir a Métricas'**
+  String get bodyOpenMetrics;
+
+  /// No description provided for @bodyComparisonDates.
+  ///
+  /// In es, this message translates to:
+  /// **'Del {start} al {end}'**
+  String bodyComparisonDates(String start, String end);
+
+  /// No description provided for @bodyRecorded.
+  ///
+  /// In es, this message translates to:
+  /// **'Medición registrada'**
+  String get bodyRecorded;
+
+  /// No description provided for @bodyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mediciones corporales'**
+  String get bodyTitle;
+
+  /// No description provided for @bodyDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso, pliegues y evolución por fecha'**
+  String get bodyDescription;
+
+  /// No description provided for @bodyLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo consultar el calendario de tu cuenta.'**
+  String get bodyLoadError;
+
+  /// No description provided for @bodyEmptyDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay una medición para este día.'**
+  String get bodyEmptyDay;
+
+  /// No description provided for @bodyEmptyMonth.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay mediciones este mes.'**
+  String get bodyEmptyMonth;
+
+  /// No description provided for @bodyNoEstimate.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin estimación de grasa'**
+  String get bodyNoEstimate;
+
+  /// No description provided for @bodyOutside.
+  ///
+  /// In es, this message translates to:
+  /// **'Medidas guardadas. Fuera del rango de estimación del método.'**
+  String get bodyOutside;
+
+  /// No description provided for @bodyEstimated.
+  ///
+  /// In es, this message translates to:
+  /// **'Grasa corporal estimada · {value} %'**
+  String bodyEstimated(String value);
+
+  /// No description provided for @bodyMethodNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Jackson–Pollock de tres pliegues y conversión de Siri. Estimación para hombres de 18–61 años o mujeres de 18–55, con suma de hasta 120 mm.'**
+  String get bodyMethodNote;
+
+  /// No description provided for @bodySite.
+  ///
+  /// In es, this message translates to:
+  /// **'{site, select, CHEST{Pectoral} ABDOMEN{Abdominal} THIGH{Muslo anterior} TRICEPS{Tríceps} SUPRAILIAC{Suprailíaco} GLUTEAL{Glúteo} FLANK{Flanco} ADDUCTOR{Aductor} other{Pliegue}}'**
+  String bodySite(String site);
+
+  /// No description provided for @bodyAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar medición'**
+  String get bodyAdd;
+
+  /// No description provided for @bodyEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar medición'**
+  String get bodyEdit;
+
+  /// No description provided for @bodySave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar medición'**
+  String get bodySave;
+
+  /// No description provided for @bodyWeight.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso (kg)'**
+  String get bodyWeight;
+
+  /// No description provided for @bodyAge.
+  ///
+  /// In es, this message translates to:
+  /// **'Edad el día de la medición (años)'**
+  String get bodyAge;
+
+  /// No description provided for @bodyProtocol.
+  ///
+  /// In es, this message translates to:
+  /// **'Método de registro'**
+  String get bodyProtocol;
+
+  /// No description provided for @bodyProtocolName.
+  ///
+  /// In es, this message translates to:
+  /// **'{protocol, select, JP3_MEN{Tres pliegues · hombres} JP3_WOMEN{Tres pliegues · mujeres} other{Solo registro}}'**
+  String bodyProtocolName(String protocol);
+
+  /// No description provided for @bodyOptional.
+  ///
+  /// In es, this message translates to:
+  /// **'Otros pliegues (opcional)'**
+  String get bodyOptional;
+
+  /// No description provided for @bodyInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Introduce un valor mayor que cero y hasta {max}.'**
+  String bodyInvalid(int max);
+
+  /// No description provided for @bodyConflict.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta medición cambió en otro dispositivo. Vuelve a cargarla para editar la versión actual.'**
+  String get bodyConflict;
+
+  /// No description provided for @bodyReload.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar versión actual'**
+  String get bodyReload;
+
+  /// No description provided for @bodyMonthlyLimitReached.
+  ///
+  /// In es, this message translates to:
+  /// **'Se alcanzó el límite de mediciones para ese mes. Puedes editar un registro existente.'**
+  String get bodyMonthlyLimitReached;
+
+  /// No description provided for @bodyRetryAccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar acceso a mediciones'**
+  String get bodyRetryAccess;
+
+  /// No description provided for @bodySaveError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar. Revisa la conexión y vuelve a intentarlo.'**
+  String get bodySaveError;
+
+  /// No description provided for @trainingTourTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Guía de la rutina'**
+  String get trainingTourTitle;
+
+  /// No description provided for @tourStep.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso {current} de {total}'**
+  String tourStep(int current, int total);
+
+  /// No description provided for @tourPrescription.
+  ///
+  /// In es, this message translates to:
+  /// **'{sets} series · {reps} reps'**
+  String tourPrescription(int sets, String reps);
+
+  /// No description provided for @tourYourRoutine.
+  ///
+  /// In es, this message translates to:
+  /// **'En tu rutina'**
+  String get tourYourRoutine;
+
+  /// No description provided for @tourPrevious.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior'**
+  String get tourPrevious;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get tourNext;
+
+  /// No description provided for @tourFinish.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a la rutina'**
+  String get tourFinish;
+
+  /// No description provided for @tourEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'La guía todavía no está disponible.'**
+  String get tourEmpty;
+
+  /// No description provided for @tourLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la guía. Puedes volver a tu rutina o reintentar.'**
+  String get tourLoadError;
+
+  /// No description provided for @routineCalcReference.
+  ///
+  /// In es, this message translates to:
+  /// **'1RM de referencia'**
+  String get routineCalcReference;
+
+  /// No description provided for @routineCalcVolume.
+  ///
+  /// In es, this message translates to:
+  /// **'Volumen semanal'**
+  String get routineCalcVolume;
+
+  /// No description provided for @routineCalcVolumeHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Series equivalentes por músculo, con una sesión por cada día programado.'**
+  String get routineCalcVolumeHint;
+
+  /// No description provided for @routineCalcUnknown.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} series sin coeficiente quedan fuera del desglose.'**
+  String routineCalcUnknown(int count);
+
+  /// No description provided for @routineCalcLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar. Comprueba la conexión y vuelve a intentarlo.'**
+  String get routineCalcLoadError;
+
+  /// No description provided for @routineCalcRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get routineCalcRetry;
+
+  /// No description provided for @routineCalcMuscle.
+  ///
+  /// In es, this message translates to:
+  /// **'{key, select, quads{Cuádriceps} hamstrings{Isquiotibiales} glutes{Glúteos} chest{Pecho} shoulders{Hombros} back{Espalda} rearDelts{Deltoides posteriores} traps{Trapecios} biceps{Bíceps} triceps{Tríceps} calves{Gemelos} abs{Abdomen} forearms{Antebrazos} adductors{Aductores} abductors{Abductores} neck{Cuello} other{Otro grupo}}'**
+  String routineCalcMuscle(String key);
+
+  /// No description provided for @routineMusclesSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Series por semana según el músculo principal'**
+  String get routineMusclesSubtitle;
+
+  /// No description provided for @routineMusclesFront.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuerpo de frente'**
+  String get routineMusclesFront;
+
+  /// No description provided for @routineMusclesBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuerpo de espalda'**
+  String get routineMusclesBack;
+
+  /// No description provided for @routineMusclesLoading.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando los músculos de la rutina…'**
+  String get routineMusclesLoading;
+
+  /// No description provided for @routineMusclesUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los músculos de esta rutina. Comprueba la conexión y vuelve a intentarlo.'**
+  String get routineMusclesUnavailable;
+
+  /// No description provided for @routineMusclesUnclassified.
+  ///
+  /// In es, this message translates to:
+  /// **'El catálogo no indica qué músculos trabajan estos ejercicios.'**
+  String get routineMusclesUnclassified;
+
+  /// No description provided for @routineMusclesPartial.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 ejercicio no aparece aquí porque falta su músculo principal.} other{{count} ejercicios no aparecen aquí porque falta su músculo principal.}}'**
+  String routineMusclesPartial(int count);
+
+  /// No description provided for @routineMuscleSets.
+  ///
+  /// In es, this message translates to:
+  /// **'{muscle}: {count, plural, =1{1 serie} other{{count} series}}'**
+  String routineMuscleSets(String muscle, int count);
+
+  /// No description provided for @routineMusclesRange.
+  ///
+  /// In es, this message translates to:
+  /// **'{min}–{max} series'**
+  String routineMusclesRange(int min, int max);
+
+  /// No description provided for @routineMusclesRangeFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'{min} o más series'**
+  String routineMusclesRangeFrom(int min);
+
+  /// No description provided for @routineCalcLoad.
+  ///
+  /// In es, this message translates to:
+  /// **'Calcular cargas'**
+  String get routineCalcLoad;
+
+  /// No description provided for @routineCalcPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Porcentaje inicial del 1RM'**
+  String get routineCalcPercent;
+
+  /// No description provided for @routineCalcStep.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio por serie (puntos porcentuales)'**
+  String get routineCalcStep;
+
+  /// No description provided for @routineCalcHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa 0 para repetir la carga o un valor negativo para reducirla.'**
+  String get routineCalcHint;
+
+  /// No description provided for @routineCalcRange.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa la referencia y los porcentajes de las series.'**
+  String get routineCalcRange;
+
+  /// No description provided for @routineCalcSubmit.
+  ///
+  /// In es, this message translates to:
+  /// **'Calcular'**
+  String get routineCalcSubmit;
+
   /// No description provided for @exercisePeriodRecords.
   ///
   /// In es, this message translates to:
@@ -2437,6 +2839,180 @@ abstract class AppLocalizations {
   /// **'Usar valores anteriores'**
   String get usePreviousSet;
 
+  /// No description provided for @sessionElapsedValue.
+  ///
+  /// In es, this message translates to:
+  /// **'{time} de sesión'**
+  String sessionElapsedValue(String time);
+
+  /// No description provided for @sessionSetsValue.
+  ///
+  /// In es, this message translates to:
+  /// **'{completed} de {total} series'**
+  String sessionSetsValue(int completed, int total);
+
+  /// No description provided for @finishWorkoutShortAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Finalizar'**
+  String get finishWorkoutShortAction;
+
+  /// No description provided for @weightUnitShort.
+  ///
+  /// In es, this message translates to:
+  /// **'kg'**
+  String get weightUnitShort;
+
+  /// No description provided for @repsUnitShort.
+  ///
+  /// In es, this message translates to:
+  /// **'reps'**
+  String get repsUnitShort;
+
+  /// No description provided for @setLoadValue.
+  ///
+  /// In es, this message translates to:
+  /// **'{weight} kg × {reps}'**
+  String setLoadValue(String weight, int reps);
+
+  /// No description provided for @finishSetAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminé la serie {number}'**
+  String finishSetAction(int number);
+
+  /// No description provided for @startSetAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar serie {number}'**
+  String startSetAction(int number);
+
+  /// No description provided for @restUpcoming.
+  ///
+  /// In es, this message translates to:
+  /// **'Al terminar empieza un descanso de {time}'**
+  String restUpcoming(String time);
+
+  /// No description provided for @restNextSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Sigue la serie {number}'**
+  String restNextSet(int number);
+
+  /// No description provided for @restGoToSet.
+  ///
+  /// In es, this message translates to:
+  /// **'A la serie {number}'**
+  String restGoToSet(int number);
+
+  /// No description provided for @restEndedAgo.
+  ///
+  /// In es, this message translates to:
+  /// **'El descanso terminó hace {time}'**
+  String restEndedAgo(String time);
+
+  /// No description provided for @restLessLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'−15 s'**
+  String get restLessLabel;
+
+  /// No description provided for @restMoreLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'+15 s'**
+  String get restMoreLabel;
+
+  /// No description provided for @restLessSemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar 15 segundos de descanso'**
+  String get restLessSemantics;
+
+  /// No description provided for @restMoreSemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'Añadir 15 segundos de descanso'**
+  String get restMoreSemantics;
+
+  /// No description provided for @skipRestShortLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Saltar'**
+  String get skipRestShortLabel;
+
+  /// No description provided for @restRemainingSemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedan {time} de descanso'**
+  String restRemainingSemantics(String time);
+
+  /// No description provided for @restAlertMute.
+  ///
+  /// In es, this message translates to:
+  /// **'Silenciar el aviso del descanso'**
+  String get restAlertMute;
+
+  /// No description provided for @restAlertUnmute.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar el aviso del descanso'**
+  String get restAlertUnmute;
+
+  /// No description provided for @restAlertTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Se acabó el descanso'**
+  String get restAlertTitle;
+
+  /// No description provided for @restAlertBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Te toca la serie {number} de {exercise}'**
+  String restAlertBody(int number, String exercise);
+
+  /// No description provided for @restAlertDelayedMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Con el teléfono bloqueado, el aviso puede llegar tarde.'**
+  String get restAlertDelayedMessage;
+
+  /// No description provided for @restAlertDelayedAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Permitir alarmas'**
+  String get restAlertDelayedAction;
+
+  /// No description provided for @restAlertBlockedMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Con el teléfono bloqueado no recibirás el aviso. Activa las notificaciones.'**
+  String get restAlertBlockedMessage;
+
+  /// No description provided for @restAlertBlockedAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes'**
+  String get restAlertBlockedAction;
+
+  /// No description provided for @upcomingExercisesLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Después'**
+  String get upcomingExercisesLabel;
+
+  /// No description provided for @finishedExercisesLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminados'**
+  String get finishedExercisesLabel;
+
+  /// No description provided for @previousSetLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior: {value}'**
+  String previousSetLabel(String value);
+
   /// No description provided for @sessionDurationLabel.
   ///
   /// In es, this message translates to:
@@ -3670,6 +4246,18 @@ abstract class AppLocalizations {
   /// **'Descargar imagen'**
   String get workoutWallpaperDownload;
 
+  /// No description provided for @workoutWallpaperFull.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa'**
+  String get workoutWallpaperFull;
+
+  /// No description provided for @workoutWallpaperCompact.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin ejercicios'**
+  String get workoutWallpaperCompact;
+
   /// No description provided for @workoutWallpaperSaved.
   ///
   /// In es, this message translates to:
@@ -4419,6 +5007,180 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Elige un nivel entre 1 y 10.'**
   String get seriesPumpInvalid;
+
+  /// No description provided for @productsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Productos'**
+  String get productsTitle;
+
+  /// No description provided for @productsActionDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Mira lo que vende {brandName}'**
+  String productsActionDescription(String brandName);
+
+  /// No description provided for @productsSearchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get productsSearchHint;
+
+  /// No description provided for @productsFilters.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros'**
+  String get productsFilters;
+
+  /// No description provided for @productsAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo'**
+  String get productsAll;
+
+  /// No description provided for @productsCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, one{1 producto} other{{count} productos}}'**
+  String productsCount(int count);
+
+  /// No description provided for @productsCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get productsCategory;
+
+  /// No description provided for @productsType.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get productsType;
+
+  /// No description provided for @productsMaxPrice.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio máximo'**
+  String get productsMaxPrice;
+
+  /// No description provided for @productsNoLimit.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin límite'**
+  String get productsNoLimit;
+
+  /// No description provided for @productsUpTo.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta {price}'**
+  String productsUpTo(String price);
+
+  /// No description provided for @productsSort.
+  ///
+  /// In es, this message translates to:
+  /// **'Ordenar'**
+  String get productsSort;
+
+  /// No description provided for @productsSortRecent.
+  ///
+  /// In es, this message translates to:
+  /// **'Recientes'**
+  String get productsSortRecent;
+
+  /// No description provided for @productsSortLowest.
+  ///
+  /// In es, this message translates to:
+  /// **'Menor precio'**
+  String get productsSortLowest;
+
+  /// No description provided for @productsSortHighest.
+  ///
+  /// In es, this message translates to:
+  /// **'Mayor precio'**
+  String get productsSortHighest;
+
+  /// No description provided for @productsClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get productsClear;
+
+  /// No description provided for @productsShow.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Sin resultados} one{Ver 1 producto} other{Ver {count} productos}}'**
+  String productsShow(int count);
+
+  /// No description provided for @productsShowAny.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver productos'**
+  String get productsShowAny;
+
+  /// No description provided for @productsEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún producto coincide'**
+  String get productsEmptyTitle;
+
+  /// No description provided for @productsEmptyDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Prueba con otra palabra o quita los filtros.'**
+  String get productsEmptyDescription;
+
+  /// No description provided for @productsRemoveFilters.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar filtros'**
+  String get productsRemoveFilters;
+
+  /// No description provided for @productsRemoveFilter.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar filtro: {filter}'**
+  String productsRemoveFilter(String filter);
+
+  /// No description provided for @productsAskAtDesk.
+  ///
+  /// In es, this message translates to:
+  /// **'Pregunta por él en la recepción de {brandName}.'**
+  String productsAskAtDesk(String brandName);
+
+  /// No description provided for @productsLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los productos. Revisa tu conexión.'**
+  String get productsLoadError;
+
+  /// No description provided for @productsRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get productsRetry;
+
+  /// No description provided for @bodyFoldValue.
+  ///
+  /// In es, this message translates to:
+  /// **'{site} · {value} mm'**
+  String bodyFoldValue(String site, String value);
+
+  /// No description provided for @bodyRecordSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'{weight} kg · {estimate}'**
+  String bodyRecordSummary(String weight, String estimate);
+
+  /// No description provided for @productPriceMxn.
+  ///
+  /// In es, this message translates to:
+  /// **'{price} MXN'**
+  String productPriceMxn(String price);
+
+  /// No description provided for @bodyWeightValue.
+  ///
+  /// In es, this message translates to:
+  /// **'{weight} kg'**
+  String bodyWeightValue(String weight);
 }
 
 class _AppLocalizationsDelegate

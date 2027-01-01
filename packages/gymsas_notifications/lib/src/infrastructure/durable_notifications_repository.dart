@@ -487,9 +487,19 @@ class DurableNotificationsRepository implements NotificationsRepository {
   }
 
   @override
-  Future<void> setPushEnabled(bool value) async {
+  Future<void> setPushEnabled(bool value, {bool deniedBySystem = false}) async {
     final a = _session(), epoch = _epoch;
-    await _write(a.scope, epoch, (s) => s['pushEnabled'] = value);
+    await _write(a.scope, epoch, (s) {
+      s['pushEnabled'] = value;
+      s['pushDeniedBySystem'] = !value && deniedBySystem;
+    });
+  }
+
+  @override
+  Future<bool> pushDeniedBySystem() async {
+    final a = account();
+    if (a == null) return false;
+    return (await _read(a, _epoch))['pushDeniedBySystem'] == true;
   }
 
   @override

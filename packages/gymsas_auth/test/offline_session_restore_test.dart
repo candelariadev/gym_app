@@ -72,4 +72,30 @@ void main() {
     );
     expect((await repository.read())?.firebaseEmail, 'signed-in@example.test');
   });
+
+  test('cerrar sesión borra también lo guardado por versiones previas', () async {
+    final storage = _RecordingStorage();
+    await SecureSessionRepository(storage).clear();
+    expect(storage.deletedKey, 'auth_session');
+    expect(storage.deletedWith?.toMap()['accessibility'], isNull);
+  });
+}
+
+class _RecordingStorage extends Fake implements FlutterSecureStorage {
+  String? deletedKey;
+  IOSOptions? deletedWith;
+
+  @override
+  Future<void> delete({
+    required String key,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    deletedKey = key;
+    deletedWith = iOptions;
+  }
 }

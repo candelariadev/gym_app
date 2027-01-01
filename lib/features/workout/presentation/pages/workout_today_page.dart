@@ -9,7 +9,9 @@ import '../../application/my_workouts_controller.dart';
 import '../../application/workout_session_store.dart';
 import '../../domain/workout_exercise_metadata.dart';
 import '../../domain/workout_session_data.dart';
+import '../widgets/routine_muscle_preview.dart';
 import 'workout_session_page.dart';
+import 'training_tour_page.dart';
 
 class WorkoutTodayPage extends StatefulWidget {
   const WorkoutTodayPage({
@@ -18,12 +20,14 @@ class WorkoutTodayPage extends StatefulWidget {
     required this.store,
     this.manageWorkouts,
     this.selfUserId,
+    this.loadTrainingTour,
   });
 
   final MyWorkoutsController myWorkoutsController;
   final WorkoutSessionStore store;
   final workouts_pkg.WorkoutManagementPort? manageWorkouts;
   final String? selfUserId;
+  final workouts_pkg.LoadTrainingTour? loadTrainingTour;
 
   static const routeName = '/workout-today';
 
@@ -78,10 +82,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
     }
     if (!item.canStartRoutine || item.availableDayPlans.isEmpty) return;
 
-    final days = item.availableDayPlans;
-    final day = days.length == 1
-        ? days.single.day
-        : await _openRoutinePicker(item);
+    final day = await _openRoutinePicker(item);
     if (mounted && day != null) await _startRoutine(item, day);
   }
 
@@ -149,12 +150,73 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.medium),
+                if (widget.loadTrainingTour case final load?)
+                  TextButton.icon(
+                    icon: const Icon(Icons.tour_outlined),
+                    label: Text(l10n.trainingTourTitle),
+                    onPressed: () {
+                      final day =
+                          item.todayPlan ?? item.availableDayPlans.firstOrNull;
+                      final exercise = day?.exercises.firstOrNull;
+                      final facts = trainingTourFacts(
+                        l10n,
+                        name: item.workout.name,
+                        weeks: item.workout.durationWeeks,
+                        day: day == null
+                            ? null
+                            : _dayLabelFromApiValue(
+                                day.day.apiValue,
+                                l10n: l10n,
+                              ),
+                        exercise: exercise?.name,
+                        sets: exercise?.sets,
+                        reps: exercise == null
+                            ? null
+                            : workouts_pkg.WorkoutSetTarget.repetitionRange(
+                                exercise.seriesTargets,
+                                exercise.reps,
+                              ),
+                        rest: exercise?.restSeconds,
+                        notes: exercise?.notes,
+                      );
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => TrainingTourPage(
+                            load: load,
+                            screen: workouts_pkg.TrainingTourScreen.routine,
+                            facts: facts,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 Flexible(
                   child: SingleChildScrollView(
-                    child: _WorkoutDaySummaryList(
-                      workoutDays: item.availableDayPlans,
-                      l10n: l10n,
-                      maxVisibleDays: null,
+                    child: ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) {
+                        // The catalog can answer while the sheet is open.
+                        final days = item
+                            .withExerciseNames(controller.exerciseMetadata)
+                            .availableDayPlans;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            RoutineMusclePreview(
+                              days: days,
+                              metadata: controller.exerciseMetadata,
+                              loading: controller.isLoadingExerciseMetadata,
+                              onRetry: controller.retryExerciseMetadata,
+                            ),
+                            const SizedBox(height: AppSpacing.large),
+                            _WorkoutDaySummaryList(
+                              workoutDays: days,
+                              l10n: l10n,
+                              maxVisibleDays: null,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -191,7 +253,7 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
 
   Future<void> _startRoutine(
     AdvisedWorkoutItem item,
-    workouts_pkg.WorkoutDay? scheduledDay,
+    workouts_pkg.WorkoutDay scheduledDay,
   ) async {
     final started = await widget.myWorkoutsController.startRoutine(
       item,
@@ -390,11 +452,10 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
         final metadata = exerciseMetadata[normalizedId];
         final prescriptionExercise = plannedById[normalizedId];
 
-        final exerciseName = _firstNotBlank([
-          metadata?.displayName,
-          prescriptionExercise?.name,
+        final exerciseName = exerciseMetadata.nameFor(
           sessionExercise.exerciseId,
-        ])!;
+          current: prescriptionExercise?.name,
+        );
 
         final focus = _firstNotBlank([
           prescriptionExercise?.notes,
@@ -439,9 +500,10 @@ class _WorkoutTodayPageState extends State<WorkoutTodayPage> {
           WorkoutExercise(
             order: order++,
             exerciseId: plannedExercise.exerciseId,
-            name:
-                _firstNotBlank([metadata?.displayName, plannedExercise.name]) ??
-                plannedExercise.exerciseId,
+            name: exerciseMetadata.nameFor(
+              plannedExercise.exerciseId,
+              current: plannedExercise.name,
+            ),
             focus: _firstNotBlank([plannedExercise.notes, metadata?.notes]),
             metadata: metadata,
             seriesCount: plannedExercise.sets,
@@ -879,7 +941,7 @@ class _WorkoutDaySummaryList extends StatelessWidget {
                     (exercise) => Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        '${l10n.workoutExerciseSetsReps(exercise.name.trim().isEmpty ? exercise.exerciseId : exercise.name, exercise.sets, exercise.reps)} · '
+                        '${l10n.workoutExerciseSetsReps(exercise.name, exercise.sets, exercise.reps)} · '
                         '${l10n.restSecondsValue(exercise.restSeconds)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface,

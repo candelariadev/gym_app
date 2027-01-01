@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
+import 'package:gymsas_exercises/gymsas_exercises.dart'
+    show GetExercisesUseCase;
 import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../workout/application/workout_exercise_metadata_resolver.dart';
+import '../../workout/domain/workout_exercise_metadata.dart';
+import '../../workout/presentation/widgets/routine_muscle_preview.dart';
 
 class NotificationRoutinePage extends StatefulWidget {
   const NotificationRoutinePage({
@@ -10,11 +17,13 @@ class NotificationRoutinePage extends StatefulWidget {
     required this.routineId,
     required this.verify,
     required this.canVerify,
+    this.getExercisesUseCase,
   });
   static const routeName = '/notification/routine';
   final String routineId;
   final GetConfirmedWorkoutUseCase verify;
   final bool Function() canVerify;
+  final GetExercisesUseCase? getExercisesUseCase;
   @override
   State<NotificationRoutinePage> createState() =>
       _NotificationRoutinePageState();
@@ -22,7 +31,10 @@ class NotificationRoutinePage extends StatefulWidget {
 
 class _NotificationRoutinePageState extends State<NotificationRoutinePage> {
   Workout? _routine;
+  Map<String, WorkoutExerciseMetadata> _exercises = const {};
   bool _loading = true;
+  bool _loadingExercises = false;
+  WorkoutExerciseMetadataResolver? _resolver;
   @override
   void initState() {
     super.initState();
@@ -38,11 +50,34 @@ class _NotificationRoutinePageState extends State<NotificationRoutinePage> {
     try {
       if (!widget.canVerify()) return;
       final result = await widget.verify(widget.routineId);
-      if (mounted && widget.canVerify()) setState(() => _routine = result);
+      if (mounted && widget.canVerify()) {
+        setState(() => _routine = result);
+        unawaited(_loadExercises(result));
+      }
     } on Object {
       // Nunca abrir caché desde una referencia push sin comprobar acceso remoto.
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadExercises(Workout routine) async {
+    final getExercises = widget.getExercisesUseCase;
+    if (getExercises == null) return;
+    setState(() => _loadingExercises = true);
+    // Kept between retries so only the missing exercises are requested again.
+    final resolver = _resolver ??= WorkoutExerciseMetadataResolver(
+      getExercisesUseCase: getExercises,
+    );
+    final exercises = await resolver.resolve({
+      for (final day in routine.days ?? const <WorkoutDayPlan>[])
+        for (final exercise in day.exercises) exercise.exerciseId,
+    });
+    if (mounted && identical(_routine, routine)) {
+      setState(() {
+        _exercises = exercises;
+        _loadingExercises = false;
+      });
     }
   }
 
@@ -70,6 +105,18 @@ class _NotificationRoutinePageState extends State<NotificationRoutinePage> {
                       r.name,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
+                    if (widget.getExercisesUseCase != null) ...[
+                      const SizedBox(height: AppSpacing.xSmall),
+                      RoutineMusclePreview(
+                        days: [
+                          for (final day in r.days ?? const <WorkoutDayPlan>[])
+                            _exercises.nameExercises(day),
+                        ],
+                        metadata: _exercises,
+                        loading: _loadingExercises,
+                        onRetry: () => _loadExercises(r),
+                      ),
+                    ],
                     for (final day in r.days ?? <WorkoutDayPlan>[]) ...[
                       const SizedBox(height: AppSpacing.medium),
                       GymSectionCard(
@@ -81,7 +128,7 @@ class _NotificationRoutinePageState extends State<NotificationRoutinePage> {
                           children: [
                             for (final exercise in day.exercises)
                               Text(
-                                '${exercise.name.isEmpty ? exercise.exerciseId : exercise.name} · ${exercise.sets} × ${exercise.reps}',
+                                '${_exercises.nameFor(exercise.exerciseId, current: exercise.name)} · ${exercise.sets} × ${WorkoutSetTarget.repetitionRange(exercise.seriesTargets, exercise.reps)}',
                               ),
                           ],
                         ),

@@ -6,6 +6,7 @@ import 'package:gymsas_workouts/gymsas_workouts.dart';
 import 'package:intl/intl.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../workout/application/my_workouts_controller.dart';
+import '../../../workout/domain/workout_exercise_metadata.dart';
 import '../controllers/my_progress_controller.dart';
 
 class MyProgressPage extends StatefulWidget {
@@ -67,7 +68,10 @@ class _MyProgressPageState extends State<MyProgressPage> {
         for (final exercise in day.exercises) {
           final id = exercise.exerciseId.trim();
           if (id.isNotEmpty) {
-            options[id] = exercise.name.trim().isEmpty ? id : exercise.name;
+            options[id] = workouts.exerciseMetadata.nameFor(
+              id,
+              current: exercise.name,
+            );
           }
         }
       }
@@ -76,14 +80,7 @@ class _MyProgressPageState extends State<MyProgressPage> {
       for (final exercise in session.exercises) {
         final id = exercise.exerciseId.trim();
         if (id.isNotEmpty) {
-          options.putIfAbsent(
-            id,
-            () =>
-                workouts.exerciseMetadata[id]?.displayName?.trim().isNotEmpty ==
-                    true
-                ? workouts.exerciseMetadata[id]!.displayName!.trim()
-                : id,
-          );
+          options.putIfAbsent(id, () => workouts.exerciseMetadata.nameFor(id));
         }
       }
     }
@@ -544,7 +541,7 @@ class _ExerciseRecords extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            names[id] ?? id,
+                            names[id] ?? readableExerciseId(id),
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           Text(

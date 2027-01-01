@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/features/notifications/application/notifications_controller.dart';
 import 'package:gymsas_notifications/gymsas_notifications.dart';
@@ -152,6 +153,62 @@ void main() {
       expect(push.requests, 1);
       expect(c.pushEnabled, false);
       expect(h.remote.registrations, 0);
+    },
+  );
+  test(
+    'permiso concedido después en Ajustes registra el dispositivo al volver',
+    () async {
+      final h = Harness()..online(),
+          push = FakePush()..status = PushPermission.denied;
+      final c = NotificationsController(
+        repository: h.repo,
+        account: () => h.account,
+        push: push,
+      );
+      addTearDown(() async {
+        c.dispose();
+        h.repo.dispose();
+        await push.close();
+      });
+      c.start();
+      await waitFor(() => push.requests == 1 && !c.registering);
+      c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await c.refresh();
+      expect(h.remote.registrations, 0);
+      push.status = PushPermission.allowed;
+      c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await waitFor(() => c.pushRegistered);
+      expect(c.pushEnabled, true);
+      expect(await h.repo.pushEnabled(), true);
+      expect(h.remote.registrations, 1);
+      expect(push.requests, 1);
+    },
+  );
+  test(
+    'volver a la app no reactiva los avisos desactivados por el usuario',
+    () async {
+      final h = Harness()..online(),
+          push = FakePush()..status = PushPermission.denied;
+      final c = NotificationsController(
+        repository: h.repo,
+        account: () => h.account,
+        push: push,
+      );
+      addTearDown(() async {
+        c.dispose();
+        h.repo.dispose();
+        await push.close();
+      });
+      await c.enablePush();
+      push.status = PushPermission.allowed;
+      await c.refresh();
+      expect(c.pushRegistered, true);
+      await c.disablePush();
+      c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await c.refresh();
+      expect(c.pushEnabled, false);
+      expect(await h.repo.pushEnabled(), false);
+      expect(h.remote.registrations, 1);
     },
   );
   test(

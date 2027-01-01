@@ -93,6 +93,41 @@ void main() {
     },
   );
 
+  test('al volver cinco días después renueva sin pedir contraseña', () async {
+    final now = DateTime.now();
+    final sessions = _MemorySessions(
+      _session(
+        'expired-token',
+        accessExpiresAt: now.subtract(const Duration(days: 4)),
+        refreshExpiresAt: now.add(const Duration(days: 25)),
+      ),
+    );
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth, now: () => now);
+    addTearDown(controller.dispose);
+    auth.result.complete(_session('fresh-token'));
+
+    await controller.restore();
+
+    expect(auth.refreshCalls, 1);
+    expect(controller.session?.accessToken, 'fresh-token');
+  });
+
+  test('una falla de red al renovar conserva la sesión', () async {
+    final sessions = _MemorySessions(_session('expired-token', expired: true));
+    final auth = _RefreshAuthRepository();
+    final controller = _controller(sessions, auth);
+    addTearDown(controller.dispose);
+
+    final restoration = controller.restore();
+    await Future<void>.delayed(Duration.zero);
+    auth.result.completeError(const AuthException(AuthErrorCode.server));
+    await restoration;
+
+    expect(controller.session, isNotNull);
+    expect(sessions.value, isNotNull);
+  });
+
   test('un rechazo definitivo devuelve al inicio de sesión', () async {
     final sessions = _MemorySessions(_session('expired-token', expired: true));
     final auth = _RefreshAuthRepository();
@@ -246,14 +281,18 @@ AuthSession _session(
   bool expired = false,
   bool refreshExpired = false,
   DateTime? tenantAccessEndsAt,
+  DateTime? accessExpiresAt,
+  DateTime? refreshExpiresAt,
 }) => AuthSession(
   tenantAccessEndsAt: tenantAccessEndsAt,
   accessToken: accessToken,
-  accessTokenExpiresAt: DateTime.now().add(Duration(hours: expired ? -1 : 1)),
+  accessTokenExpiresAt:
+      accessExpiresAt ??
+      DateTime.now().add(Duration(hours: expired ? -1 : 1)),
   refreshToken: 'refresh-token',
-  refreshTokenExpiresAt: DateTime.now().add(
-    Duration(days: refreshExpired ? -1 : 1),
-  ),
+  refreshTokenExpiresAt:
+      refreshExpiresAt ??
+      DateTime.now().add(Duration(days: refreshExpired ? -1 : 1)),
   ownerId: 'tenant-1',
   user: 'client-1',
   role: UserRole.advised,

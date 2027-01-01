@@ -147,12 +147,21 @@ class TenantBrandAssets {
   });
   final String? logoUrl, faviconUrl, loginBackgroundUrl, dashboardHeroUrl;
 
+  static final _site = Uri.https('gymzas.com');
+
+  /// The panel accepts `/assets/` paths, which are published on the website.
+  static String? _resolve(Object? value) {
+    final url = (value as String?)?.trim();
+    if (url == null || url.isEmpty) return null;
+    return url.startsWith('/assets/') ? _site.resolve(url).toString() : url;
+  }
+
   factory TenantBrandAssets.fromJson(Map<String, dynamic> json) =>
       TenantBrandAssets(
-        logoUrl: json['logoUrl'] as String?,
-        faviconUrl: json['faviconUrl'] as String?,
-        loginBackgroundUrl: json['loginBackgroundUrl'] as String?,
-        dashboardHeroUrl: json['dashboardHeroUrl'] as String?,
+        logoUrl: _resolve(json['logoUrl']),
+        faviconUrl: _resolve(json['faviconUrl']),
+        loginBackgroundUrl: _resolve(json['loginBackgroundUrl']),
+        dashboardHeroUrl: _resolve(json['dashboardHeroUrl']),
       );
 }
 

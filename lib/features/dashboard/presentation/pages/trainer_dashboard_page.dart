@@ -1,3 +1,4 @@
+import '../../../advised/presentation/widgets/body_measurement_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:gymsas_auth/gymsas_auth.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
@@ -20,6 +21,8 @@ class TrainerDashboardPage extends StatefulWidget {
     required this.onCreateRoutine,
     required this.onOpenExerciseCatalog,
     this.onOpenInbox,
+    this.onBodyCalendar,
+    this.bodyMeasurementsEnabled,
     this.onOpenPushPreferences,
     this.onRequestAccountDeletion,
   });
@@ -32,6 +35,8 @@ class TrainerDashboardPage extends StatefulWidget {
   final VoidCallback onCreateRoutine;
   final VoidCallback onOpenExerciseCatalog;
   final VoidCallback? onOpenInbox;
+  final VoidCallback? onBodyCalendar;
+  final Future<bool> Function()? bodyMeasurementsEnabled;
   final VoidCallback? onOpenPushPreferences;
   final Future<String> Function()? onRequestAccountDeletion;
 
@@ -101,6 +106,17 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> {
             ),
           ],
           content: [
+            if (widget.onBodyCalendar != null &&
+                widget.bodyMeasurementsEnabled != null)
+              BodyMeasurementGate(
+                enabled: widget.bodyMeasurementsEnabled!,
+                child: DashboardActionTile(
+                  title: l10n.bodyTitle,
+                  subtitle: l10n.bodyDescription,
+                  icon: Icons.monitor_weight_outlined,
+                  onTap: widget.onBodyCalendar!,
+                ),
+              ),
             DashboardActionTile(
               title: l10n.trainerClientsAction,
               subtitle: l10n.trainerClientsActionDescription,

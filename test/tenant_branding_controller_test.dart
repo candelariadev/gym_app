@@ -14,6 +14,24 @@ void main() {
     );
   });
 
+  test('resolves panel asset paths and keeps absolute logo URLs', () {
+    String? logo(String? url) => TenantBranding.fromJson({
+      'brandName': 'Level Up',
+      'assets': {'logoUrl': url},
+    }).assets.logoUrl;
+
+    expect(
+      logo('/assets/tenants/levelup/logo.png'),
+      'https://gymzas.com/assets/tenants/levelup/logo.png',
+    );
+    expect(
+      logo('https://cdn.example/logo.png'),
+      'https://cdn.example/logo.png',
+    );
+    expect(logo(' '), isNull);
+    expect(logo(null), isNull);
+  });
+
   test(
     'applies branding only to the current tenant and resets on logout',
     () async {

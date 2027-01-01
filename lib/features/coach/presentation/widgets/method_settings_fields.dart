@@ -100,6 +100,7 @@ class MethodSettingsFields extends StatelessWidget {
     return TextFormField(
       key: ValueKey(field),
       initialValue: selected,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       keyboardType: list || lines
           ? TextInputType.multiline
           : range == null

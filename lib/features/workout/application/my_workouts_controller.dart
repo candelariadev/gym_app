@@ -11,7 +11,6 @@ class AdvisedWorkoutItem {
     this.activeSession,
     this.todayPlan,
     this.todayDay,
-    this.startDay,
     this.isCurrentMonthPlan,
     required this.canStartRoutine,
     required this.availableDayPlans,
@@ -21,7 +20,6 @@ class AdvisedWorkoutItem {
   final WorkoutSession? activeSession;
   final WorkoutDayPlan? todayPlan;
   final WorkoutDay? todayDay;
-  final WorkoutDay? startDay;
   final bool? isCurrentMonthPlan;
   final bool canStartRoutine;
   final List<WorkoutDayPlan> availableDayPlans;
@@ -35,6 +33,22 @@ class AdvisedWorkoutItem {
   bool get canContinue {
     return activeSession != null;
   }
+
+  AdvisedWorkoutItem withExerciseNames(
+    Map<String, WorkoutExerciseMetadata> metadata,
+  ) => AdvisedWorkoutItem(
+    workout: workout.copyWith(
+      days: workout.days?.map(metadata.nameExercises).toList(growable: false),
+    ),
+    activeSession: activeSession,
+    todayPlan: todayPlan == null ? null : metadata.nameExercises(todayPlan!),
+    todayDay: todayDay,
+    isCurrentMonthPlan: isCurrentMonthPlan,
+    canStartRoutine: canStartRoutine,
+    availableDayPlans: availableDayPlans
+        .map(metadata.nameExercises)
+        .toList(growable: false),
+  );
 
   bool get isInProgress =>
       activeSession?.status == WorkoutSessionStatus.inProgress.value;
@@ -102,6 +116,7 @@ class MyWorkoutsController extends ChangeNotifier {
   }
 
   Map<String, WorkoutExerciseMetadata> exerciseMetadata = const {};
+  bool isLoadingExerciseMetadata = false;
   Set<String> _metadataExerciseIds = const {};
   int _metadataRevision = 0;
 
@@ -117,6 +132,7 @@ class MyWorkoutsController extends ChangeNotifier {
     workouts = const [];
     sessions = const [];
     exerciseMetadata = const {};
+    isLoadingExerciseMetadata = false;
     _metadataExerciseIds = const {};
     _metadataRevision++;
     completedWorkoutsCount = 0;
@@ -152,7 +168,9 @@ class MyWorkoutsController extends ChangeNotifier {
       final completedSessions = sessions
           .where(_isCompletedSession)
           .toList(growable: false);
-      this.workouts = _toWorkoutItems(workouts, sessions, now: now);
+      this.workouts = _withExerciseNames(
+        _toWorkoutItems(workouts, sessions, now: now),
+      );
       this.sessions = sessions;
       completedWorkoutsCount = completedSessions.length;
       completedWorkoutDays = _collectCompletedWorkoutDays(completedSessions);
@@ -172,6 +190,11 @@ class MyWorkoutsController extends ChangeNotifier {
       }
     }
   }
+
+  List<AdvisedWorkoutItem> _withExerciseNames(List<AdvisedWorkoutItem> items) =>
+      items
+          .map((item) => item.withExerciseNames(exerciseMetadata))
+          .toList(growable: false);
 
   void _loadExerciseMetadata({
     required List<Workout> workouts,
@@ -202,29 +225,46 @@ class MyWorkoutsController extends ChangeNotifier {
 
     if (!refresh && setEquals(exerciseIds, _metadataExerciseIds)) return;
     _metadataExerciseIds = exerciseIds;
+    _resolveExerciseMetadata(refresh: refresh);
+  }
+
+  /// Asks the catalog again for the exercises it has not returned yet.
+  void retryExerciseMetadata() {
+    if (isLoadingExerciseMetadata) return;
+    _resolveExerciseMetadata();
+    _notify();
+  }
+
+  void _resolveExerciseMetadata({bool refresh = false}) {
     final revision = ++_metadataRevision;
+    isLoadingExerciseMetadata = true;
     unawaited(
       _exerciseMetadataResolver
-          .resolve(exerciseIds, refresh: refresh)
+          .resolve(_metadataExerciseIds, refresh: refresh)
           .then((value) {
             if (!_disposed && revision == _metadataRevision) {
               exerciseMetadata = value;
+              workouts = _withExerciseNames(workouts);
               _notify();
             }
           })
-          .catchError((Object _) {}),
+          .catchError((Object _) {})
+          .whenComplete(() {
+            if (_disposed || revision != _metadataRevision) return;
+            isLoadingExerciseMetadata = false;
+            _notify();
+          }),
     );
   }
 
   Future<WorkoutSession?> startRoutine(
     AdvisedWorkoutItem item, {
-    WorkoutDay? scheduledDay,
+    required WorkoutDay scheduledDay,
   }) async {
-    final resolvedDay = scheduledDay ?? item.startDay;
-    if (resolvedDay == null || !item.canStartRoutine) return null;
+    if (!item.canStartRoutine) return null;
     final routineId = item.workout.routineId;
 
-    final isSupportedDay = item.availableDays.contains(resolvedDay);
+    final isSupportedDay = item.availableDays.contains(scheduledDay);
     if (!isSupportedDay) {
       return null;
     }
@@ -240,7 +280,7 @@ class MyWorkoutsController extends ChangeNotifier {
       final session = await _startWorkoutSession(
         StartWorkoutSessionCommand(
           routineId: routineId,
-          scheduledDay: resolvedDay.apiValue,
+          scheduledDay: scheduledDay.apiValue,
         ),
       );
       await load();
@@ -375,31 +415,21 @@ class MyWorkoutsController extends ChangeNotifier {
           final todayPlan = workoutDays
               .where((day) => day.day == todayDay)
               .firstOrNull;
-          final startPlan = workoutDays
+          final available = workoutDays
               .where((day) => day.exercises.isNotEmpty)
-              .firstOrNull;
-          final startDay = startPlan?.day;
+              .toList(growable: false);
 
           final isCurrentMonthPlan =
               workout.isCurrentMonthPlan ?? _isCurrentMonthPlan(workout, now);
-          final canStartRoutine =
-              active == null &&
-              (startDay != null) &&
-              workoutDays
-                  .where((day) => day.day == startDay)
-                  .any((day) => day.exercises.isNotEmpty);
 
           return AdvisedWorkoutItem(
             workout: workout,
             activeSession: active,
             todayPlan: todayPlan,
             todayDay: todayPlan == null ? null : todayDay,
-            startDay: startDay,
             isCurrentMonthPlan: isCurrentMonthPlan,
-            canStartRoutine: canStartRoutine,
-            availableDayPlans: workoutDays
-                .where((day) => day.exercises.isNotEmpty)
-                .toList(growable: false),
+            canStartRoutine: active == null && available.isNotEmpty,
+            availableDayPlans: available,
           );
         })
         .toList(growable: false);

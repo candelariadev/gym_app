@@ -37,6 +37,8 @@ class SeriesFormulaFields extends StatelessWidget {
               child: TextFormField(
                 key: ValueKey(input),
                 initialValue: values[input],
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
                 keyboardType: TextInputType.numberWithOptions(
                   decimal: input.decimal,
                   signed: input.min < 0,

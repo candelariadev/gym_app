@@ -103,6 +103,30 @@ void main() {
     expect(selected?.map((item) => item.exerciseId), ['bench-press', 'squat']);
   });
 
+  testWidgets('cerrar el detalle conserva la selección del catálogo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(const Locale('es'), _CatalogRepository()));
+    await tester.pumpAndSettle();
+
+    Future<void> cerrarDetalle(String nombre) async {
+      await tester.tap(find.text(nombre));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Catálogo de ejercicios'), findsOneWidget);
+    }
+
+    await cerrarDetalle('Press de banca');
+    expect(find.text('Ningún ejercicio seleccionado'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('exercise-selection-squat')));
+    await tester.pump();
+    await cerrarDetalle('Sentadilla');
+    expect(find.text('1 seleccionado'), findsOneWidget);
+  });
+
   testWidgets('cierra el detalle antes de abrir el editor de video', (
     tester,
   ) async {

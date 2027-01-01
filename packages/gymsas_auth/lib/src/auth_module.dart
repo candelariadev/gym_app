@@ -48,7 +48,15 @@ class AuthModule {
     const storage = FlutterSecureStorage(
       aOptions: AndroidOptions(encryptedSharedPreferences: true),
     );
-    const sessionRepository = SecureSessionRepository(storage);
+    // A 30-day session must not travel to another phone through a backup.
+    const sessionRepository = SecureSessionRepository(
+      FlutterSecureStorage(
+        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        iOptions: IOSOptions(
+          accessibility: KeychainAccessibility.unlocked_this_device,
+        ),
+      ),
+    );
     final revocations = PendingSessionRevocations(
       storage,
       graphQlClient,

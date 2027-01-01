@@ -15,6 +15,7 @@ import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../../membership/application/gym_membership_controller.dart';
 import '../../../membership/presentation/pages/my_gym_page.dart';
 import '../../../membership/presentation/widgets/membership_expiration_notice.dart';
+import '../../../products/application/product_availability_controller.dart';
 
 class AdvisedDashboardPage extends StatefulWidget {
   const AdvisedDashboardPage({
@@ -30,10 +31,14 @@ class AdvisedDashboardPage extends StatefulWidget {
     this.wallpaperAccess,
     this.onOpenPlans,
     this.onOpenInbox,
+    this.onBodyCalendar,
+    this.bodyMeasurementsEnabled,
     this.onOpenPushPreferences,
     this.onOpenPasswordChange,
     this.onRequestAccountDeletion,
     this.gymMembershipController,
+    this.productAvailability,
+    this.onOpenProducts,
   });
 
   final AuthSession session;
@@ -47,10 +52,14 @@ class AdvisedDashboardPage extends StatefulWidget {
   final VoidCallback? onCreateRoutine;
   final VoidCallback? onOpenPlans;
   final VoidCallback? onOpenInbox;
+  final VoidCallback? onBodyCalendar;
+  final Future<bool> Function()? bodyMeasurementsEnabled;
   final VoidCallback? onOpenPushPreferences;
   final VoidCallback? onOpenPasswordChange;
   final Future<String> Function()? onRequestAccountDeletion;
   final GymMembershipController? gymMembershipController;
+  final ProductAvailabilityController? productAvailability;
+  final VoidCallback? onOpenProducts;
 
   @override
   State<AdvisedDashboardPage> createState() => _AdvisedDashboardPageState();
@@ -68,6 +77,8 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
       widget.gymMembershipController?.addListener(_refreshView);
       widget.gymMembershipController?.load();
     }
+    widget.productAvailability?.addListener(_refreshView);
+    widget.productAvailability?.load();
   }
 
   @override
@@ -92,12 +103,24 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
       }
       _selectedTab = 0;
     }
+    if (oldWidget.productAvailability != widget.productAvailability ||
+        accountChanged) {
+      oldWidget.productAvailability?.removeListener(_refreshView);
+      widget.productAvailability?.addListener(_refreshView);
+      widget.productAvailability?.load();
+    }
   }
+
+  Future<void> _refresh() => Future.wait([
+    widget.myWorkoutsController.refresh(),
+    ?widget.productAvailability?.load(),
+  ]);
 
   @override
   void dispose() {
     widget.myWorkoutsController.removeListener(_refreshView);
     widget.gymMembershipController?.removeListener(_refreshView);
+    widget.productAvailability?.removeListener(_refreshView);
     super.dispose();
   }
 
@@ -137,8 +160,8 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
         dashboardHeroUrl: widget.branding.assets.dashboardHeroUrl,
         logoutTooltip: l10n.logoutTooltip,
         greeting: widget.session.nickname?.trim().isNotEmpty == true
-              ? l10n.greeting(widget.session.nickname!.trim())
-              : l10n.homeTabLabel,
+            ? l10n.greeting(widget.session.nickname!.trim())
+            : l10n.homeTabLabel,
         roleLabel: l10n.roleLabel(widget.session.role),
         headline:
             '${DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag()).format(now)} · ${l10n.advisedHeadline}',
@@ -152,7 +175,7 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
               icon: const Icon(Icons.notifications_outlined),
             ),
         ],
-        onRefresh: widget.myWorkoutsController.refresh,
+        onRefresh: _refresh,
         notice: membership != null && membership.shouldRemindAt(now)
             ? MembershipExpirationNotice(
                 expiresOn: membership.expiresOn!,
@@ -268,9 +291,21 @@ class _AdvisedDashboardPageState extends State<AdvisedDashboardPage> {
             icon: Icons.sports_rounded,
             onTap: widget.onOpenMyTrainer,
           ),
+          if (widget.onOpenProducts != null &&
+              widget.productAvailability?.available == true)
+            DashboardActionTile(
+              title: l10n.productsTitle,
+              subtitle: l10n.productsActionDescription(
+                widget.branding.brandName,
+              ),
+              icon: Icons.shopping_bag_outlined,
+              onTap: widget.onOpenProducts,
+            ),
         ],
       ),
       WorkoutCalendarView(
+        onBodyCalendar: widget.onBodyCalendar,
+        bodyMeasurementsEnabled: widget.bodyMeasurementsEnabled,
         controller: widget.myWorkoutsController,
         wallpaperAccess: widget.wallpaperAccess,
         onLogout: widget.onLogout,

@@ -11,6 +11,16 @@
 
 En Ajustes, las cuentas vinculadas a un gimnasio pueden consultar su nombre y logo. El cliente también ve su propia mensualidad; el entrenador ve la identidad del gimnasio. Las cuentas individuales de correo o Google conservan sus ajustes personales. El perfil del entrenador asignado muestra su información profesional y omite su plan y estado de cuenta.
 
+## Productos del gimnasio
+
+Los clientes de un gimnasio pueden consultar en la app los productos que el gimnasio cargó en el panel. Es un catálogo de consulta: la compra se hace en la recepción y la app no muestra existencias.
+
+- Inicio agrega el acceso **Productos** después de Mi entrenador cuando el gimnasio tiene la capacidad `products` y al menos un producto. Sin esa confirmación, Inicio conserva su contenido. Las cuentas individuales y los entrenadores no tienen este acceso.
+- El catálogo se busca por nombre, categoría o tipo, sin distinguir acentos ni mayúsculas; todas las palabras deben coincidir. Se filtra por categoría, tipo y precio máximo, y se ordena por recientes, menor o mayor precio.
+- La hoja de filtros aplica los cambios al confirmarla y anticipa cuántos productos se verán.
+- Categoría y tipo son opcionales en el panel. Un producto sin categoría aparece en Todo.
+- El Core obtiene el gimnasio del token en `myGymProductCatalog` y `myGymProducts`, y devuelve páginas de 12 productos. [Contrato de productos](../../../microservicios/gymsas-core-java/README.md#productos-del-gimnasio), [prueba del Core](../../../microservicios/gymsas-core-java/app/src/test/java/com/gymsas/core/TenantProductsGraphQlTest.java) y [prueba de la app](../../test/features/products/products_page_test.dart).
+
 ## Vencimiento del contrato de gimnasio
 
 Operaciones registra una fecha de fin para cada contrato nuevo o renovado de

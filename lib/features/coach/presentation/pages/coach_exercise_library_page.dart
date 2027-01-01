@@ -383,90 +383,123 @@ class _CoachExerciseLibraryPageState extends State<CoachExerciseLibraryPage> {
     final action = await showModalBottomSheet<_ExerciseDetailAction>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.large),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (imageUrls.isNotEmpty &&
-                  (!hasVideo ||
-                      !InternetAvailabilityScope.isOnline(context))) ...[
-                ExerciseImageCarousel(imageUrls: imageUrls),
-                const SizedBox(height: AppSpacing.medium),
-              ],
-              Text(
-                exercise.name.resolve(language),
-                style: Theme.of(context).textTheme.headlineSmall,
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.large,
+                AppSpacing.small,
+                AppSpacing.small,
+                0,
               ),
-              const SizedBox(height: AppSpacing.medium),
-              if (metadata.isNotEmpty) ...[
-                Text(
-                  l10n.exerciseDetailsTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.small),
-                _AttributeChips(items: metadata),
-                const SizedBox(height: AppSpacing.medium),
-              ],
-              Text(
-                l10n.exerciseInstructionsTitle,
-                style: Theme.of(context).textTheme.titleMedium,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      exercise.name.resolve(language),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  const CloseButton(),
+                ],
               ),
-              const SizedBox(height: AppSpacing.small),
-              if (instructions.isEmpty)
-                Text(l10n.exerciseNoInstructions)
-              else
-                ...instructions.indexed.map(
-                  (entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.small),
-                    child: Text('${entry.$1 + 1}. ${entry.$2}'),
-                  ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.large,
+                  AppSpacing.small,
+                  AppSpacing.large,
+                  AppSpacing.large,
                 ),
-              const SizedBox(height: AppSpacing.large),
-              if (widget.selectionMode)
-                FilledButton.icon(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pop(_ExerciseDetailAction.toggleSelection),
-                  icon: Icon(
-                    _selectedExercises.containsKey(exercise.exerciseId)
-                        ? Icons.remove_circle_outline_rounded
-                        : Icons.add_rounded,
-                  ),
-                  label: Text(
-                    _selectedExercises.containsKey(exercise.exerciseId)
-                        ? l10n.removeSelectionAction
-                        : l10n.commonAdd,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (imageUrls.isNotEmpty &&
+                        (!hasVideo ||
+                            !InternetAvailabilityScope.isOnline(context))) ...[
+                      ExerciseImageCarousel(imageUrls: imageUrls),
+                      const SizedBox(height: AppSpacing.medium),
+                    ],
+                    if (metadata.isNotEmpty) ...[
+                      Text(
+                        l10n.exerciseDetailsTitle,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.small),
+                      _AttributeChips(items: metadata),
+                      const SizedBox(height: AppSpacing.medium),
+                    ],
+                    Text(
+                      l10n.exerciseInstructionsTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.small),
+                    if (instructions.isEmpty)
+                      Text(l10n.exerciseNoInstructions)
+                    else
+                      ...instructions.indexed.map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.small,
+                          ),
+                          child: Text('${entry.$1 + 1}. ${entry.$2}'),
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.large),
+                    if (widget.selectionMode)
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pop(_ExerciseDetailAction.toggleSelection),
+                        icon: Icon(
+                          _selectedExercises.containsKey(exercise.exerciseId)
+                              ? Icons.remove_circle_outline_rounded
+                              : Icons.add_rounded,
+                        ),
+                        label: Text(
+                          _selectedExercises.containsKey(exercise.exerciseId)
+                              ? l10n.removeSelectionAction
+                              : l10n.commonAdd,
+                        ),
+                      ),
+                    if (hasVideo &&
+                        InternetAvailabilityScope.isOnline(context)) ...[
+                      const SizedBox(height: AppSpacing.small),
+                      OutlinedButton.icon(
+                        onPressed: () => showExerciseYoutubePlayer(
+                          context,
+                          youtubeUrl: exercise.youtubeUrl!,
+                        ),
+                        icon: const Icon(Icons.play_circle_outline_rounded),
+                        label: Text(l10n.exerciseVideoPlay),
+                      ),
+                    ],
+                    if (widget.updateExerciseVideoUseCase != null) ...[
+                      const SizedBox(height: AppSpacing.small),
+                      TextButton.icon(
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pop(_ExerciseDetailAction.editVideo),
+                        icon: const Icon(Icons.video_settings_outlined),
+                        label: Text(
+                          exercise.youtubeUrl?.isNotEmpty == true
+                              ? l10n.exerciseVideoEdit
+                              : l10n.exerciseVideoAssign,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              if (hasVideo && InternetAvailabilityScope.isOnline(context)) ...[
-                const SizedBox(height: AppSpacing.small),
-                OutlinedButton.icon(
-                  onPressed: () => showExerciseYoutubePlayer(
-                    context,
-                    youtubeUrl: exercise.youtubeUrl!,
-                  ),
-                  icon: const Icon(Icons.play_circle_outline_rounded),
-                  label: Text(l10n.exerciseVideoPlay),
-                ),
-              ],
-              if (widget.updateExerciseVideoUseCase != null) ...[
-                const SizedBox(height: AppSpacing.small),
-                TextButton.icon(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pop(_ExerciseDetailAction.editVideo),
-                  icon: const Icon(Icons.video_settings_outlined),
-                  label: Text(
-                    exercise.youtubeUrl?.isNotEmpty == true
-                        ? l10n.exerciseVideoEdit
-                        : l10n.exerciseVideoAssign,
-                  ),
-                ),
-              ],
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );

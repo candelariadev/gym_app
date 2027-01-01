@@ -9,6 +9,7 @@
 | Plan | Definición comercial con precio, límites y capacidades, de alcance personal, específico de un gimnasio o heredado | Platform Go, módulo de planes |
 | Suscripción | Asignación del plan a una cuenta o gimnasio, con vigencia y posible descuento | Core Java, módulo de tenancy |
 | Mensualidad | Importe y vencimiento de un cliente de gimnasio, separado del contrato del gimnasio con GymSAS | Core Java; Flutter consume mediante `gymsas_membership` |
+| Producto | Artículo que un gimnasio publica con nombre, precio en MXN, fotografía y, de forma opcional, categoría y tipo | Core Java, módulo de tenancy; Flutter consulta mediante `gymsas_products` |
 | Rutina | Programa con fecha de inicio, duración, días de la semana y prescripción de ejercicios | Core Java valida y persiste; `gymsas_workouts` la modela en la app |
 | Sesión de entrenamiento | Ejecución de un día de una rutina, con series, carga, repeticiones y estado | `gymsas_workouts` guarda el avance offline; Core Java confirma |
 | Progreso | Historial y métricas de ejecución, sujetos a la ventana habilitada por el plan | Core Java consulta sesiones; `gymsas_workouts` conserva copias locales |

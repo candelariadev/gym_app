@@ -9,6 +9,7 @@ import '../../../workout/presentation/training_method_fields.dart';
 import 'ascending_load_fields.dart';
 import 'method_settings_fields.dart';
 import 'series_formula_fields.dart';
+import 'working_load_dialog.dart';
 
 typedef ExercisePrescription = ({
   List<WorkoutSetTarget> targets,
@@ -53,6 +54,7 @@ class SeriesTargetsEditor extends StatefulWidget {
     super.key,
     required this.exercise,
     required this.mode,
+    this.calculations,
     this.methodName,
     this.loadFormula,
     this.fields = const [],
@@ -61,6 +63,7 @@ class SeriesTargetsEditor extends StatefulWidget {
 
   final RoutineExerciseDraft exercise;
   final SeriesTargetMode mode;
+  final RoutineCalculations? calculations;
   final String? methodName;
   final TrainingLoadFormula? loadFormula;
   final List<WorkoutMethodField> fields;
@@ -281,6 +284,24 @@ class _SeriesTargetsEditorState extends State<SeriesTargetsEditor> {
     _ => false,
   };
 
+  Future<void> _calculateLoads(RoutineCalculations calculations) async {
+    final weights = await showDialog<List<double>>(
+      context: context,
+      builder: (_) => WorkingLoadDialog(
+        calculations: calculations,
+        count: _rows.length,
+        fixed: _hasFixedLoad,
+      ),
+    );
+    if (!mounted || weights == null) return;
+    setState(() {
+      for (final (i, w) in weights.indexed) {
+        _rows[i].weight = w.toString();
+      }
+      _loadRevision++;
+    });
+  }
+
   void _save() {
     if (!_form.currentState!.validate()) return;
     var wave = 1;
@@ -347,10 +368,9 @@ class _SeriesTargetsEditorState extends State<SeriesTargetsEditor> {
     }) {
       final value = _load(initial);
       return TextFormField(
-        key: rowIndex == null
-            ? null
-            : ValueKey((label, _loadRevision, rowIndex)),
+        key: ValueKey((label, _loadRevision, rowIndex)),
         initialValue: value == null ? '' : format.format(value),
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(labelText: label, suffixText: 'kg'),
         onChanged: onChanged,
@@ -458,6 +478,17 @@ class _SeriesTargetsEditorState extends State<SeriesTargetsEditor> {
                           Text(l10n.seriesLadderHint),
                         if (widget.mode == SeriesTargetMode.fixedPyramid)
                           Text(l10n.seriesPyramidHint),
+                        if (widget.calculations case final calc?
+                            when !_formulaEnabled &&
+                                !(_canCalculate && _hasFormulaInput))
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _calculateLoads(calc),
+                              icon: const Icon(Icons.calculate_outlined),
+                              label: Text(l10n.routineCalcLoad),
+                            ),
+                          ),
                         if (_hasFixedLoad) ...[
                           const SizedBox(height: AppSpacing.medium),
                           loadField(
@@ -496,6 +527,10 @@ class _SeriesTargetsEditorState extends State<SeriesTargetsEditor> {
                                       child: TextFormField(
                                         key: ValueKey((_loadRevision, index)),
                                         initialValue: row.reps,
+                                        onTapOutside: (_) => FocusManager
+                                            .instance
+                                            .primaryFocus
+                                            ?.unfocus(),
                                         keyboardType: TextInputType.number,
                                         decoration: InputDecoration(
                                           labelText: l10n.repsLabel,

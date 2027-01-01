@@ -60,6 +60,8 @@ dependencies:
     path: packages/gymsas_exercises
   gymsas_payments:
     path: packages/gymsas_payments
+  gymsas_products:
+    path: packages/gymsas_products
   gymsas_workouts:
     path: packages/gymsas_workouts
   gymsas_offline:

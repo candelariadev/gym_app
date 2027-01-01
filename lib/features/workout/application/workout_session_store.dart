@@ -6,12 +6,22 @@ import 'package:gymsas_workouts/gymsas_workouts.dart'
         RecordWorkoutPerformance,
         SessionPerformance,
         ExercisePerformance,
-        WorkoutSet,
-        WorkoutSetTarget;
+        WorkoutSet;
 
 import '../domain/workout_session_data.dart';
 import '../domain/workout_share_summary.dart';
 import '../domain/workout_exercise_metadata.dart';
+import 'rest_alert.dart';
+
+/// Posición de una serie dentro de la sesión.
+typedef WorkoutSetPosition = ({int exercise, int series});
+
+/// Valores propuestos para una serie que todavía no se ha registrado.
+typedef WorkoutSetSuggestion = ({
+  double? weightKg,
+  double? chainWeightKg,
+  int? reps,
+});
 
 class WorkoutSessionStore extends ChangeNotifier {
   static const int restSecondsTotal = 60;
@@ -19,11 +29,20 @@ class WorkoutSessionStore extends ChangeNotifier {
   WorkoutSessionStore({
     WorkoutSessionData? initialSession,
     RecordWorkoutPerformance? recordPerformance,
+    RestAlert? restAlert,
+    DateTime Function() now = DateTime.now,
   }) : _recordPerformance = recordPerformance,
+       _restAlert = restAlert,
+       _now = now,
        _initialSession = initialSession ?? WorkoutSessionData.empty() {
     reset();
+    unawaited(_restoreRestAlertPreference());
   }
 
+  static const _countdownSeconds = 3;
+
+  final RestAlert? _restAlert;
+  final DateTime Function() _now;
   final WorkoutSessionData _initialSession;
   final RecordWorkoutPerformance? _recordPerformance;
   int _pendingSaves = 0;
@@ -103,8 +122,12 @@ class WorkoutSessionStore extends ChangeNotifier {
   late List<List<double?>> _chainWeightsByExercise;
   late List<List<int?>> _repsByExercise;
   Timer? _restTimer;
-  final Stopwatch _restClock = Stopwatch();
+  DateTime? _restEndsAt;
   int _restDurationSeconds = 0;
+  int _restOverrunSeconds = 0;
+  RestAlertCopy Function(WorkoutSetPosition next)? _restAlertCopy;
+  bool _restAlertEnabled = true;
+  bool _restAlertChosen = false;
   Timer? _sessionTimer;
   int _remainingRestSeconds = 0;
   Duration _elapsedSessionDuration = Duration.zero;
@@ -114,6 +137,12 @@ class WorkoutSessionStore extends ChangeNotifier {
   int get remainingRestSeconds => _remainingRestSeconds;
   Duration get elapsedSessionDuration => _elapsedSessionDuration;
   bool get isRestActive => _remainingRestSeconds > 0;
+
+  /// El descanso llegó a cero y espera a que empiece la siguiente serie.
+  bool get isRestFinished => _restEndsAt != null && _remainingRestSeconds == 0;
+  int get restDurationSeconds => _restDurationSeconds;
+  int get restOverrunSeconds => _restOverrunSeconds;
+  bool get restAlertEnabled => _restAlertEnabled;
   int? get activeExerciseIndex => _activeExerciseIndex;
   bool get hasExercises => _session.exercises.isNotEmpty;
   bool get hasProgress => _session.totalExercises > 0;
@@ -167,10 +196,8 @@ class WorkoutSessionStore extends ChangeNotifier {
     _pendingSaves = 0;
     isSaving = false;
     saveFailed = false;
-    _restTimer?.cancel();
-    _restClock.stop();
+    _clearRest();
     _sessionTimer?.cancel();
-    _remainingRestSeconds = 0;
     _activeExerciseIndex = null;
     _session = _initialSession;
     _syncFromSession();
@@ -183,10 +210,8 @@ class WorkoutSessionStore extends ChangeNotifier {
     _pendingSaves = 0;
     isSaving = false;
     saveFailed = false;
-    _restTimer?.cancel();
-    _restClock.stop();
+    _clearRest();
     _sessionTimer?.cancel();
-    _remainingRestSeconds = 0;
     _activeExerciseIndex = null;
     _session = nextSession;
     _syncFromSession();
@@ -315,6 +340,8 @@ class WorkoutSessionStore extends ChangeNotifier {
         _completedExercises[i] = true;
       }
     }
+    // Al retomar, abre por la primera serie pendiente.
+    _activeExerciseIndex = nextSet?.exercise ?? _activeExerciseIndex;
   }
 
   bool isExerciseCompleted(int exerciseIndex) {
@@ -421,24 +448,6 @@ class WorkoutSessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void useSetTarget(
-    int exerciseIndex,
-    int seriesIndex,
-    WorkoutSetTarget target,
-  ) {
-    if (_seriesByExercise[exerciseIndex][seriesIndex]) return;
-    if (target.weightKg != null) {
-      _weightsByExercise[exerciseIndex][seriesIndex] = target.weightKg;
-    }
-    if (target.chainWeightKg != null) {
-      _chainWeightsByExercise[exerciseIndex][seriesIndex] =
-          target.chainWeightKg;
-    }
-    _repsByExercise[exerciseIndex][seriesIndex] = target.reps;
-    _scheduleSave();
-    notifyListeners();
-  }
-
   void setSeriesRepetitions(
     int exerciseIndex,
     int seriesIndex,
@@ -484,36 +493,204 @@ class WorkoutSessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void startRestTimer({int? seconds}) {
-    _restTimer?.cancel();
-    _restClock
-      ..stop()
-      ..reset();
+  /// [alert] escribe el aviso con la serie que toca, que puede cambiar si se
+  /// abre otro ejercicio durante el descanso.
+  void startRestTimer({
+    int? seconds,
+    RestAlertCopy Function(WorkoutSetPosition next)? alert,
+  }) {
+    _clearRest();
     _restDurationSeconds = seconds == null || seconds < 0
         ? restSecondsTotal
         : seconds;
-    _remainingRestSeconds = _restDurationSeconds;
+    _restAlertCopy = alert;
+    if (_restDurationSeconds > 0) {
+      _runRestUntil(_now().add(Duration(seconds: _restDurationSeconds)));
+    }
     notifyListeners();
-    if (_remainingRestSeconds == 0) return;
-
-    _restClock.start();
-    _restTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final remaining = _restDurationSeconds - _restClock.elapsed.inSeconds;
-      if (remaining <= 0) {
-        skipRest();
-        return;
-      }
-      _remainingRestSeconds = remaining;
-      notifyListeners();
-    });
   }
 
-  void skipRest() {
-    _restTimer?.cancel();
-    _restClock.stop();
-    if (_remainingRestSeconds == 0) return;
-    _remainingRestSeconds = 0;
+  /// Alarga o acorta el descanso en curso. Al quedarse sin tiempo, termina.
+  void adjustRest(int seconds) {
+    if (!isRestActive) return;
+    final endsAt = _restEndsAt!.add(Duration(seconds: seconds));
+    if (!endsAt.isAfter(_now())) {
+      _restEndsAt = _now();
+      _finishRest();
+      return;
+    }
+    _runRestUntil(endsAt);
+    if (_remainingRestSeconds > _restDurationSeconds) {
+      _restDurationSeconds = _remainingRestSeconds;
+    }
     notifyListeners();
+  }
+
+  void _runRestUntil(DateTime endsAt) {
+    _restEndsAt = endsAt;
+    _remainingRestSeconds = _secondsUntil(endsAt);
+    _scheduleRestAlert();
+    // Se compara con la hora de fin para que el tiempo siga siendo correcto
+    // después de bloquear el teléfono o suspender la app.
+    _restTimer ??= Timer.periodic(
+      const Duration(milliseconds: 250),
+      (_) => _tickRest(),
+    );
+  }
+
+  int _secondsUntil(DateTime endsAt) =>
+      (endsAt.difference(_now()).inMilliseconds / 1000).ceil();
+
+  void _tickRest() {
+    final endsAt = _restEndsAt;
+    if (endsAt == null) return;
+    if (isRestActive) {
+      final remaining = _secondsUntil(endsAt);
+      if (remaining <= 0) {
+        _finishRest();
+      } else if (remaining != _remainingRestSeconds) {
+        _remainingRestSeconds = remaining;
+        if (_restAlertEnabled && remaining <= _countdownSeconds) {
+          unawaited(_restAlert?.countdown());
+        }
+        notifyListeners();
+      }
+      return;
+    }
+    final overrun = _now().difference(endsAt).inSeconds;
+    if (overrun != _restOverrunSeconds) {
+      _restOverrunSeconds = overrun;
+      notifyListeners();
+    }
+  }
+
+  void _finishRest() {
+    final late = _now().difference(_restEndsAt!);
+    _remainingRestSeconds = 0;
+    _restOverrunSeconds = late.inSeconds;
+    if (_restAlertEnabled) {
+      unawaited(_restAlert?.restFinished(late));
+    }
+    notifyListeners();
+  }
+
+  /// Termina el descanso, tanto si seguía en curso como si ya había acabado.
+  void skipRest() {
+    if (_restEndsAt == null) return;
+    _clearRest();
+    notifyListeners();
+  }
+
+  void _clearRest() {
+    _restTimer?.cancel();
+    _restTimer = null;
+    if (_restEndsAt != null) unawaited(_restAlert?.cancel());
+    _restEndsAt = null;
+    _remainingRestSeconds = 0;
+    _restOverrunSeconds = 0;
+  }
+
+  Future<RestAlertDelivery>? _restSchedule;
+
+  /// Cómo llegará el último aviso programado con la app fuera de la vista.
+  Future<RestAlertDelivery> get restAlertDelivery async =>
+      await _restSchedule ?? RestAlertDelivery.exact;
+
+  void _scheduleRestAlert() {
+    final copy = _restAlertCopy;
+    final endsAt = _restEndsAt;
+    final next = nextSet;
+    if (!_restAlertEnabled || copy == null || endsAt == null || next == null) {
+      return;
+    }
+    _restSchedule = _restAlert?.schedule(endsAt, copy(next));
+  }
+
+  Future<void> openRestAlertSettings(RestAlertDelivery delivery) async =>
+      _restAlert?.openSettings(delivery);
+
+  Future<void> _restoreRestAlertPreference() async {
+    final enabled = await _restAlert?.isEnabled() ?? true;
+    if (_disposed || _restAlertChosen || enabled == _restAlertEnabled) return;
+    _applyRestAlertEnabled(enabled);
+  }
+
+  void setRestAlertEnabled(bool enabled) {
+    _restAlertChosen = true;
+    unawaited(_restAlert?.setEnabled(enabled));
+    _applyRestAlertEnabled(enabled);
+  }
+
+  void _applyRestAlertEnabled(bool enabled) {
+    _restAlertEnabled = enabled;
+    if (isRestActive) {
+      enabled ? _scheduleRestAlert() : unawaited(_restAlert?.cancel());
+    }
+    notifyListeners();
+  }
+
+  /// Primera serie pendiente desde el ejercicio activo. Si no queda ninguna
+  /// más adelante, vuelve a las que se dejaron atrás.
+  WorkoutSetPosition? get nextSet {
+    final count = _seriesByExercise.length;
+    final start = _activeExerciseIndex ?? 0;
+    for (var offset = 0; offset < count; offset++) {
+      final exercise = (start + offset) % count;
+      final series = _seriesByExercise[exercise].indexOf(false);
+      if (series >= 0) return (exercise: exercise, series: series);
+    }
+    return null;
+  }
+
+  /// Propone el objetivo prescrito, después lo registrado la vez anterior y,
+  /// si no hay ninguno, la serie previa de esta sesión.
+  WorkoutSetSuggestion suggestionFor(int exerciseIndex, int seriesIndex) {
+    final exercise = _session.exercises[exerciseIndex];
+    final target = seriesIndex < exercise.seriesTargets.length
+        ? exercise.seriesTargets[seriesIndex]
+        : null;
+    final previous = exercise.previousSets[seriesIndex + 1];
+    if (target == null && previous == null) {
+      final done =
+          seriesIndex > 0 && _seriesByExercise[exerciseIndex][seriesIndex - 1];
+      return (
+        weightKg: done
+            ? _weightsByExercise[exerciseIndex][seriesIndex - 1]
+            : null,
+        chainWeightKg: done
+            ? _chainWeightsByExercise[exerciseIndex][seriesIndex - 1]
+            : null,
+        reps: done ? _repsByExercise[exerciseIndex][seriesIndex - 1] : null,
+      );
+    }
+    return (
+      weightKg: target?.weightKg ?? previous?.weightKg,
+      chainWeightKg: target?.chainWeightKg ?? previous?.chainWeightKg,
+      reps: target?.reps ?? previous?.reps,
+    );
+  }
+
+  /// Marca la serie como terminada. Los campos vacíos toman el valor propuesto
+  /// que la pantalla ya muestra en ellos.
+  bool completeSeries(int exerciseIndex, int seriesIndex) {
+    if (_seriesByExercise[exerciseIndex][seriesIndex]) return true;
+    final reps = _repsByExercise[exerciseIndex];
+    final weights = _weightsByExercise[exerciseIndex];
+    final chains = _chainWeightsByExercise[exerciseIndex];
+    final writtenWeight = weights[seriesIndex];
+    final writtenChains = chains[seriesIndex];
+    final writtenReps = reps[seriesIndex];
+    final suggestion = suggestionFor(exerciseIndex, seriesIndex);
+    weights[seriesIndex] ??= suggestion.weightKg;
+    if (_session.exercises[exerciseIndex].usesChains) {
+      chains[seriesIndex] ??= suggestion.chainWeightKg;
+    }
+    reps[seriesIndex] ??= suggestion.reps;
+    if (toggleSeries(exerciseIndex, seriesIndex)) return true;
+    weights[seriesIndex] = writtenWeight;
+    chains[seriesIndex] = writtenChains;
+    reps[seriesIndex] = writtenReps;
+    return false;
   }
 
   void _startSessionTimer() {
@@ -559,18 +736,18 @@ class WorkoutSessionStore extends ChangeNotifier {
     _completedExercises[exerciseIndex] = true;
     _scheduleSave();
     if (_activeExerciseIndex == exerciseIndex) {
-      _activeExerciseIndex = null;
-      skipRest();
+      // El descanso continúa: también separa un ejercicio del siguiente.
+      _activeExerciseIndex = nextSet?.exercise ?? exerciseIndex;
     }
     notifyListeners();
   }
 
-  bool canOpenExercise(int exerciseIndex) {
-    if (!isRestActive) {
-      return true;
-    }
-
-    return exerciseIndex == _activeExerciseIndex;
+  /// Muestra otro ejercicio de la sesión sin alterar su progreso.
+  void focusExercise(int exerciseIndex) {
+    if (exerciseIndex < 0 || exerciseIndex >= _session.exercises.length) return;
+    _activeExerciseIndex = exerciseIndex;
+    if (isRestActive) _scheduleRestAlert();
+    notifyListeners();
   }
 
   WorkoutExercise exerciseAt(int exerciseIndex) =>
@@ -588,7 +765,6 @@ class WorkoutSessionStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _restTimer?.cancel();
-    _restClock.stop();
     _sessionTimer?.cancel();
     super.dispose();
   }

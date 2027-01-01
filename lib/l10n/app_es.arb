@@ -1,4 +1,140 @@
 {
+  "bodySummaryWeight": "Peso corporal",
+  "bodySummaryTab": "Resumen",
+  "bodyMetricsTab": "Métricas",
+  "bodyMonthChange": "Cambio del mes",
+  "bodyFirstRecord": "Primera medición del mes. Con otra podrás comparar el cambio.",
+  "bodyFatShort": "Grasa estimada",
+  "bodyPoints": "{value} p. p.",
+  "bodyRecords": "Registros del mes",
+  "bodyOpenMetrics": "Ir a Métricas",
+  "bodyComparisonDates": "Del {start} al {end}",
+  "@bodyComparisonDates": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyRecorded": "Medición registrada",
+  "bodyTitle": "Mediciones corporales",
+  "bodyDescription": "Peso, pliegues y evolución por fecha",
+  "bodyLoadError": "No se pudo consultar el calendario de tu cuenta.",
+  "bodyEmptyDay": "Aún no hay una medición para este día.",
+  "bodyEmptyMonth": "Aún no hay mediciones este mes.",
+  "bodyNoEstimate": "Sin estimación de grasa",
+  "bodyOutside": "Medidas guardadas. Fuera del rango de estimación del método.",
+  "bodyEstimated": "Grasa corporal estimada · {value} %",
+  "@bodyEstimated": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyMethodNote": "Jackson–Pollock de tres pliegues y conversión de Siri. Estimación para hombres de 18–61 años o mujeres de 18–55, con suma de hasta 120 mm.",
+  "bodySite": "{site, select, CHEST{Pectoral} ABDOMEN{Abdominal} THIGH{Muslo anterior} TRICEPS{Tríceps} SUPRAILIAC{Suprailíaco} GLUTEAL{Glúteo} FLANK{Flanco} ADDUCTOR{Aductor} other{Pliegue}}",
+  "bodyAdd": "Registrar medición",
+  "bodyEdit": "Editar medición",
+  "bodySave": "Guardar medición",
+  "bodyWeight": "Peso (kg)",
+  "bodyAge": "Edad el día de la medición (años)",
+  "bodyProtocol": "Método de registro",
+  "bodyProtocolName": "{protocol, select, JP3_MEN{Tres pliegues · hombres} JP3_WOMEN{Tres pliegues · mujeres} other{Solo registro}}",
+  "bodyOptional": "Otros pliegues (opcional)",
+  "bodyInvalid": "Introduce un valor mayor que cero y hasta {max}.",
+  "@bodyInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyConflict": "Esta medición cambió en otro dispositivo. Vuelve a cargarla para editar la versión actual.",
+  "bodyReload": "Cargar versión actual",
+  "bodyMonthlyLimitReached": "Se alcanzó el límite de mediciones para ese mes. Puedes editar un registro existente.",
+  "bodyRetryAccess": "Reintentar acceso a mediciones",
+  "bodySaveError": "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.",
+  "trainingTourTitle": "Guía de la rutina",
+  "tourStep": "Paso {current} de {total}",
+  "@tourStep": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tourPrescription": "{sets} series · {reps} reps",
+  "@tourPrescription": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "String"
+      }
+    }
+  },
+  "tourYourRoutine": "En tu rutina",
+  "tourPrevious": "Anterior",
+  "tourNext": "Siguiente",
+  "tourFinish": "Volver a la rutina",
+  "tourEmpty": "La guía todavía no está disponible.",
+  "tourLoadError": "No se pudo cargar la guía. Puedes volver a tu rutina o reintentar.",
+  "routineCalcReference": "1RM de referencia",
+  "routineCalcVolume": "Volumen semanal",
+  "routineCalcVolumeHint": "Series equivalentes por músculo, con una sesión por cada día programado.",
+  "routineCalcUnknown": "{count} series sin coeficiente quedan fuera del desglose.",
+  "@routineCalcUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineCalcLoadError": "No se pudo cargar. Comprueba la conexión y vuelve a intentarlo.",
+  "routineCalcRetry": "Reintentar",
+  "routineCalcMuscle": "{key, select, quads{Cuádriceps} hamstrings{Isquiotibiales} glutes{Glúteos} chest{Pecho} shoulders{Hombros} back{Espalda} rearDelts{Deltoides posteriores} traps{Trapecios} biceps{Bíceps} triceps{Tríceps} calves{Gemelos} abs{Abdomen} forearms{Antebrazos} adductors{Aductores} abductors{Abductores} neck{Cuello} other{Otro grupo}}",
+  "@routineCalcMuscle": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "routineMusclesSubtitle": "Series por semana según el músculo principal",
+  "routineMusclesFront": "Cuerpo de frente",
+  "routineMusclesBack": "Cuerpo de espalda",
+  "routineMusclesLoading": "Cargando los músculos de la rutina…",
+  "routineMusclesUnavailable": "No se pudieron cargar los músculos de esta rutina. Comprueba la conexión y vuelve a intentarlo.",
+  "routineMusclesUnclassified": "El catálogo no indica qué músculos trabajan estos ejercicios.",
+  "routineMusclesPartial": "{count, plural, =1{1 ejercicio no aparece aquí porque falta su músculo principal.} other{{count} ejercicios no aparecen aquí porque falta su músculo principal.}}",
+  "@routineMusclesPartial": {"placeholders": {"count": {"type": "int"}}},
+  "routineMuscleSets": "{muscle}: {count, plural, =1{1 serie} other{{count} series}}",
+  "@routineMuscleSets": {"placeholders": {"muscle": {"type": "String"}, "count": {"type": "int"}}},
+  "routineMusclesRange": "{min}–{max} series",
+  "@routineMusclesRange": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "routineMusclesRangeFrom": "{min} o más series",
+  "@routineMusclesRangeFrom": {"placeholders": {"min": {"type": "int"}}},
+  "routineCalcLoad": "Calcular cargas",
+  "routineCalcPercent": "Porcentaje inicial del 1RM",
+  "routineCalcStep": "Cambio por serie (puntos porcentuales)",
+  "routineCalcHint": "Usa 0 para repetir la carga o un valor negativo para reducirla.",
+  "routineCalcRange": "Revisa la referencia y los porcentajes de las series.",
+  "routineCalcSubmit": "Calcular",
   "exercisePeriodRecords": "Récords por ejercicio del periodo",
   "kilogramSymbol": "kg",
   "formattedKilograms": "{weight} kg",
@@ -452,6 +588,69 @@
     "placeholders": { "weight": { "type": "String" }, "reps": { "type": "int" } }
   },
   "usePreviousSet": "Usar valores anteriores",
+  "sessionElapsedValue": "{time} de sesión",
+  "@sessionElapsedValue": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "sessionSetsValue": "{completed} de {total} series",
+  "@sessionSetsValue": {
+    "placeholders": { "completed": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "finishWorkoutShortAction": "Finalizar",
+  "weightUnitShort": "kg",
+  "repsUnitShort": "reps",
+  "setLoadValue": "{weight} kg × {reps}",
+  "@setLoadValue": {
+    "placeholders": { "weight": { "type": "String" }, "reps": { "type": "int" } }
+  },
+  "finishSetAction": "Terminé la serie {number}",
+  "@finishSetAction": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "startSetAction": "Empezar serie {number}",
+  "@startSetAction": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "restUpcoming": "Al terminar empieza un descanso de {time}",
+  "@restUpcoming": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "restNextSet": "Sigue la serie {number}",
+  "@restNextSet": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "restGoToSet": "A la serie {number}",
+  "@restGoToSet": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "restEndedAgo": "El descanso terminó hace {time}",
+  "@restEndedAgo": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "restLessLabel": "−15 s",
+  "restMoreLabel": "+15 s",
+  "restLessSemantics": "Quitar 15 segundos de descanso",
+  "restMoreSemantics": "Añadir 15 segundos de descanso",
+  "skipRestShortLabel": "Saltar",
+  "restRemainingSemantics": "Quedan {time} de descanso",
+  "@restRemainingSemantics": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "restAlertMute": "Silenciar el aviso del descanso",
+  "restAlertUnmute": "Activar el aviso del descanso",
+  "restAlertTitle": "Se acabó el descanso",
+  "restAlertBody": "Te toca la serie {number} de {exercise}",
+  "@restAlertBody": {
+    "placeholders": { "number": { "type": "int" }, "exercise": { "type": "String" } }
+  },
+  "restAlertDelayedMessage": "Con el teléfono bloqueado, el aviso puede llegar tarde.",
+  "restAlertDelayedAction": "Permitir alarmas",
+  "restAlertBlockedMessage": "Con el teléfono bloqueado no recibirás el aviso. Activa las notificaciones.",
+  "restAlertBlockedAction": "Ajustes",
+  "upcomingExercisesLabel": "Después",
+  "finishedExercisesLabel": "Terminados",
+  "previousSetLabel": "Anterior: {value}",
+  "@previousSetLabel": { "placeholders": { "value": { "type": "String" } } },
   "sessionDurationLabel": "Tiempo de sesión",
   "workoutCompleted": "Has completado la rutina de hoy",
   "workoutCompletedDescription": "Buen trabajo. Puedes volver al listado de ejercicios.",
@@ -727,6 +926,8 @@
   "workoutWallpaperSeconds": "{seconds} s",
   "workoutWallpaperShare": "Compartir",
   "workoutWallpaperDownload": "Descargar imagen",
+  "workoutWallpaperFull": "Completa",
+  "workoutWallpaperCompact": "Sin ejercicios",
   "workoutWallpaperSaved": "Imagen guardada.",
   "workoutWallpaperExportError": "No se pudo exportar la imagen. Intenta de nuevo.",
   "@workoutWallpaperSets": {
@@ -971,6 +1172,99 @@
       "level": {
         "type": "String"
       }
+    }
+  },
+  "productsTitle": "Productos",
+  "productsActionDescription": "Mira lo que vende {brandName}",
+  "@productsActionDescription": {
+    "placeholders": {
+      "brandName": {
+        "type": "String"
+      }
+    }
+  },
+  "productsSearchHint": "Buscar",
+  "productsFilters": "Filtros",
+  "productsAll": "Todo",
+  "productsCount": "{count, plural, one{1 producto} other{{count} productos}}",
+  "@productsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsCategory": "Categoría",
+  "productsType": "Tipo",
+  "productsMaxPrice": "Precio máximo",
+  "productsNoLimit": "Sin límite",
+  "productsUpTo": "Hasta {price}",
+  "@productsUpTo": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "productsSort": "Ordenar",
+  "productsSortRecent": "Recientes",
+  "productsSortLowest": "Menor precio",
+  "productsSortHighest": "Mayor precio",
+  "productsClear": "Borrar",
+  "productsShow": "{count, plural, =0{Sin resultados} one{Ver 1 producto} other{Ver {count} productos}}",
+  "@productsShow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsShowAny": "Ver productos",
+  "productsEmptyTitle": "Ningún producto coincide",
+  "productsEmptyDescription": "Prueba con otra palabra o quita los filtros.",
+  "productsRemoveFilters": "Quitar filtros",
+  "productsRemoveFilter": "Quitar filtro: {filter}",
+  "@productsRemoveFilter": {
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "productsAskAtDesk": "Pregunta por él en la recepción de {brandName}.",
+  "@productsAskAtDesk": {
+    "placeholders": {
+      "brandName": {
+        "type": "String"
+      }
+    }
+  },
+  "productsLoadError": "No se pudieron cargar los productos. Revisa tu conexión.",
+  "productsRetry": "Reintentar",
+  "bodyFoldValue": "{site} · {value} mm",
+  "@bodyFoldValue": {
+    "placeholders": {
+      "site": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "bodyRecordSummary": "{weight} kg · {estimate}",
+  "@bodyRecordSummary": {
+    "placeholders": {
+      "weight": {"type": "String"},
+      "estimate": {"type": "String"}
+    }
+  },
+  "productPriceMxn": "{price} MXN",
+  "@productPriceMxn": {
+    "placeholders": {
+      "price": {"type": "String"}
+    }
+  },
+  "bodyWeightValue": "{weight} kg",
+  "@bodyWeightValue": {
+    "placeholders": {
+      "weight": {"type": "String"}
     }
   }
 }

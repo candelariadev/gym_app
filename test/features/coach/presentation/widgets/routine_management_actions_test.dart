@@ -102,7 +102,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(configure, findsNothing);
-          expect(find.text('Configurar series'), findsNothing);
+          expect(find.text('Configurar series'), findsNWidgets(2));
         }
       },
     );

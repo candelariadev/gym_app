@@ -37,3 +37,6 @@ export 'src/domain/entities/workout_set_target.dart';
 export 'src/infrastructure/workout_set_target_codec.dart';
 export 'src/domain/entities/workout_method_setting.dart';
 export 'src/infrastructure/workout_method_setting_codec.dart';
+export 'src/infrastructure/repositories/routine_calculations.dart';
+export 'src/infrastructure/repositories/training_tour.dart';
+export 'src/infrastructure/repositories/body_measurements.dart';

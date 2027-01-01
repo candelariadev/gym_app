@@ -25,13 +25,14 @@ class WorkoutExercise {
   final List<WorkoutMethodSetting> methodSettings;
 
   WorkoutExercise copyWith({
+    String? name,
     int? sets,
     int? reps,
     int? restSeconds,
     String? notes,
   }) => WorkoutExercise(
     exerciseId: exerciseId,
-    name: name,
+    name: name ?? this.name,
     sets: sets ?? this.sets,
     reps: reps ?? this.reps,
     restSeconds: restSeconds ?? this.restSeconds,

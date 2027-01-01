@@ -1,3 +1,4 @@
+import '../../../advised/presentation/widgets/body_measurement_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_workouts/gymsas_workouts.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/branding/tenant_branding_controller.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/my_workouts_controller.dart';
+import '../../domain/workout_exercise_metadata.dart';
 import '../../domain/workout_share_summary.dart';
 import 'workout_wallpaper_page.dart';
 
@@ -15,11 +17,15 @@ class WorkoutCalendarView extends StatefulWidget {
     required this.controller,
     required this.onLogout,
     this.wallpaperAccess,
+    this.onBodyCalendar,
+    this.bodyMeasurementsEnabled,
   });
 
   final MyWorkoutsController controller;
   final VoidCallback onLogout;
   final WorkoutWallpaperAccess? wallpaperAccess;
+  final VoidCallback? onBodyCalendar;
+  final Future<bool> Function()? bodyMeasurementsEnabled;
 
   @override
   State<WorkoutCalendarView> createState() => _WorkoutCalendarViewState();
@@ -76,6 +82,24 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.large),
             children: [
+              if (widget.onBodyCalendar != null &&
+                  widget.bodyMeasurementsEnabled != null)
+                BodyMeasurementGate(
+                  enabled: widget.bodyMeasurementsEnabled!,
+                  child: GymSurface(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.monitor_weight_outlined),
+                        title: Text(l10n.bodyTitle),
+                        subtitle: Text(l10n.bodyDescription),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: widget.onBodyCalendar!,
+                      ),
+                    ),
+                  ),
+                ),
               if (months.length > 1)
                 SizedBox(
                   height: 42,
@@ -238,12 +262,7 @@ class _WorkoutCalendarViewState extends State<WorkoutCalendarView> {
       session,
       routineName: routineName,
       completedAt: date,
-      exerciseName: (id) =>
-          widget
-              .controller
-              .exerciseMetadata[id.trim().toLowerCase()]
-              ?.displayName ??
-          id,
+      exerciseName: (id) => widget.controller.exerciseMetadata.nameFor(id),
     );
     final branding = TenantBrandingScope.of(context);
     Navigator.of(context).push(

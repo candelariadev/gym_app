@@ -83,24 +83,76 @@ void main() {
 
       expect(find.text('Onda 1'), findsOneWidget);
       expect(find.text('Onda 2'), findsOneWidget);
-      final useTarget = find.text('Usar objetivo').first;
-      await tester.ensureVisible(useTarget);
-      await tester.tap(useTarget);
+      expect(store.weightsFor(0).first, isNull);
+      expect(find.text('Terminé la serie 1'), findsOneWidget);
+
+      final chainField = _field(0, 'chains');
+      await tester.ensureVisible(chainField);
+      await tester.enterText(chainField, '99999');
       await tester.pump();
-      expect(store.weightsFor(0).first, 40);
-      expect(store.chainWeightsFor(0).first, 6);
-      expect(store.repetitionsFor(0).first, 8);
+      await tester.tap(find.text('Terminé la serie 1'));
+      await tester.pump();
       expect(store.seriesFor(0).first, isFalse);
 
-      final chainField = find
-          .widgetWithText(TextField, 'Peso de cadenas')
-          .first;
       await tester.ensureVisible(chainField);
       await tester.enterText(chainField, '7,5');
       await tester.pump();
       expect(store.chainWeightsFor(0).first, 7.5);
+      expect(store.seriesFor(0).first, isFalse);
+
+      await tester.tap(find.text('Terminé la serie 1'));
+      await tester.pump();
+      expect(store.seriesFor(0).first, isTrue);
       expect(store.weightsFor(0).first, 40);
+      expect(store.chainWeightsFor(0).first, 7.5);
+      expect(store.repetitionsFor(0).first, 8);
+      store.skipRest();
     },
+  );
+
+  testWidgets(
+    'cierra el teclado al tocar fuera o completar la serie y conserva la captura',
+    (tester) async {
+      final store = WorkoutSessionStore(initialSession: _session());
+      addTearDown(store.dispose);
+      await tester.pumpWidget(
+        _TestApp(
+          child: WorkoutSessionPage(
+            store: store,
+            onPauseSession: (_) async => true,
+            onFinishSession: (_) async => true,
+          ),
+        ),
+      );
+
+      final weight = _field(0, 'weight');
+      final reps = _field(0, 'reps');
+      await tester.ensureVisible(weight);
+      await tester.enterText(weight, '42,5');
+      expect(tester.testTextInput.isVisible, isTrue);
+      final label = find.text('Serie 1').first;
+      await tester.ensureVisible(label);
+      await tester.tap(label);
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(store.weightsFor(0).first, 42.5);
+
+      await tester.ensureVisible(reps);
+      await tester.enterText(reps, '12');
+      expect(tester.testTextInput.isVisible, isTrue);
+      final complete = find.byKey(const ValueKey('set-0-done'));
+      await tester.ensureVisible(complete);
+      await tester.tap(complete);
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(store.repetitionsFor(0).first, 12);
+      expect(store.seriesFor(0).first, isTrue);
+      store.skipRest();
+    },
+    variant: TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
   );
 
   testWidgets('copia valores previos y respeta el descanso prescrito', (
@@ -126,21 +178,12 @@ void main() {
       ),
     );
 
-    final usePrevious = find.text('Usar valores anteriores');
-    await tester.ensureVisible(usePrevious);
-    await tester.tap(usePrevious);
+    expect(find.text('Anterior: 22,5 kg × 8'), findsOneWidget);
+    expect(store.weightsFor(0).first, isNull);
+    await tester.tap(find.text('Terminé la serie 1'));
     await tester.pump();
     expect(store.weightsFor(0).first, 22.5);
     expect(store.repetitionsFor(0).first, 8);
-    expect(store.seriesFor(0).first, isFalse);
-    expect(find.text('22.5'), findsOneWidget);
-
-    final complete = find
-        .widgetWithText(GymCompletionToggle, 'Marcar serie como terminada')
-        .first;
-    await tester.ensureVisible(complete);
-    await tester.tap(complete);
-    await tester.pump();
     expect(store.seriesFor(0).first, isTrue);
     expect(store.remainingRestSeconds, 90);
     store.skipRest();
@@ -166,16 +209,13 @@ void main() {
       ),
     );
 
-    expect(find.text('Marcar serie como terminada'), findsNWidgets(3));
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(3));
     expect(find.text('Arena Norte'), findsOneWidget);
     expect(find.text('Gymzas'), findsNothing);
-    expect(
-      find.text('Completa al menos una serie para poder finalizar.'),
-      findsOneWidget,
-    );
+    expect(find.text('0 de 3 series'), findsOneWidget);
 
-    var finishButton = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Finalizar rutina'),
+    var finishButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Finalizar'),
     );
     expect(finishButton.onPressed, isNull);
 
@@ -185,17 +225,14 @@ void main() {
     store.toggleSeries(0, 1);
     await tester.pump();
 
-    expect(find.text('Serie terminada'), findsNWidgets(2));
-    expect(
-      find.text('2 de 3 series realizadas. Puedes finalizar o continuar.'),
-      findsOneWidget,
-    );
-    finishButton = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Finalizar rutina'),
+    expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(2));
+    expect(find.text('2 de 3 series'), findsOneWidget);
+    finishButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Finalizar'),
     );
     expect(finishButton.onPressed, isNotNull);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Finalizar rutina'));
+    await tester.tap(find.widgetWithText(TextButton, 'Finalizar'));
     await tester.pumpAndSettle();
     expect(find.text('¿Finalizar la rutina incompleta?'), findsOneWidget);
     expect(
@@ -213,6 +250,138 @@ void main() {
     expect(find.text('Arena Norte'), findsOneWidget);
     expect(find.text('by Gymzas'), findsOneWidget);
     expect(find.text('2 series'), findsOneWidget);
+    store.skipRest();
+  });
+
+  testWidgets('la barra acompaña el descanso hasta la siguiente serie', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var now = DateTime(2026, 12, 31, 18);
+    final store = WorkoutSessionStore(
+      initialSession: _session(
+        plannedRestSeconds: 90,
+        extraExercise: true,
+        targets: const [
+          WorkoutSetTarget(reps: 8, weightKg: 60),
+          WorkoutSetTarget(reps: 8, weightKg: 60),
+          WorkoutSetTarget(reps: 6, weightKg: 62.5),
+        ],
+      ),
+      now: () => now,
+    );
+    addTearDown(store.dispose);
+    Future<void> elapse(int seconds) async {
+      for (var i = 0; i < seconds; i++) {
+        now = now.add(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+    }
+
+    await tester.pumpWidget(
+      _TestApp(
+        online: false,
+        child: WorkoutSessionPage(
+          store: store,
+          onPauseSession: (_) async => true,
+          onFinishSession: (_) async => true,
+        ),
+      ),
+    );
+    expect(
+      find.text('Al terminar empieza un descanso de 1:30'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Terminé la serie 1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.text('1:30'), findsOneWidget);
+    expect(find.text('Sigue la serie 2'), findsOneWidget);
+    expect(find.text('60 kg × 8'), findsOneWidget);
+
+    await tester.tap(find.text('+15 s'));
+    await tester.pump();
+    expect(find.text('1:45'), findsOneWidget);
+    await tester.tap(find.text('−15 s'));
+    await elapse(30);
+    expect(find.text('1:00'), findsOneWidget);
+
+    await elapse(64);
+    expect(find.text('El descanso terminó hace 4 s'), findsOneWidget);
+    expect(find.text('A la serie 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Empezar serie 2'));
+    await tester.pump();
+    expect(find.text('Terminé la serie 2'), findsOneWidget);
+
+    // Terminar el ejercicio abre el siguiente y conserva el descanso.
+    await tester.tap(find.text('Terminé la serie 2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.tap(find.text('Saltar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.tap(find.text('Terminé la serie 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(store.isExerciseCompleted(0), isTrue);
+    expect(store.activeExerciseIndex, 1);
+    expect(store.isRestActive, isTrue);
+    expect(find.text('Terminados'), findsOneWidget);
+    await tester.tap(find.text('Saltar'));
+    await tester.pumpAndSettle();
+
+    // Sin valores propuestos pide las repeticiones y no registra la serie.
+    await tester.tap(find.text('Terminé la serie 1'));
+    await tester.pump();
+    expect(store.seriesFor(1).first, isFalse);
+    expect(store.isRestActive, isFalse);
+    await tester.enterText(_field(0, 'reps'), '10');
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.tap(find.text('Terminé la serie 1'));
+    await tester.pump();
+    expect(store.isRestActive, isFalse);
+    expect(find.text('Finalizar rutina'), findsOneWidget);
+  });
+
+  testWidgets('la barra cabe con texto grande en un teléfono pequeño', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = WorkoutSessionStore(
+      initialSession: _session(
+        targets: const [
+          WorkoutSetTarget(reps: 8, weightKg: 122.5, chainWeightKg: 10),
+        ],
+      ),
+    );
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      _TestApp(
+        online: false,
+        child: WorkoutSessionPage(
+          store: store,
+          onPauseSession: (_) async => true,
+          onFinishSession: (_) async => true,
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Terminé la serie 1'));
+    await tester.pump();
+    expect(find.text('Saltar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    store.adjustRest(-60);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Empezar serie 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     store.skipRest();
   });
 
@@ -236,7 +405,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Pausar sesión'));
+    await tester.tap(find.byTooltip('Pausar sesión'));
     await tester.pumpAndSettle();
 
     expect(pausedSessionId, 'session-1');
@@ -312,6 +481,11 @@ void main() {
   });
 }
 
+Finder _field(int set, String metric) => find.descendant(
+  of: find.byKey(ValueKey('set-$set-$metric')),
+  matching: find.byType(TextField),
+);
+
 class _TestApp extends StatefulWidget {
   const _TestApp({required this.child, this.online = true});
 
@@ -371,6 +545,7 @@ WorkoutSessionData _session({
   List<WorkoutSetTarget> targets = const [],
   String? methodId,
   List<WorkoutMethodSetting> settings = const [],
+  bool extraExercise = false,
 }) {
   return WorkoutSessionData(
     sessionId: 'session-1',
@@ -393,6 +568,14 @@ WorkoutSessionData _session({
         trainingMethodId: methodId,
         methodSettings: settings,
       ),
+      if (extraExercise)
+        const WorkoutExercise(
+          order: 2,
+          exerciseId: 'row',
+          name: 'Remo',
+          seriesCount: 1,
+          repetitionRange: '10 reps',
+        ),
     ],
   );
 }

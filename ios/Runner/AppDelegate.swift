@@ -4,6 +4,8 @@ import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private var restAlert: RestAlert?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -23,6 +25,7 @@ import UserNotifications
       LogoutNotifications.clear { result(nil) }
     }
     WorkoutWallpaperExport.register(messenger: engineBridge.applicationRegistrar.messenger())
+    restAlert = RestAlert(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }
 

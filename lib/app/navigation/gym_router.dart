@@ -19,6 +19,7 @@ import '../../features/coach/presentation/pages/coach_exercise_library_page.dart
 import '../../features/coach/presentation/pages/coach_routine_detail_page.dart';
 import '../../features/dashboard/presentation/pages/advised_dashboard_page.dart';
 import '../../features/advised/presentation/pages/my_progress_page.dart';
+import '../../features/advised/presentation/pages/body_measurements_page.dart';
 import '../../features/advised/presentation/pages/my_trainers_page.dart';
 import '../../features/advised/presentation/pages/my_trainer_detail_page.dart';
 import '../../features/dashboard/presentation/pages/trainer_dashboard_page.dart';
@@ -26,6 +27,7 @@ import '../../features/workout/domain/workout_session_data.dart';
 import '../../features/workout/presentation/pages/workout_session_page.dart';
 import '../../features/workout/presentation/pages/workout_today_page.dart';
 import '../../features/payments/presentation/pages/plans_checkout_page.dart';
+import '../../features/products/presentation/pages/products_page.dart';
 import '../../shared/infrastructure/privacy_notice_source.dart';
 import '../../shared/presentation/pages/privacy_notice_page.dart';
 import '../app_dependencies.dart';
@@ -169,6 +171,12 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         )),
         name: '/trainer',
         child: TrainerDashboardPage(
+          bodyMeasurementsEnabled: _dependencies.bodyMeasurements?.enabled,
+          onBodyCalendar:
+              session.isIndividualAccount &&
+                  _dependencies.bodyMeasurements != null
+              ? () => _pushNamed(BodyMeasurementsPage.routeName)
+              : null,
           session: session,
           branding:
               _dependencies.brandingController?.branding ??
@@ -197,6 +205,10 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         )),
         name: '/advised',
         child: AdvisedDashboardPage(
+          bodyMeasurementsEnabled: _dependencies.bodyMeasurements?.enabled,
+          onBodyCalendar: _dependencies.bodyMeasurements == null
+              ? null
+              : () => _pushNamed(BodyMeasurementsPage.routeName),
           session: session,
           branding:
               _dependencies.brandingController?.branding ??
@@ -223,6 +235,10 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
           gymMembershipController: session.isIndividualAccount
               ? null
               : _dependencies.gymMembershipController,
+          productAvailability: session.isIndividualAccount
+              ? null
+              : _dependencies.productAvailabilityController,
+          onOpenProducts: () => _pushNamed(ProductsPage.routeName),
           onOpenInbox: _dependencies.notificationsController == null
               ? null
               : () => _pushNamed(NotificationInboxPage.routeName),
@@ -290,6 +306,7 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       final reference = settings.arguments as PushRoutineReference;
       return MaterialPageRoute<dynamic>(
         builder: (_) => NotificationRoutinePage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
           routineId: reference.routineId,
           verify: _dependencies.getConfirmedWorkout!,
           canVerify: () =>
@@ -297,6 +314,29 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
               session?.isExpired == false,
         ),
         settings: settings,
+      );
+    }
+    if (settings.name == BodyMeasurementsPage.routeName &&
+        session != null &&
+        (role == UserRole.advised || session.isIndividualAccount) &&
+        _dependencies.bodyMeasurements != null) {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            BodyMeasurementsPage(repository: _dependencies.bodyMeasurements!),
+      );
+    }
+    if (settings.name == ProductsPage.routeName) {
+      final products = _dependencies.gymProducts;
+      if (products == null ||
+          role != UserRole.advised ||
+          session == null ||
+          session.isIndividualAccount) {
+        return null;
+      }
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => ProductsPage(products: products),
       );
     }
     if (settings.name == PrivacyNoticePage.routeName) {
@@ -351,6 +391,8 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       return MaterialPageRoute<bool>(
         settings: settings,
         builder: (_) => CoachCreateRoutinePage(
+          routineCalculations: _dependencies.routineCalculations,
+          loadTrainingTour: _dependencies.loadTrainingTour,
           getExercisesUseCase: _dependencies.getExercisesUseCase,
           editing: workout,
           manageWorkouts: management,
@@ -370,6 +412,8 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       ),
       (UserRole.trainer, CoachCreateRoutinePage.routeName) =>
         (_) => CoachCreateRoutinePage(
+          routineCalculations: _dependencies.routineCalculations,
+          loadTrainingTour: _dependencies.loadTrainingTour,
           getExercisesUseCase: _dependencies.getExercisesUseCase,
           selfAssignWorkout: session?.isIndividualAccount == true
               ? _dependencies.assignWorkoutUseCase
@@ -387,6 +431,8 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
       (UserRole.advised, CoachCreateRoutinePage.routeName)
           when session?.isIndividualAccount == true =>
         (_) => CoachCreateRoutinePage(
+          routineCalculations: _dependencies.routineCalculations,
+          loadTrainingTour: _dependencies.loadTrainingTour,
           getExercisesUseCase: _dependencies.getExercisesUseCase,
           selfAssignWorkout: _dependencies.assignWorkoutUseCase,
           selfUserId: session!.user,
@@ -415,10 +461,12 @@ class GymRouterDelegate extends RouterDelegate<GymRoutePath>
         ),
       (UserRole.trainer, CoachRoutineDetailPage.routeName) =>
         (_) => CoachRoutineDetailPage(
+          getExercisesUseCase: _dependencies.getExercisesUseCase,
           manageWorkouts: management,
           trainerUserId: session?.user,
         ),
       (UserRole.advised, WorkoutTodayPage.routeName) => (_) => WorkoutTodayPage(
+        loadTrainingTour: _dependencies.loadTrainingTour,
         myWorkoutsController: _dependencies.myWorkoutsController,
         manageWorkouts: session?.canManageSubscription == true
             ? management

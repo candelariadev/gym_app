@@ -28,4 +28,19 @@ class Workout {
   final List<WorkoutDayPlan>? days;
   final String? callerId;
   final int? version;
+
+  Workout copyWith({List<WorkoutDayPlan>? days}) => Workout(
+    routineId: routineId,
+    userId: userId,
+    name: name,
+    status: status,
+    startDate: startDate,
+    endDate: endDate,
+    durationWeeks: durationWeeks,
+    isCurrentMonthPlan: isCurrentMonthPlan,
+    notes: notes,
+    days: days ?? this.days,
+    callerId: callerId,
+    version: version,
+  );
 }

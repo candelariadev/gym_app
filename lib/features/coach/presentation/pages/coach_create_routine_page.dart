@@ -7,9 +7,12 @@ import 'package:gymsas_workouts/gymsas_workouts.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/routine_builder_controller.dart';
 import '../../domain/routine_builder_models.dart';
+import '../../../workout/application/workout_exercise_metadata_resolver.dart';
 import '../../../workout/presentation/training_method_fields.dart';
 import '../localization/routine_save_errors.dart';
 import '../widgets/series_targets_editor.dart';
+import 'routine_volume_page.dart';
+import '../../../workout/presentation/pages/training_tour_page.dart';
 import '../widgets/training_method_picker.dart';
 import 'coach_assign_routine_page.dart';
 import 'coach_exercise_library_page.dart';
@@ -24,6 +27,8 @@ class CoachCreateRoutinePage extends StatefulWidget {
     this.onSelfRoutineSaved,
     this.editing,
     this.manageWorkouts,
+    this.routineCalculations,
+    this.loadTrainingTour,
   }) : assert(
          (selfAssignWorkout == null && selfUserId == null) ||
              (selfAssignWorkout != null && selfUserId != null),
@@ -36,6 +41,8 @@ class CoachCreateRoutinePage extends StatefulWidget {
   final Future<void> Function()? onSelfRoutineSaved;
   final Workout? editing;
   final WorkoutManagementPort? manageWorkouts;
+  final RoutineCalculations? routineCalculations;
+  final LoadTrainingTour? loadTrainingTour;
   static const routeName = '/coach/create-routine';
 
   bool get isSelfService => selfAssignWorkout != null;
@@ -65,6 +72,18 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
       text: (initial?.durationWeeks ?? 8).toString(),
     );
     _startDate = existing?.startDate;
+    if (initial != null) _loadExerciseNames(initial);
+  }
+
+  Future<void> _loadExerciseNames(RoutineDraft draft) async {
+    final metadata =
+        await WorkoutExerciseMetadataResolver(
+          getExercisesUseCase: widget.getExercisesUseCase,
+        ).resolve({
+          for (final day in draft.days)
+            for (final exercise in day.exercises) exercise.exerciseId,
+        });
+    if (mounted) _controller.applyExerciseNames(metadata);
   }
 
   @override
@@ -345,6 +364,65 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
                                 ),
                                 onTap: _savingSelf ? null : _chooseStartDate,
                               ),
+                            if (widget.routineCalculations case final catalog?
+                                when _controller.draft.totalExercises > 0)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.bar_chart_rounded),
+                                title: Text(l10n.routineCalcVolume),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => RoutineVolumePage(
+                                      load: () => catalog.weeklyVolume([
+                                        for (final day
+                                            in _controller.draft.days)
+                                          for (final e in day.exercises)
+                                            (
+                                              exerciseId: e.exerciseId,
+                                              sets: e.sets,
+                                            ),
+                                      ]),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (widget.loadTrainingTour case final load?)
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton.icon(
+                                  icon: const Icon(Icons.tour_outlined),
+                                  label: Text(l10n.trainingTourTitle),
+                                  onPressed: () {
+                                    final exercise = day.exercises.firstOrNull;
+                                    final facts = trainingTourFacts(
+                                      l10n,
+                                      name: _controller.draft.name,
+                                      weeks: _controller.draft.durationWeeks,
+                                      day: _dayLabel(day.day),
+                                      exercise: exercise?.name,
+                                      sets: exercise?.sets,
+                                      reps: exercise == null
+                                          ? null
+                                          : WorkoutSetTarget.repetitionRange(
+                                              exercise.seriesTargets,
+                                              exercise.reps,
+                                            ),
+                                      rest: exercise?.restSeconds,
+                                      notes: exercise?.notes,
+                                    );
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => TrainingTourPage(
+                                          load: load,
+                                          screen: TrainingTourScreen.editor,
+                                          facts: facts,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             _buildRoutineFields(l10n),
                             const SizedBox(height: AppSpacing.medium),
                             _buildDaySelector(context),
@@ -531,6 +609,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
           key: ValueKey(exercise.exerciseId),
           padding: const EdgeInsets.only(bottom: AppSpacing.medium),
           child: _ExercisePrescriptionCard(
+            calculations: widget.routineCalculations,
             exercise: exercise,
             showValidationErrors: _showValidationErrors,
             exercisesInDay: exercises,
@@ -565,6 +644,7 @@ class _CoachCreateRoutinePageState extends State<CoachCreateRoutinePage> {
 
 class _ExercisePrescriptionCard extends StatefulWidget {
   const _ExercisePrescriptionCard({
+    this.calculations,
     required this.exercise,
     required this.showValidationErrors,
     required this.index,
@@ -578,6 +658,7 @@ class _ExercisePrescriptionCard extends StatefulWidget {
     required this.onChanged,
   });
 
+  final RoutineCalculations? calculations;
   final RoutineExerciseDraft exercise;
   final bool showValidationErrors;
   final int index;
@@ -636,6 +717,7 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
       isDismissible: false,
       enableDrag: false,
       builder: (_) => SeriesTargetsEditor(
+        calculations: widget.calculations,
         exercise: widget.exercise,
         mode: mode,
         fields: fields,
@@ -768,12 +850,6 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
     final formula = method?.origin == TrainingMethodOrigin.base
         ? method?.loadFormula
         : null;
-    if (mode == SeriesTargetMode.standard &&
-        formula == null &&
-        fields.isEmpty &&
-        targets.isEmpty) {
-      return const SizedBox.shrink();
-    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final pumpGoal = mode == SeriesTargetMode.pump
@@ -812,21 +888,29 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
                 style: theme.textTheme.bodySmall,
               ),
             FilledButton.tonalIcon(
-              onPressed: () => _editSeriesTargets(
-                mode,
-                fields,
-                fields.isEmpty
-                    ? null
-                    : method?.name(
-                        Localizations.localeOf(context).languageCode,
-                      ),
-                formula,
-              ),
+              onPressed:
+                  !RoutineExerciseDraft.isValidCount(
+                    widget.exercise.sets,
+                    RoutineExerciseDraft.maximumSets,
+                  )
+                  ? null
+                  : () => _editSeriesTargets(
+                      mode,
+                      fields,
+                      fields.isEmpty
+                          ? null
+                          : method?.name(
+                              Localizations.localeOf(context).languageCode,
+                            ),
+                      formula,
+                    ),
               icon: const Icon(Icons.tune),
               label: Text(
                 mode == SeriesTargetMode.standard
                     ? fields.isEmpty && formula == null
-                          ? l10n.seriesTargetsConfigured(targets.length)
+                          ? targets.isEmpty
+                                ? l10n.seriesTargetsTitle
+                                : l10n.seriesTargetsConfigured(targets.length)
                           : l10n.methodSettingsConfigure
                     : mode.title(l10n),
               ),
@@ -854,6 +938,7 @@ class _ExercisePrescriptionCardState extends State<_ExercisePrescriptionCard> {
     };
     return TextField(
       controller: controller,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (value) => onChanged(int.tryParse(value) ?? 0),
