@@ -290,7 +290,13 @@
   "emailAccountCreate": "Create an individual account",
   "emailAccountHaveAccount": "I already have an account",
   "emailAccountAddress": "Email address",
-  "emailAccountInvalidAddress": "Enter a valid email address.",
+  "emailAccountInvalidAddress": "Enter a complete email address, such as name@gmail.com.",
+  "emailAccountSuggestion": "Did you mean {email}?",
+  "@emailAccountSuggestion": {
+    "placeholders": {"email": {"type": "String"}}
+  },
+  "emailAccountNotAccepted": "That address cannot receive messages. Check the spelling and do not use temporary addresses.",
+  "emailAccountLimitReached": "You reached the email limit. You can request 2 password changes every 30 days and 3 verification emails a day. Check your spam folder or write to soporte@gymzas.com.",
   "emailAccountPasswordHint": "Use at least 8 characters.",
   "emailAccountWeakPassword": "Choose a stronger password and try again.",
   "emailAccountAlreadyInUse": "An account already uses this email. Sign in with your original method.",

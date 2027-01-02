@@ -14,6 +14,17 @@ exactamente antes de enviar los datos.
 Desde la misma pantalla se puede reenviar la verificación, pedir un enlace para
 restablecer la contraseña o eliminar un registro aún sin verificar.
 
+Antes de crear la cuenta, la app exige un correo con dominio completo y avisa de
+errores comunes como `gmial.com`. Platform Go repite la revisión, rechaza correos
+temporales y consulta si el dominio recibe mensajes; eso no prueba que el buzón
+exista. Los correos se piden con `checkAccountEmail`, `requestPasswordResetEmail`
+y `requestVerificationEmail`. Los límites por correo son 2 restablecimientos cada
+30 días y 3 verificaciones cada 24 horas, con un tope de 100 envíos diarios entre
+todas las cuentas. Un envío fallido no cuenta. El servidor envía los
+dos mensajes con el diseño de Gymzas cuando tiene configurado el buzón de soporte;
+si no, los envía Firebase con su plantilla. Las versiones anteriores de la app, y quien llame a Firebase
+directamente con su clave pública, no pasan por estos límites.
+
 El perfil guarda una contraseña de respaldo de GymSAS para acceder con el
 usuario de Ajustes y para el portal web de eliminación. Esta contraseña es
 independiente de la usada con Firebase. Las cuentas ya creadas con Google

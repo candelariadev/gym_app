@@ -342,6 +342,22 @@ void main() {
         ' user@example.com ',
       );
       await tester.enterText(find.byType(TextFormField).at(1), 'LoginPass8!');
+      for (final (email, message) in [
+        ('user@example', 'Escribe un correo completo'),
+        ('user@gmial.com', '¿Quisiste escribir user@gmail.com?'),
+      ]) {
+        await tester.enterText(find.byType(TextFormField).at(0), email);
+        final submit = find.text('Crear cuenta individual');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget);
+        expect(emailProvider.operations, isEmpty);
+      }
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        ' user@example.com ',
+      );
       final confirmation = find.widgetWithText(
         TextFormField,
         'Confirma tu contraseña',

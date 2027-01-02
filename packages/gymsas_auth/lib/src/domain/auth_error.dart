@@ -3,6 +3,8 @@ enum AuthErrorCode {
   invalidCredentials,
   emailAlreadyInUse,
   emailVerificationRequired,
+  emailNotAccepted,
+  emailLimitReached,
   weakPassword,
   authUnavailable,
   server,

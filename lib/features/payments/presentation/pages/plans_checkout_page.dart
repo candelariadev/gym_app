@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gymsas_auth/gymsas_auth.dart';
 import 'package:gymsas_design_system/gymsas_design_system.dart';
 import 'package:gymsas_payments/gymsas_payments.dart';
 import 'package:intl/intl.dart';
@@ -98,7 +99,7 @@ class _PlansCheckoutPageState extends State<PlansCheckoutPage> {
       return;
     }
     final email = _email.text.trim();
-    final valid = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email);
+    final valid = EmailAddress.isValid(email);
     setState(() => _invalidEmail = !valid);
     if (!valid) return;
     await widget.controller.pay(plan, email);

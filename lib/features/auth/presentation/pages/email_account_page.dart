@@ -130,6 +130,12 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
     });
   }
 
+  String? _validateEmail(AppLocalizations l10n, String value) {
+    if (!EmailAddress.isValid(value)) return l10n.emailAccountInvalidAddress;
+    final suggestion = _createAccount ? EmailAddress.suggestion(value) : null;
+    return suggestion == null ? null : l10n.emailAccountSuggestion(suggestion);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -181,11 +187,7 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
                                 labelText: l10n.emailAccountAddress,
                               ),
                               validator: (value) =>
-                                  RegExp(
-                                    r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                                  ).hasMatch(value?.trim() ?? '')
-                                  ? null
-                                  : l10n.emailAccountInvalidAddress,
+                                  _validateEmail(l10n, value ?? ''),
                             ),
                             const SizedBox(height: AppSpacing.medium),
                             AuthPasswordField(

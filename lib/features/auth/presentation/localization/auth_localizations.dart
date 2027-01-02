@@ -16,6 +16,8 @@ extension AuthLocalizations on AppLocalizations {
       AuthErrorCode.invalidCredentials => errorInvalidCredentials,
       AuthErrorCode.emailAlreadyInUse => emailAccountAlreadyInUse,
       AuthErrorCode.emailVerificationRequired => emailAccountVerify,
+      AuthErrorCode.emailNotAccepted => emailAccountNotAccepted,
+      AuthErrorCode.emailLimitReached => emailAccountLimitReached,
       AuthErrorCode.weakPassword => emailAccountWeakPassword,
       AuthErrorCode.authUnavailable => errorAuthUnavailable,
       AuthErrorCode.server => errorServer,

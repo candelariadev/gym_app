@@ -815,7 +815,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailAccountAddress => 'Email address';
 
   @override
-  String get emailAccountInvalidAddress => 'Enter a valid email address.';
+  String get emailAccountInvalidAddress =>
+      'Enter a complete email address, such as name@gmail.com.';
+
+  @override
+  String emailAccountSuggestion(String email) {
+    return 'Did you mean $email?';
+  }
+
+  @override
+  String get emailAccountNotAccepted =>
+      'That address cannot receive messages. Check the spelling and do not use temporary addresses.';
+
+  @override
+  String get emailAccountLimitReached =>
+      'You reached the email limit. You can request 2 password changes every 30 days and 3 verification emails a day. Check your spam folder or write to soporte@gymzas.com.';
 
   @override
   String get emailAccountPasswordHint => 'Use at least 8 characters.';

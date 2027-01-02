@@ -1301,8 +1301,26 @@ abstract class AppLocalizations {
   /// No description provided for @emailAccountInvalidAddress.
   ///
   /// In es, this message translates to:
-  /// **'Escribe un correo válido.'**
+  /// **'Escribe un correo completo, por ejemplo nombre@gmail.com.'**
   String get emailAccountInvalidAddress;
+
+  /// No description provided for @emailAccountSuggestion.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quisiste escribir {email}?'**
+  String emailAccountSuggestion(String email);
+
+  /// No description provided for @emailAccountNotAccepted.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese correo no puede recibir mensajes. Revisa que esté bien escrito y no uses correos temporales.'**
+  String get emailAccountNotAccepted;
+
+  /// No description provided for @emailAccountLimitReached.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al límite de correos. Puedes pedir 2 cambios de contraseña cada 30 días y 3 correos de verificación al día. Revisa tu correo no deseado o escribe a soporte@gymzas.com.'**
+  String get emailAccountLimitReached;
 
   /// No description provided for @emailAccountPasswordHint.
   ///

@@ -103,11 +103,17 @@ class AppDependencies {
       }
     }
 
+    HttpGraphQlClient? accountEmailClient;
     final FirebaseGoogleIdentityProvider? firebaseProvider;
     final FirebaseEmailIdentityProvider? emailProvider;
     if (usesEmailOnIos) {
       firebaseProvider = null;
+      accountEmailClient = HttpGraphQlClient(
+        endpoint: config.graphQlUrl,
+        trace: trace,
+      );
       emailProvider = FirebaseEmailIdentityProvider(
+        emails: AccountEmailGraphQlDataSource(accountEmailClient),
         initialize: initializeFirebase,
       );
     } else {
@@ -390,6 +396,7 @@ class AppDependencies {
         workoutsModule.dispose();
         notificationsModule.dispose();
         authModule.dispose();
+        accountEmailClient?.close();
         brandingController.dispose();
         membershipModule.dispose();
         productsModule.dispose();
